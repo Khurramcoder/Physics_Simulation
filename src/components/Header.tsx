@@ -3,14 +3,13 @@ import { Search, Atom, Filter } from 'lucide-react';
 interface HeaderProps {
   onSearchOpen: () => void;
   onHomeClick: () => void;
-  filter: 'all' | 'pdf' | 'simulation' | 'lab';
-  onFilterChange: (f: 'all' | 'pdf' | 'simulation' | 'lab') => void;
+  filter: 'all' | 'simulation' | 'lab';
+  onFilterChange: (f: 'all' | 'simulation' | 'lab') => void;
 }
 
-const filterTabs: { key: 'all' | 'pdf' | 'simulation' | 'lab'; label: string }[] = [
+const filterTabs: { key: 'all' | 'simulation' | 'lab'; label: string }[] = [
   { key: 'all', label: 'All' },
   { key: 'simulation', label: 'Simulations' },
-  { key: 'pdf', label: 'PDF Notes' },
   { key: 'lab', label: 'Labs' },
 ];
 

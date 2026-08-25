@@ -41,8 +41,8 @@ export default function ModuleGrid({ onModuleClick, selectedCategory }: ModuleGr
       {filteredModules.length > 0 ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {filteredModules.map((mod) => {
-            const count = getResourcesByModule(mod.id).length;
-            const pdfs = getResourcesByModule(mod.id).filter(r => r.type === 'pdf').length;
+            const resources = getResourcesByModule(mod.id).filter(r => r.type !== 'pdf');
+            const count = resources.length;
             const sims = getResourcesByModule(mod.id).filter(r => r.type === 'simulation' || r.type === 'lab').length;
             const IconComponent = (Icons as any)[mod.icon] ?? Icons.BookOpen;
 
@@ -96,8 +96,6 @@ export default function ModuleGrid({ onModuleClick, selectedCategory }: ModuleGr
 
                 {/* Stats row */}
                 <div className="flex items-center gap-3 text-[11px] text-slate-500 mb-4">
-                  <span>{pdfs} PDF{pdfs !== 1 ? 's' : ''}</span>
-                  <span className="w-1 h-1 rounded-full bg-slate-700" />
                   <span>{sims} Simulation{sims !== 1 ? 's' : ''}</span>
                 </div>
 

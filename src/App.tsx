@@ -7,7 +7,6 @@ import HeroSection from './components/HeroSection';
 import ModuleGrid from './components/ModuleGrid';
 import ModuleDetail from './components/ModuleDetail';
 import SearchOverlay from './components/SearchOverlay';
-import PDFModal from './components/PDFModal';
 import LabViewer from './components/LabViewer';
 import Footer from './components/Footer';
 import { addToHistory } from './utils/storage';
@@ -25,11 +24,10 @@ export default function App() {
 
   // ── Modal / overlay state ────────────────────────────────
   const [searchOpen, setSearchOpen] = useState(false);
-  const [pdfResource, setPdfResource] = useState<Resource | null>(null);
   const [labResource, setLabResource] = useState<Resource | null>(null);
 
   // ── Filter state ─────────────────────────────────────────
-  const [filter, setFilter] = useState<'all' | 'pdf' | 'simulation' | 'lab'>('all');
+  const [filter, setFilter] = useState<'all' | 'simulation' | 'lab'>('all');
 
   // ── Global ⌘K shortcut ──────────────────────────────────
   useEffect(() => {
@@ -75,16 +73,11 @@ export default function App() {
       moduleId: resource.moduleId,
     });
 
-    if (resource.type === 'pdf') {
-      setPdfResource(resource);
-    } else {
-      setLabResource(resource);
-      setView('lab-viewer');
-      setSidebarOpen(false);
-    }
+    setLabResource(resource);
+    setView('lab-viewer');
+    setSidebarOpen(false);
   }, []);
 
-  const closePDF = useCallback(() => setPdfResource(null), []);
   const closeLab = useCallback(() => {
     setLabResource(null);
     setView(selectedModuleId ? 'module' : 'dashboard');
@@ -153,13 +146,6 @@ export default function App() {
                   setSearchOpen(false);
                   openResource(r);
                 }}
-              />
-            )}
-            {pdfResource && (
-              <PDFModal
-                resource={pdfResource}
-                onClose={closePDF}
-                onOpenResource={openResource}
               />
             )}
           </>

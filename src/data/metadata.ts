@@ -211,7 +211,7 @@ export const modules: PhysicsModule[] = [
 
 // ── Resources ────────────────────────────────────────────────
 
-export const resources: Resource[] = [
+const resourceCatalog: Resource[] = [
   // ═══════════════════════════════════════════════════════════
   //  CLASSICAL MECHANICS & DYNAMICS
   // ═══════════════════════════════════════════════════════════
@@ -1110,6 +1110,23 @@ export const resources: Resource[] = [
   },
 ];
 
+export const resources: Resource[] = resourceCatalog.filter(resource => resource.type !== 'pdf');
+
+export const frontPageImages = [
+  {
+    src: 'Electricity_&_Magnitisim/Amper_law1.png',
+    title: 'Ampere law field map',
+  },
+  {
+    src: 'Electricity_&_Magnitisim/Gauss_law.png',
+    title: 'Gauss law visualization',
+  },
+  {
+    src: 'Electricity_&_Magnitisim/Gauss_Law.png',
+    title: 'Electric flux exploration',
+  },
+];
+
 // ── Helper Functions ────────────────────────────────────────
 
 export function getModuleById(id: string): PhysicsModule | undefined {
@@ -1200,7 +1217,6 @@ export const formulaLibrary: FormulaReference[] = [
 export const stats = {
   totalModules: modules.length,
   totalResources: resources.length,
-  totalPDFs: resources.filter(r => r.type === 'pdf').length,
   totalSimulations: resources.filter(r => r.type === 'simulation').length,
   totalLabs: resources.filter(r => r.type === 'lab').length,
 };

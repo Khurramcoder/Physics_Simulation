@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from 'react';
 import { Sparkles, Clock, ArrowRight } from 'lucide-react';
-import { stats, resources, getModuleById, type Resource } from '../data/metadata';
+import { stats, resources, frontPageImages, getModuleById, type Resource } from '../data/metadata';
 import { getHistory } from '../utils/storage';
 
 interface HeroSectionProps {
@@ -77,8 +77,8 @@ export default function HeroSection({ onOpenResource }: HeroSectionProps) {
 
         <div className="hero-rule mx-auto mb-6 h-px w-16" />
         <p className="mx-auto max-w-xl text-center text-base sm:text-lg text-slate-400 mb-10 leading-relaxed">
-          Explore {stats.totalResources} curated resources — from theoretical lecture notes
-          to hands-on interactive laboratories — across every core physics discipline.
+          Explore {stats.totalResources} interactive resources and hands-on laboratories
+          across every core physics discipline.
         </p>
 
         {/* Stats row */}
@@ -92,8 +92,8 @@ export default function HeroSection({ onOpenResource }: HeroSectionProps) {
             <p className="mt-1 text-xs font-medium text-slate-500 uppercase tracking-wider">Simulations</p>
           </div>
           <div className="text-center">
-            <AnimatedCounter target={stats.totalPDFs} suffix="+" />
-            <p className="mt-1 text-xs font-medium text-slate-500 uppercase tracking-wider">PDF Chapters</p>
+            <AnimatedCounter target={frontPageImages.length} />
+            <p className="mt-1 text-xs font-medium text-slate-500 uppercase tracking-wider">Visual References</p>
           </div>
         </div>
 
@@ -113,6 +113,19 @@ export default function HeroSection({ onOpenResource }: HeroSectionProps) {
           </button>
         </div>
 
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-4xl mx-auto mb-10">
+          {frontPageImages.map(image => (
+            <figure key={image.src} className="overflow-hidden rounded-xl border border-white/[0.08] bg-white/[0.03]">
+              <img
+                src={`${import.meta.env.BASE_URL}${image.src}`}
+                alt={image.title}
+                className="w-full aspect-[16/10] object-cover"
+              />
+              <figcaption className="px-3 py-2 text-[11px] text-slate-400">{image.title}</figcaption>
+            </figure>
+          ))}
+        </div>
+
         {/* Recent History */}
         {history.length > 0 && (
           <div className="flex flex-col items-center gap-3">
@@ -121,7 +134,7 @@ export default function HeroSection({ onOpenResource }: HeroSectionProps) {
               <span>Recently studied</span>
             </div>
             <div className="flex flex-wrap justify-center gap-2">
-              {history.slice(0, 5).map(entry => {
+              {history.filter(entry => resources.some(resource => resource.id === entry.resourceId)).slice(0, 5).map(entry => {
                 const mod = getModuleById(entry.moduleId);
                 const resource = resources.find(r => r.id === entry.resourceId);
                 return (

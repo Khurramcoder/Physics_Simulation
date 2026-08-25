@@ -6,7 +6,7 @@ import ResourceCard from './ResourceCard';
 
 interface ModuleDetailProps {
   moduleId: string;
-  filter: 'all' | 'pdf' | 'simulation' | 'lab';
+  filter: 'all' | 'simulation' | 'lab';
   onBack: () => void;
   onOpenResource: (r: Resource) => void;
 }
@@ -21,7 +21,6 @@ export default function ModuleDetail({ moduleId, filter, onBack, onOpenResource 
     return allResources.filter(r => r.type === filter);
   }, [allResources, filter]);
 
-  const pdfs = useMemo(() => filtered.filter(r => r.type === 'pdf'), [filtered]);
   const sims = useMemo(() => filtered.filter(r => r.type === 'simulation' || r.type === 'lab'), [filtered]);
 
   if (!mod) return null;
@@ -67,29 +66,6 @@ export default function ModuleDetail({ moduleId, filter, onBack, onOpenResource 
           </div>
         </div>
       </div>
-
-      {/* Theory PDFs section */}
-      {pdfs.length > 0 && (
-        <div className="mb-10">
-          <h3 className="flex items-center gap-2 text-sm font-display font-semibold text-slate-300 uppercase tracking-wider mb-5">
-            <div className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: mod.accentHex }} />
-            Theoretical Lecture Notes
-            <span className="text-slate-600 font-normal normal-case tracking-normal">
-              ({pdfs.length})
-            </span>
-          </h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {pdfs.map(r => (
-              <ResourceCard
-                key={r.id}
-                resource={r}
-                accentHex={mod.accentHex}
-                onClick={() => onOpenResource(r)}
-              />
-            ))}
-          </div>
-        </div>
-      )}
 
       {/* Simulations & Labs section */}
       {sims.length > 0 && (

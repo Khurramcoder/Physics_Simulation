@@ -1,9 +1,8 @@
-import { useEffect, useState, Suspense } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   X,
   Maximize2,
   Minimize2,
-  FileText,
   ArrowLeft,
   RotateCcw,
   ZoomIn,
@@ -24,16 +23,20 @@ interface LabViewerProps {
 }
 
 export default function LabViewer({ resource, onClose, onOpenResource }: LabViewerProps) {
+  const iframeRef = useRef<HTMLIFrameElement>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
   const [showFormulas, setShowFormulas] = useState(false);
   const mod = getModuleById(resource.moduleId);
-  const relatedPDFs = getRelatedResources(resource.id).filter(r => r.type === 'pdf');
-  const relatedResources = getRelatedResources(resource.id);
 
   // Get formulas related to this module
   const moduleFormulas = formulaLibrary.filter(f => f.moduleId === resource.moduleId).slice(0, 3);
+
+  useEffect(() => {
+    setIsLoading(true);
+    setHasError(false);
+  }, [resource.id]);
 
   // Escape to close / exit fullscreen
   useEffect(() => {
@@ -57,9 +60,10 @@ export default function LabViewer({ resource, onClose, onOpenResource }: LabView
   }, []);
 
   const handleReset = () => {
-    const iframe = document.querySelector('iframe');
-    if (iframe) {
-      iframe.src = iframe.src;
+    if (iframeRef.current) {
+      setIsLoading(true);
+      setHasError(false);
+      iframeRef.current.src = iframeRef.current.src;
     }
   };
 
@@ -118,20 +122,6 @@ export default function LabViewer({ resource, onClose, onOpenResource }: LabView
               >
                 <BookOpen className="w-3.5 h-3.5" />
                 <span className="hidden lg:inline">Formulas</span>
-              </button>
-            )}
-
-            {/* Related PDFs */}
-            {relatedPDFs.length > 0 && (
-              <button
-                onClick={() => onOpenResource(relatedPDFs[0])}
-                className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300
-                           bg-white/[0.04] border border-white/[0.06]
-                           hover:bg-white/[0.08] hover:text-white transition-colors"
-                title="Open related theory PDF"
-              >
-                <FileText className="w-3.5 h-3.5" />
-                <span className="hidden lg:inline">Theory</span>
               </button>
             )}
 
@@ -212,8 +202,9 @@ export default function LabViewer({ resource, onClose, onOpenResource }: LabView
 
           {/* Lab iframe */}
           <iframe
+            ref={iframeRef}
             key={resource.id}
-            src={resource.filePath}
+            src={`${import.meta.env.BASE_URL}${resource.filePath}`}
             title={resource.title}
             className="w-full h-full border-0 bg-white"
             sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-modals allow-presentation"
