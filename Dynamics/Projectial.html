@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Projectile Lab · Chapter 03 — Motion &amp; Force</title>
+
+<!-- ============ FONTS ============ -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<!-- ============ TAILWIND (CDN) ============ -->
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    darkMode: 'class',
+    theme: { extend: {
+      colors: {
+        ink:   '#0b0f14',   /* page background      */
+        panel: '#12171f',   /* panels               */
+        card:  '#0d1319',   /* inner cards          */
+        line:  '#232c38',   /* borders              */
+        amber: '#fbbf24',   /* velocity / primary   */
+        cy:    '#22d3ee',   /* trail / time         */
+        mint:  '#34d399',   /* apex / success       */
+        rose:  '#fb7185',   /* drag / warning       */
+      },
+      fontFamily: {
+        disp: ['"Space Grotesk"','sans-serif'],
+        body: ['"IBM Plex Sans"','sans-serif'],
+        mono: ['"IBM Plex Mono"','monospace'],
+      }
+    }}
+  };
+</script>
+
+<!-- ============ KaTeX ============ -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+
+<!-- ============ CUSTOM COMPONENT CSS (sliders, inputs, cards) ============ -->
+<style>
+  /* range sliders */
+  input[type=range]{ -webkit-appearance:none; appearance:none; width:100%; height:4px; border-radius:4px; background:#2a3542; outline:none; cursor:pointer; }
+  input[type=range]::-webkit-slider-thumb{ -webkit-appearance:none; width:15px; height:15px; border-radius:50%; background:#fbbf24; border:2px solid #0b0f14; box-shadow:0 0 0 1px rgba(251,191,36,.5); transition:transform .15s; }
+  input[type=range]::-webkit-slider-thumb:hover{ transform:scale(1.25); }
+  input[type=range]::-moz-range-thumb{ width:13px; height:13px; border-radius:50%; background:#fbbf24; border:2px solid #0b0f14; }
+  input[type=range].cy::-webkit-slider-thumb{ background:#22d3ee; box-shadow:0 0 0 1px rgba(34,211,238,.5); }
+  input[type=range].cy::-moz-range-thumb{ background:#22d3ee; }
+  /* numeric inputs */
+  .numinp{ width:70px; background:#0d1319; border:1px solid #2a3542; border-radius:6px; color:#e2e8f0;
+           font-family:'IBM Plex Mono',monospace; font-size:12px; padding:3px 7px; text-align:right; transition:border-color .2s; }
+  .numinp:focus{ outline:none; border-color:#fbbf24; }
+  select.numinp{ width:100%; text-align:left; padding:8px 10px; font-size:13px; }
+  /* stat card */
+  .stat{ background:#0d1319; border:1px solid #232c38; border-radius:8px; padding:8px 10px; transition:border-color .25s, transform .25s; }
+  .stat:hover{ border-color:#3b4a5e; transform:translateY(-1px); }
+  .stat .k{ font-family:'IBM Plex Mono',monospace; font-size:9.5px; letter-spacing:.12em; text-transform:uppercase; color:#64748b; }
+  .stat .v{ font-family:'IBM Plex Mono',monospace; font-size:15px; font-weight:600; margin-top:1px; }
+  /* theory card */
+  .theory-card{ background:#0d1319; border:1px solid #232c38; border-radius:10px; padding:14px 16px; overflow-x:auto; }
+  .theory-card h4{ font-family:'IBM Plex Mono',monospace; font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; color:#fbbf24; margin-bottom:8px; }
+  .theory-card p{ font-size:12.5px; color:#94a3b8; margin-top:8px; line-height:1.55; }
+  /* header legend chip */
+  .lg-chip{ display:inline-flex; align-items:center; gap:6px; font-family:'IBM Plex Mono',monospace; font-size:10.5px;
+            color:#94a3b8; border:1px solid #232c38; border-radius:999px; padding:4px 10px; background:#0d1319; }
+  .lg-dot{ width:8px; height:8px; border-radius:2px; }
+  /* buttons */
+  .btn{ font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:13px; border-radius:8px; padding:9px 14px;
+        border:1px solid #2a3542; background:#131a24; color:#e2e8f0; cursor:pointer; transition:all .2s; }
+  .btn:hover{ border-color:#fbbf24; color:#fbbf24; transform:translateY(-1px); }
+  .btn-primary{ background:#fbbf24; border-color:#fbbf24; color:#1a1204; }
+  .btn-primary:hover{ filter:brightness(1.1); color:#1a1204; }
+  .planet-chip{ font-family:'IBM Plex Mono',monospace; font-size:11px; padding:6px 10px; border-radius:7px;
+                border:1px solid #2a3542; background:#0d1319; color:#94a3b8; cursor:pointer; transition:all .2s; }
+  .planet-chip:hover{ color:#22d3ee; border-color:#22d3ee; }
+  .planet-chip.on{ color:#0d1319; background:#22d3ee; border-color:#22d3ee; font-weight:600; }
+  ::-webkit-scrollbar{ width:9px; height:9px; } ::-webkit-scrollbar-thumb{ background:#2a3542; border-radius:6px; }
+  .hud-row{ display:flex; justify-content:space-between; gap:14px; }
+</style>
+</head>
+
+<body class="bg-ink text-slate-200 font-body antialiased flex flex-col min-h-screen lg:h-screen lg:overflow-hidden">
+
+<!-- ================================================================
+     HEADER — title · chapter tag · colour-coded legend
+     ================================================================ -->
+<header class="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line bg-panel/90 backdrop-blur px-5 py-3 shrink-0">
+  <div class="flex items-center gap-3">
+    <div class="h-10 w-10 grid place-items-center rounded-lg bg-amber/15 border border-amber/40 font-disp text-amber text-xl font-bold select-none">⤴</div>
+    <div>
+      <h1 class="font-disp text-lg font-bold tracking-tight leading-none">PROJECTILE <span class="text-amber">LAB</span></h1>
+      <p class="text-[11px] text-slate-500 font-mono mt-0.5">kinematics · air drag · range optimisation</p>
+    </div>
+  </div>
+  <span class="font-mono text-[10.5px] tracking-[.18em] text-cy border border-cy/40 bg-cy/10 rounded-full px-3 py-1.5">CH·03 — MOTION &amp; FORCE</span>
+
+  <!-- visual legend -->
+  <div class="ml-auto flex flex-wrap gap-2">
+    <span class="lg-chip"><span class="lg-dot" style="background:#fbbf24"></span>velocity vector</span>
+    <span class="lg-chip"><span class="lg-dot" style="background:#22d3ee"></span>flight trail</span>
+    <span class="lg-chip"><span class="lg-dot" style="background:#e2e8f0"></span>ideal path</span>
+    <span class="lg-chip"><span class="lg-dot" style="background:#fb7185"></span>drag path</span>
+    <span class="lg-chip"><span class="lg-dot" style="background:#34d399"></span>apex / envelope</span>
+  </div>
+</header>
+
+<!-- ================================================================
+     MIDDLE — sidebar (controls) + 3D viewport
+     ================================================================ -->
+<div class="flex-1 min-h-0 flex flex-col lg:flex-row">
+
+  <!-- ============ LEFT SIDEBAR · CONTROL PANEL ============ -->
+  <aside class="w-full lg:w-[352px] shrink-0 border-b lg:border-b-0 lg:border-r border-line bg-panel/60 overflow-y-auto">
+    <div class="p-4 space-y-5">
+
+      <!-- MODE SELECTOR -->
+      <section>
+        <label class="block text-[10px] font-mono tracking-[.16em] text-slate-500 uppercase mb-1.5">Simulation mode</label>
+        <select id="modeSel" class="numinp">
+          <option value="ground">① Ground launch — classic parabola</option>
+          <option value="height">② Launch from height h</option>
+          <option value="drag">③ Air resistance vs ideal</option>
+          <option value="sweep">④ Range vs angle (45° optimum)</option>
+          <option value="planets">⑤ Planetary gravity</option>
+        </select>
+      </section>
+
+      <!-- PARAMETERS -->
+      <section class="space-y-4 pt-1">
+        <label class="block text-[10px] font-mono tracking-[.16em] text-slate-500 uppercase">Parameters</label>
+
+        <!-- initial speed -->
+        <div data-param="u">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-semibold text-slate-300">Initial speed <span class="font-mono text-amber">u</span></span>
+            <span class="flex items-center gap-1"><input type="number" class="numinp" data-bind="u" step="0.5"><span class="text-[10px] text-slate-500 font-mono">m/s</span></span>
+          </div>
+          <input type="range" data-bind="u" min="1" max="80" step="0.5">
+        </div>
+
+        <!-- launch angle -->
+        <div data-param="angle">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-semibold text-slate-300">Launch angle <span class="font-mono text-amber">θ</span></span>
+            <span class="flex items-center gap-1"><input type="number" class="numinp" data-bind="angle" step="1"><span class="text-[10px] text-slate-500 font-mono">deg</span></span>
+          </div>
+          <input type="range" data-bind="angle" min="0" max="90" step="1">
+        </div>
+
+        <!-- launch height -->
+        <div data-param="h">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-semibold text-slate-300">Launch height <span class="font-mono text-cy">h</span></span>
+            <span class="flex items-center gap-1"><input type="number" class="numinp" data-bind="h" step="0.5"><span class="text-[10px] text-slate-500 font-mono">m</span></span>
+          </div>
+          <input type="range" class="cy" data-bind="h" min="0" max="60" step="0.5">
+        </div>
+
+        <!-- mass (drag mode) -->
+        <div data-param="m">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-semibold text-slate-300">Mass <span class="font-mono text-rose">m</span></span>
+            <span class="flex items-center gap-1"><input type="number" class="numinp" data-bind="m" step="0.1"><span class="text-[10px] text-slate-500 font-mono">kg</span></span>
+          </div>
+          <input type="range" data-bind="m" min="0.2" max="10" step="0.1">
+        </div>
+
+        <!-- drag coefficient (drag mode) -->
+        <div data-param="cd">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-semibold text-slate-300">Drag coefficient <span class="font-mono text-rose">C<sub>d</sub></span></span>
+            <span class="flex items-center gap-1"><input type="number" class="numinp" data-bind="cd" step="0.01"><span class="text-[10px] text-slate-500 font-mono">—</span></span>
+          </div>
+          <input type="range" data-bind="cd" min="0" max="1.2" step="0.01">
+        </div>
+
+        <!-- gravity -->
+        <div data-param="g">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-semibold text-slate-300">Gravity <span class="font-mono text-mint">g</span></span>
+            <span class="flex items-center gap-1"><input type="number" class="numinp" data-bind="g" step="0.01"><span class="text-[10px] text-slate-500 font-mono">m/s²</span></span>
+          </div>
+          <input type="range" data-bind="g" min="1" max="30" step="0.01">
+        </div>
+
+        <!-- planet presets -->
+        <div data-param="planets" class="hidden">
+          <div class="flex flex-wrap gap-1.5" id="planetChips"></div>
+        </div>
+      </section>
+
+      <!-- PLAYBACK -->
+      <section class="space-y-3 pt-1 border-t border-line">
+        <div class="pt-3">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-semibold text-slate-300">Playback speed</span>
+            <span class="flex items-center gap-1"><input type="number" class="numinp" data-bind="ts" step="0.1"><span class="text-[10px] text-slate-500 font-mono">×</span></span>
+          </div>
+          <input type="range" class="cy" data-bind="ts" min="0.1" max="3" step="0.1">
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <button id="btnLaunch" class="btn btn-primary col-span-1">▶ LAUNCH</button>
+          <button id="btnReset"  class="btn">⟲ Reset</button>
+          <button id="btnFit"    class="btn">⛶ Fit view</button>
+        </div>
+      </section>
+
+      <!-- REAL-TIME ANALYTICAL READOUT -->
+      <section class="pt-1 border-t border-line">
+        <label class="block text-[10px] font-mono tracking-[.16em] text-slate-500 uppercase mb-2 pt-3">Analytical prediction <span id="statTag" class="text-cy normal-case tracking-normal"></span></label>
+        <div class="grid grid-cols-2 gap-2">
+          <div class="stat"><div class="k">Time of flight T</div><div class="v text-cy"    id="roT">—</div></div>
+          <div class="stat"><div class="k">Max height H</div>    <div class="v text-mint"  id="roH">—</div></div>
+          <div class="stat"><div class="k">Range R</div>         <div class="v text-amber" id="roR">—</div></div>
+          <div class="stat"><div class="k">Impact speed</div>    <div class="v text-rose"  id="roV">—</div></div>
+          <div class="stat col-span-2"><div class="k">Apex reached at t</div><div class="v text-slate-300" id="roTa">—</div></div>
+        </div>
+        <!-- extra drag stats -->
+        <div id="dragStats" class="hidden grid grid-cols-2 gap-2 mt-2">
+          <div class="stat" style="border-color:rgba(251,113,133,.35)"><div class="k text-rose">T with drag</div><div class="v text-rose" id="roTd">—</div></div>
+          <div class="stat" style="border-color:rgba(251,113,133,.35)"><div class="k text-rose">R with drag</div><div class="v text-rose" id="roRd">—</div></div>
+          <div class="stat col-span-2"><div class="k">Range retained</div><div class="v text-slate-300" id="roEff">—</div></div>
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <!-- ============ MAIN 3D VIEWPORT ============ -->
+  <main class="relative flex-1 min-h-[340px] lg:min-h-0 bg-ink">
+    <div id="viewport" class="absolute inset-0"></div>
+
+    <!-- live telemetry HUD -->
+    <div class="absolute top-3 right-3 w-[180px] rounded-lg border border-line bg-panel/85 backdrop-blur px-3.5 py-3 font-mono text-[11.5px] pointer-events-none select-none">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-[9.5px] tracking-[.18em] text-slate-500">TELEMETRY</span>
+        <span id="hudStatus" class="text-[9.5px] text-slate-500">IDLE</span>
+      </div>
+      <div class="space-y-1 text-slate-300">
+        <div class="hud-row"><span class="text-slate-500">t</span> <span id="tel_t">0.00 s</span></div>
+        <div class="hud-row"><span class="text-slate-500">x</span> <span id="tel_x" class="text-amber">0.0 m</span></div>
+        <div class="hud-row"><span class="text-slate-500">y</span> <span id="tel_y" class="text-cy">0.0 m</span></div>
+        <div class="hud-row"><span class="text-slate-500">vₓ</span><span id="tel_vx">0.0</span></div>
+        <div class="hud-row"><span class="text-slate-500">v_y</span><span id="tel_vy">0.0</span></div>
+        <div class="hud-row"><span class="text-slate-500">|v|</span><span id="tel_v" class="text-amber">0.0</span></div>
+        <div class="hud-row border-t border-line pt-1 mt-1"><span class="text-slate-500">KE</span><span id="tel_ke" class="text-mint">0 J</span></div>
+        <div class="hud-row"><span class="text-slate-500">PE</span><span id="tel_pe" class="text-mint">0 J</span></div>
+      </div>
+    </div>
+
+    <!-- camera hint -->
+    <div class="absolute bottom-3 right-3 font-mono text-[10px] text-slate-600 pointer-events-none select-none">
+      drag&nbsp;·&nbsp;orbit&nbsp;&nbsp;|&nbsp;&nbsp;right-drag&nbsp;·&nbsp;pan&nbsp;&nbsp;|&nbsp;&nbsp;scroll&nbsp;·&nbsp;zoom
+    </div>
+
+    <!-- CDN failure fallback -->
+    <div id="glFail" class="hidden absolute inset-0 grid place-items-center text-center text-slate-500 text-sm p-8">
+      ⚠ Three.js could not be loaded (offline?). All analytic readouts still work.
+    </div>
+  </main>
+</div>
+
+<!-- ================================================================
+     BOTTOM DRAWER — theory & derivations (KaTeX)
+     ================================================================ -->
+<section class="border-t border-line bg-panel/90 backdrop-blur shrink-0">
+  <button id="drawerToggle" class="w-full flex items-center justify-between px-5 py-2.5 hover:bg-white/[.02] transition-colors">
+    <span class="font-disp font-semibold text-[13px] tracking-wide"><span id="drawerMode" class="text-amber">GROUND LAUNCH</span> <span class="text-slate-500">· THEORY &amp; DERIVATION</span></span>
+    <span id="drawerChev" class="text-slate-500 transition-transform duration-300">▾</span>
+  </button>
+  <div id="drawerBody" class="px-5 overflow-y-auto transition-all duration-300" style="max-height:250px">
+    <div id="theoryContent" class="grid gap-3 md:grid-cols-2 xl:grid-cols-4 pb-5"></div>
+  </div>
+</section>
+
+<!-- ============ THREE.JS + ORBITCONTROLS ============ -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+<script>
+/* ================================================================================
+   PROJECTILE LAB — Chapter 03: Motion & Force
+   Architecture:  PARAMS state → analytic/drag solvers → scene rebuild → rAF loop
+   ================================================================================ */
+(function(){
+'use strict';
+
+/* -------------------------------------------------------------
+   0 · GLOBAL STATE
+   ------------------------------------------------------------- */
+const RHO = 1.225;                                   // air density kg/m³
+const P   = { u:25, angle:45, h:0, m:1, cd:0.47, g:9.81, ts:1 };
+let MODE  = 'ground';
+
+const MODE_NAMES = { ground:'GROUND LAUNCH', height:'LAUNCH FROM HEIGHT',
+                     drag:'AIR RESISTANCE', sweep:'RANGE vs ANGLE', planets:'PLANETARY GRAVITY' };
+
+/* which parameters each mode exposes */
+const SHOW = {
+  u:['ground','height','drag','sweep','planets'],
+  angle:['ground','height','drag','sweep','planets'],
+  h:['height','drag'],
+  m:['drag'], cd:['drag'],
+  g:['ground','height','drag','sweep','planets'],
+  planets:['planets']
+};
+
+const PLANETS = [ ['Mercury',3.70],['Venus',8.87],['Moon',1.62],['Mars',3.71],['Earth',9.81],['Jupiter',24.79] ];
+
+const ballRadius = () => 0.10*Math.cbrt(P.m) + 0.10; // visual + drag-area radius
+
+/* -------------------------------------------------------------
+   1 · ANALYTIC SOLVER (closed-form kinematics)
+   ------------------------------------------------------------- */
+function analytic(){
+  const th = P.angle*Math.PI/180;
+  const ux = P.u*Math.cos(th), uy = P.u*Math.sin(th);
+  const T  = (uy + Math.sqrt(uy*uy + 2*P.g*Math.max(0,P.h))) / P.g;   // works for h≥0
+  return { ux, uy, T, R: ux*T,
+           H: P.h + uy*uy/(2*P.g),
+           tApex: Math.max(0, Math.min(uy/P.g, T)),
+           vImp: Math.sqrt(P.u*P.u + 2*P.g*Math.max(0,P.h)) };        // energy
+}
+
+/* -------------------------------------------------------------
+   2 · QUADRATIC-DRAG SOLVER (semi-implicit Euler, dt=1/240)
+   ------------------------------------------------------------- */
+function dragK(){ const A=Math.PI*ballRadius()**2; return 0.5*RHO*P.cd*A; }
+
+function simulateDrag(){
+  const a=analytic(), k=dragK(), dt=1/240;
+  let x=0, y=P.h, vx=a.ux, vy=a.uy, t=0, apexX=0, apexY=P.h;
+  const pts=[ new THREE.Vector3(0,P.h,0) ];
+  for(let i=0;i<240*90;i++){
+    const v=Math.hypot(vx,vy), f=(k/P.m)*v;
+    vx += (-f*vx)*dt;  vy += (-P.g - f*vy)*dt;
+    x  += vx*dt;       y  += vy*dt;       t += dt;
+    if(y>apexY){ apexY=y; apexX=x; }
+    if(y<=0 && vy<0) break;
+    if(i%4===0) pts.push(new THREE.Vector3(x, Math.max(0,y), 0));
+  }
+  pts.push(new THREE.Vector3(x,0,0));
+  return { pts, T:t, R:x, apexX, apexY };
+}
+
+/* -------------------------------------------------------------
+   3 · THREE.JS SCENE SETUP
+   ------------------------------------------------------------- */
+const vp = document.getElementById('viewport');
+let scene, camera, renderer, controls, clock;
+let launcherGroup, barrel, ball, velArrow, groundPad;
+let predLine, dragLine, sweepGroup, apexMarker, apexDrop, impactRing;
+let trailLine, trailArr, trailCount=0; const TRAIL_MAX=2400;
+let ringAnim=-1;
+
+function textSprite(txt,color){
+  const c=document.createElement('canvas'); c.width=c.height=64;
+  const g=c.getContext('2d');
+  g.font='bold 40px "IBM Plex Mono",monospace'; g.fillStyle=color;
+  g.textAlign='center'; g.textBaseline='middle'; g.fillText(txt,32,32);
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false}));
+  s.scale.set(2.4,2.4,1); return s;
+}
+
+function initGL(){
+  if(!window.THREE){ document.getElementById('glFail').classList.remove('hidden'); return false; }
+
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0a0e14);
+  scene.fog = new THREE.Fog(0x0a0e14, 90, 280);
+
+  camera = new THREE.PerspectiveCamera(55, 1, 0.1, 700);
+  camera.position.set(34,26,58);
+
+  renderer = new THREE.WebGLRenderer({antialias:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  vp.appendChild(renderer.domElement);
+
+  controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true; controls.dampingFactor = 0.08;
+  controls.maxPolarAngle = Math.PI*0.495;
+  controls.target.set(28,6,0);
+
+  /* ---- lights ---- */
+  scene.add(new THREE.HemisphereLight(0x8fb3d9, 0x0c1016, 0.55));
+  const sun = new THREE.DirectionalLight(0xfff3d6, 1.05);
+  sun.position.set(35,60,25); sun.castShadow = true;
+  sun.shadow.mapSize.set(1024,1024);
+  Object.assign(sun.shadow.camera,{left:-80,right:80,top:80,bottom:-20,near:1,far:200});
+  scene.add(sun);
+
+  /* ---- ground + grid + axes ---- */
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(400,400),
+    new THREE.MeshStandardMaterial({color:0x0d1219, roughness:1, metalness:0}));
+  ground.rotation.x = -Math.PI/2; ground.position.y = -0.02; ground.receiveShadow = true;
+  scene.add(ground);
+
+  scene.add(new THREE.GridHelper(160, 32, 0x33404f, 0x1b2430));
+
+  const axes=[ [[1,0,0],0xff5f6d,'x'], [[0,1,0],0x34d399,'y'], [[0,0,1],0x38bdf8,'z'] ];
+  axes.forEach(([d,c,l])=>{
+    const dir=new THREE.Vector3(...d);
+    const ar=new THREE.ArrowHelper(dir, new THREE.Vector3(), 14, c, 1.5, 0.8);
+    scene.add(ar);
+    const sp=textSprite(l,'#'+c.toString(16).padStart(6,'0'));
+    sp.position.copy(dir.multiplyScalar(16.5)); scene.add(sp);
+  });
+
+  /* ---- launcher (pivot group so height-mode lifts it) ---- */
+  launcherGroup = new THREE.Group(); scene.add(launcherGroup);
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.7,0.9,0.4,24),
+                 new THREE.MeshStandardMaterial({color:0x2b3644, roughness:.6}));
+  base.position.y=0.2; base.castShadow=true; launcherGroup.add(base);
+  groundPad = new THREE.Mesh(new THREE.TorusGeometry(1.05,0.05,10,40),
+                 new THREE.MeshBasicMaterial({color:0xfbbf24,transparent:true,opacity:.5}));
+  groundPad.rotation.x=-Math.PI/2; groundPad.position.y=0.02; launcherGroup.add(groundPad);
+  barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.22,2.3,16),
+                 new THREE.MeshStandardMaterial({color:0x94a3b8, roughness:.35, metalness:.6}));
+  barrel.geometry.translate(0,1.15,0);            // pivot at breech
+  barrel.castShadow=true; launcherGroup.add(barrel);
+
+  /* ---- projectile ---- */
+  ball = new THREE.Mesh(new THREE.SphereGeometry(1,28,20),
+             new THREE.MeshStandardMaterial({color:0xfbbf24, roughness:.35, metalness:.25, emissive:0x442d00}));
+  ball.castShadow=true; scene.add(ball);
+
+  /* ---- velocity arrow ---- */
+  velArrow = new THREE.ArrowHelper(new THREE.Vector3(1,0,0), new THREE.Vector3(), 3, 0xfbbf24, 0.9, 0.5);
+  velArrow.visible=false; scene.add(velArrow);
+
+  /* ---- trajectory lines ---- */
+  predLine = new THREE.Line(new THREE.BufferGeometry(),
+    new THREE.LineDashedMaterial({color:0xe2e8f0, dashSize:0.9, gapSize:0.55, transparent:true, opacity:.85}));
+  scene.add(predLine);
+
+  dragLine = new THREE.Line(new THREE.BufferGeometry(),
+    new THREE.LineBasicMaterial({color:0xfb7185, transparent:true, opacity:.95}));
+  dragLine.visible=false; scene.add(dragLine);
+
+  sweepGroup = new THREE.Group(); sweepGroup.visible=false; scene.add(sweepGroup);
+
+  /* ---- apex marker + drop line ---- */
+  apexMarker = new THREE.Mesh(new THREE.SphereGeometry(0.22,14,10),
+                 new THREE.MeshBasicMaterial({color:0x34d399}));
+  scene.add(apexMarker);
+  apexDrop = new THREE.Line(new THREE.BufferGeometry(),
+    new THREE.LineDashedMaterial({color:0x34d399, dashSize:.5, gapSize:.4, transparent:true, opacity:.4}));
+  scene.add(apexDrop);
+
+  /* ---- impact ring ---- */
+  impactRing = new THREE.Mesh(new THREE.RingGeometry(0.55,0.8,40),
+    new THREE.MeshBasicMaterial({color:0x34d399, side:THREE.DoubleSide, transparent:true}));
+  impactRing.rotation.x=-Math.PI/2; impactRing.visible=false; scene.add(impactRing);
+
+  /* ---- flight trail ---- */
+  trailArr = new Float32Array(TRAIL_MAX*3);
+  const tg = new THREE.BufferGeometry();
+  tg.setAttribute('position', new THREE.BufferAttribute(trailArr,3));
+  tg.setDrawRange(0,0);
+  trailLine = new THREE.Line(tg, new THREE.LineBasicMaterial({color:0x22d3ee, transparent:true, opacity:.9}));
+  scene.add(trailLine);
+
+  clock = new THREE.Clock();
+
+  new ResizeObserver(()=>{
+    const w=vp.clientWidth, h=vp.clientHeight; if(!w||!h) return;
+    camera.aspect=w/h; camera.updateProjectionMatrix(); renderer.setSize(w,h);
+  }).observe(vp);
+
+  return true;
+}
+
+/* -------------------------------------------------------------
+   4 · GEOMETRY UPDATERS
+   ------------------------------------------------------------- */
+function setLine(line, pts){
+  line.geometry.dispose();
+  line.geometry = new THREE.BufferGeometry().setFromPoints(pts);
+  if(line.material.isLineDashedMaterial) line.computeLineDistances();
+}
+
+function updateLauncher(){
+  const th=P.angle*Math.PI/180;
+  launcherGroup.position.y=P.h;
+  barrel.rotation.z = th - Math.PI/2;              // +Y cylinder → aim (cosθ, sinθ)
+}
+
+function placeIdleBall(){
+  const s=ballRadius();
+  ball.scale.setScalar(s);
+  ball.position.set(0, P.h + s*0.5, 0);
+}
+
+function buildPrediction(){
+  const a=analytic(), N=130, pts=[];
+  for(let i=0;i<=N;i++){
+    const t=a.T*i/N;
+    pts.push(new THREE.Vector3(a.ux*t, Math.max(0, P.h + a.uy*t - 0.5*P.g*t*t), 0));
+  }
+  setLine(predLine, pts);
+  /* apex marker + vertical drop */
+  apexMarker.position.set(a.ux*a.tApex, a.H, 0);
+  apexMarker.visible = a.uy>0.01;
+  setLine(apexDrop, [ new THREE.Vector3(a.ux*a.tApex, a.H, 0), new THREE.Vector3(a.ux*a.tApex, 0, 0) ]);
+  apexDrop.visible = a.uy>0.01;
+}
+
+function buildDragPrediction(){
+  if(MODE!=='drag'){ dragLine.visible=false; return null; }
+  const d=simulateDrag();
+  setLine(dragLine, d.pts); dragLine.visible=true;
+  return d;
+}
+
+function clearGroup(g){
+  while(g.children.length){
+    const c=g.children.pop();
+    if(c.geometry) c.geometry.dispose();
+    if(c.material) c.material.dispose();
+  }
+}
+
+function buildSweep(){
+  clearGroup(sweepGroup);
+  if(MODE!=='sweep'){ sweepGroup.visible=false; return; }
+  sweepGroup.visible=true;
+  /* family of parabolas 5°…85° */
+  for(let ang=5; ang<=85; ang+=5){
+    const th=ang*Math.PI/180, ux=P.u*Math.cos(th), uy=P.u*Math.sin(th), T=2*uy/P.g, pts=[];
+    for(let i=0;i<=80;i++){ const t=T*i/80; pts.push(new THREE.Vector3(ux*t, Math.max(0,uy*t-0.5*P.g*t*t), 0)); }
+    sweepGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
+      new THREE.LineBasicMaterial({color:0x22d3ee, transparent:true, opacity: ang===45?0.85:0.30})));
+  }
+  /* parabola of safety (envelope) */
+  const u2=P.u*P.u, xmax=u2/P.g, env=[];
+  for(let i=0;i<=120;i++){ const x=xmax*i/120; env.push(new THREE.Vector3(x, u2/(2*P.g) - P.g*x*x/(2*u2), 0)); }
+  const e=new THREE.Line(new THREE.BufferGeometry().setFromPoints(env),
+    new THREE.LineDashedMaterial({color:0x34d399, dashSize:1, gapSize:.6, transparent:true, opacity:.9}));
+  e.computeLineDistances(); sweepGroup.add(e);
+}
+
+/* -------------------------------------------------------------
+   5 · READOUTS
+   ------------------------------------------------------------- */
+const $=id=>document.getElementById(id);
+const fmt=(x,d=2)=> (isFinite(x)? x.toFixed(d):'—');
+
+function refreshReadouts(){
+  const a=analytic();
+  $('roT').textContent  = fmt(a.T)+' s';
+  $('roH').textContent  = fmt(a.H)+' m';
+  $('roR').textContent  = fmt(a.R)+' m';
+  $('roV').textContent  = fmt(a.vImp)+' m/s';
+  $('roTa').textContent = fmt(a.tApex)+' s  (x = '+fmt(a.ux*a.tApex)+' m)';
+  $('statTag').textContent = MODE==='drag' ? '— ideal (no drag)' : '';
+
+  const dStats=$('dragStats');
+  if(MODE==='drag'){
+    const d=simulateDrag();
+    dStats.classList.remove('hidden');
+    $('roTd').textContent = fmt(d.T)+' s';
+    $('roRd').textContent = fmt(d.R)+' m';
+    $('roEff').textContent= fmt(100*d.R/a.R,1)+' % of ideal range';
+  } else dStats.classList.add('hidden');
+}
+
+function refreshAll(){
+  updateLauncher();
+  buildPrediction();
+  buildDragPrediction();
+  if(MODE==='sweep') buildSweep();
+  refreshReadouts();
+  if(!flight.active) placeIdleBall();
+}
+
+/* -------------------------------------------------------------
+   6 · FLIGHT SIMULATION (animation loop)
+   ------------------------------------------------------------- */
+const flight = { active:false, t:0, T:0, pos:new THREE.Vector3(), vel:new THREE.Vector3() };
+
+function resetFlight(){
+  flight.active=false;
+  velArrow.visible=false;
+  impactRing.visible=false; ringAnim=-1;
+  trailCount=0; trailLine.geometry.setDrawRange(0,0);
+  placeIdleBall();
+  $('hudStatus').textContent='IDLE'; $('hudStatus').className='text-[9.5px] text-slate-500';
+  updateTelemetry(0, P.h, 0, 0);
+}
+
+function launch(){
+  resetFlight();
+  const a=analytic();
+  flight.active=true; flight.t=0; flight.T=a.T;
+  flight.pos.set(0,P.h,0); flight.vel.set(a.ux,a.uy,0);
+  velArrow.visible=true;
+  $('hudStatus').textContent='IN FLIGHT'; $('hudStatus').className='text-[9.5px] text-cy';
+  fitView();
+}
+
+function land(){
+  flight.active=false;
+  impactRing.position.set(flight.pos.x,0.03,0);
+  impactRing.visible=true; ringAnim=0;
+  $('hudStatus').textContent='LANDED @ '+fmt(flight.pos.x,1)+' m';
+  $('hudStatus').className='text-[9.5px] text-mint';
+}
+
+function stepAnalytic(dt){
+  flight.t=Math.min(flight.t+dt, flight.T);
+  const t=flight.t;
+  flight.pos.set(flight.vel.x*t, P.h + flight.vel.y*t - 0.5*P.g*t*t, 0);
+  const vy=flight.vel.y - P.g*t;
+  updateBall(trailCount?undefined:undefined, vy);
+  if(flight.t>=flight.T) land();
+}
+
+function stepDrag(dt){
+  const k=dragK(), sub=Math.max(1,Math.ceil(dt/(1/240))), h=dt/sub;
+  for(let i=0;i<sub;i++){
+    const v=flight.vel, sp=Math.hypot(v.x,v.y), f=(k/P.m)*sp;
+    v.x += (-f*v.x)*h;
+    v.y += (-P.g - f*v.y)*h;
+    flight.pos.x += v.x*h;  flight.pos.y += v.y*h;
+    flight.t += h;
+    if(flight.pos.y<=0 && v.y<0){ flight.pos.y=0; land(); break; }
+  }
+  updateBall();
+}
+
+function updateBall(_, vyOverride){
+  ball.position.copy(flight.pos); ball.position.y=Math.max(ball.position.y, ballRadius()*0.5*0);
+  /* trail */
+  if(trailCount<TRAIL_MAX){
+    trailArr[trailCount*3]=flight.pos.x; trailArr[trailCount*3+1]=Math.max(0,flight.pos.y); trailArr[trailCount*3+2]=0;
+    trailCount++; trailLine.geometry.setDrawRange(0,trailCount);
+    trailLine.geometry.attributes.position.needsUpdate=true;
+  }
+  /* velocity vector */
+  const vy = vyOverride!==undefined? vyOverride : flight.vel.y;
+  const vx = flight.vel.x;
+  const sp = Math.hypot(vx,vy);
+  if(sp>0.01){
+    velArrow.position.copy(flight.pos);
+    velArrow.setDirection(new THREE.Vector3(vx,vy,0).normalize());
+    velArrow.setLength(Math.min(0.22*sp, 9), 1, 0.55);
+  }
+  updateTelemetry(flight.t, flight.pos.x, Math.max(0,flight.pos.y), vx, vy);
+}
+
+function updateTelemetry(t,x,y,vx,vy){
+  const sp=Math.hypot(vx,vy);
+  $('tel_t').textContent =fmt(t)+' s';
+  $('tel_x').textContent =fmt(x,1)+' m';
+  $('tel_y').textContent =fmt(y,1)+' m';
+  $('tel_vx').textContent=fmt(vx,1)+' m/s';
+  $('tel_vy').textContent=fmt(vy,1)+' m/s';
+  $('tel_v').textContent =fmt(sp,1)+' m/s';
+  $('tel_ke').textContent=fmt(0.5*P.m*sp*sp,0)+' J';
+  $('tel_pe').textContent=fmt(P.m*P.g*y,0)+' J';
+}
+
+function animate(){
+  requestAnimationFrame(animate);
+  if(!renderer) return;
+  const raw=clock.getDelta(), dt=Math.min(raw,0.05)*P.ts;
+  if(flight.active){ MODE==='drag' ? stepDrag(dt) : stepAnalytic(dt); }
+  if(ringAnim>=0 && ringAnim<1){                 // impact ring pulse
+    ringAnim+=raw*1.8;
+    const s=0.5+ringAnim*2.2;
+    impactRing.scale.setScalar(s);
+    impactRing.material.opacity=Math.max(0,1-ringAnim);
+  }
+  controls.update();
+  renderer.render(scene,camera);
+}
+
+/* -------------------------------------------------------------
+   7 · CAMERA FIT
+   ------------------------------------------------------------- */
+function fitView(){
+  const a=analytic();
+  let R=a.R, H=a.H;
+  if(MODE==='drag'){ const d=simulateDrag(); R=Math.max(R,d.R); H=Math.max(H,d.apexY); }
+  R=Math.max(R,6); H=Math.max(H,3);
+  controls.target.set(R*0.5, Math.min(H*0.45,12), 0);
+  camera.position.set(R*0.5, H*0.85+5, Math.max(R*0.9,16)+H*0.35);
+  controls.update();
+}
+
+/* -------------------------------------------------------------
+   8 · UI BINDING (sliders ⇄ number inputs)
+   ------------------------------------------------------------- */
+function syncBind(k){
+  document.querySelectorAll(`[data-bind="${k}"]`).forEach(el=>el.value=P[k]);
+}
+['u','angle','h','m','cd','g','ts'].forEach(k=>{
+  const els=document.querySelectorAll(`[data-bind="${k}"]`);
+  els.forEach(el=>el.addEventListener('input',()=>{
+    const v=parseFloat(el.value); if(isNaN(v)) return;
+    P[k]=v; els.forEach(o=>{ if(o!==el) o.value=v; });
+    resetFlight(); refreshAll();
+  }));
+});
+
+/* -------------------------------------------------------------
+   9 · MODE SWITCHING + VISIBILITY + THEORY (KaTeX)
+   ------------------------------------------------------------- */
+function applyVisibility(){
+  Object.keys(SHOW).forEach(k=>{
+    document.querySelectorAll(`[data-param="${k}"]`).forEach(el=>
+      el.classList.toggle('hidden', !SHOW[k].includes(MODE)));
+  });
+}
+
+const THEORY = {
+ground: `
+<div class="theory-card"><h4>Decomposition of launch velocity</h4>
+$$\\vec{u} = u\\cos\\theta\\,\\hat{\\imath} + u\\sin\\theta\\,\\hat{\\jmath}$$
+<p>Horizontal and vertical motions are <b>independent</b> (Galileo) — gravity acts only on the vertical component.</p></div>
+<div class="theory-card"><h4>Equations of motion</h4>
+$$x(t)=u\\cos\\theta\\, t \\qquad y(t)=u\\sin\\theta\\, t-\\tfrac{1}{2}gt^{2}$$
+<p>Uniform velocity along x; uniformly accelerated motion along y with $a_y=-g$.</p></div>
+<div class="theory-card"><h4>Key results (h = 0)</h4>
+$$T=\\frac{2u\\sin\\theta}{g},\\quad H=\\frac{u^{2}\\sin^{2}\\theta}{2g},\\quad R=\\frac{u^{2}\\sin 2\\theta}{g}$$
+<p>Range is maximal at $\\theta=45^{\\circ}$ since $\\sin 2\\theta \\le 1$.</p></div>
+<div class="theory-card"><h4>Path equation</h4>
+$$y = x\\tan\\theta - \\frac{g\\,x^{2}}{2u^{2}\\cos^{2}\\theta}$$
+<p>Eliminating $t$ gives a <b>parabola</b> — the signature of constant acceleration.</p></div>`,
+
+height: `
+<div class="theory-card"><h4>Time of flight from height h</h4>
+$$T = \\frac{u\\sin\\theta + \\sqrt{u^{2}\\sin^{2}\\theta + 2gh}}{g}$$
+<p>Solve $0 = h + u\\sin\\theta\\, t - \\tfrac12 g t^2$ and keep the positive root.</p></div>
+<div class="theory-card"><h4>Range &amp; max height</h4>
+$$R = u\\cos\\theta\\; T \\qquad H = h + \\frac{u^{2}\\sin^{2}\\theta}{2g}$$
+<p>Extra height buys extra flight time, so $R$ grows even for a horizontal launch ($\\theta=0$).</p></div>
+<div class="theory-card"><h4>Impact speed (energy)</h4>
+$$v_{\\text{imp}} = \\sqrt{u^{2} + 2gh}$$
+<p>From $\\tfrac12 m v^2 = \\tfrac12 m u^2 + mgh$: the impact speed is <b>independent of launch angle</b>.</p></div>
+<div class="theory-card"><h4>Horizontal launch (θ = 0)</h4>
+$$T=\\sqrt{\\frac{2h}{g}},\\qquad R = u\\sqrt{\\frac{2h}{g}}$$
+<p>The classic "table-edge" result — fall time depends on height alone.</p></div>`,
+
+drag: `
+<div class="theory-card"><h4>Equation of motion</h4>
+$$m\\frac{d\\vec{v}}{dt} = m\\vec{g} - \\tfrac{1}{2}\\rho C_{d} A\\,|\\vec{v}|\\,\\vec{v}$$
+<p>Quadratic drag opposes velocity. With drag there is <b>no closed-form path</b> — the rose curve is integrated numerically (semi-implicit Euler, 240 Hz).</p></div>
+<div class="theory-card"><h4>Terminal velocity</h4>
+$$v_{t} = \\sqrt{\\frac{2mg}{\\rho\\, C_{d}\\, A}}$$
+<p>When drag balances weight, acceleration vanishes. Heavier, denser projectiles have higher $v_t$.</p></div>
+<div class="theory-card"><h4>Why mass matters now</h4>
+$$a_{\\text{drag}} = \\frac{\\rho C_{d} A}{2m}\\,v^{2}$$
+<p>In vacuum all bodies follow the same parabola; with air, a light ball loses range dramatically — increase $m$ and watch the rose curve rejoin the white one.</p></div>
+<div class="theory-card"><h4>Signatures of drag</h4>
+<p>• Asymmetric path — descent steeper than ascent.<br>• Apex shifts <b>forward</b> and lower.<br>• Optimal angle drops <b>below 45°</b>.<br>• $|v|$ at impact &lt; launch speed.</p></div>`,
+
+sweep: `
+<div class="theory-card"><h4>Range vs launch angle</h4>
+$$R(\\theta)=\\frac{u^{2}\\sin 2\\theta}{g}$$
+<p>Complementary angles ($30^{\\circ}$ &amp; $60^{\\circ}$, $15^{\\circ}$ &amp; $75^{\\circ}$…) land at the <b>same range</b> — but with different heights and flight times.</p></div>
+<div class="theory-card"><h4>The 45° optimum</h4>
+$$\\frac{dR}{d\\theta}=\\frac{2u^{2}\\cos 2\\theta}{g}=0 \\;\\Rightarrow\\; \\theta=45^{\\circ}$$
+<p>$R_{\\max}=u^{2}/g$. Note the bright cyan curve in the family.</p></div>
+<div class="theory-card"><h4>Parabola of safety</h4>
+$$y_{\\text{env}}(x) = \\frac{u^{2}}{2g} - \\frac{g\\,x^{2}}{2u^{2}}$$
+<p>Maximising $y(x,\\theta)$ over $\\theta$ gives the green <b>envelope</b>: everything above it is unreachable at this speed.</p></div>
+<div class="theory-card"><h4>With height or drag</h4>
+<p>If $h&gt;0$ the optimal angle is &lt; 45°; with air drag it is also &lt; 45°. Switch modes to compare.</p></div>`,
+
+planets: `
+<div class="theory-card"><h4>Gravity sets the scale</h4>
+$$R = \\frac{u^{2}\\sin 2\\theta}{g} \\propto \\frac{1}{g},\\qquad T = \\frac{2u\\sin\\theta}{g} \\propto \\frac{1}{g}$$
+<p>Halve $g$ → double the range and the hang-time.</p></div>
+<div class="theory-card"><h4>Same physics, different worlds</h4>
+<p>Moon $g=1.62$, Mars $3.71$, Earth $9.81$, Jupiter $24.79\\ \\text{m/s}^{2}$. The trajectory shape is identical — only the vertical acceleration changes.</p></div>
+<div class="theory-card"><h4>Energy view</h4>
+$$H = \\frac{u^{2}\\sin^{2}\\theta}{2g}$$
+<p>The same kinetic energy lifts the projectile $\\sim 6\\times$ higher on the Moon.</p></div>
+<div class="theory-card"><h4>Famous result</h4>
+<p>Apollo 14's Alan Shepard drove a golf ball on the Moon — with $g/6$, even a one-handed swing carries hundreds of metres.</p></div>`
+};
+
+const KATEX_OPTS = { delimiters:[
+  {left:'$$',right:'$$',display:true},
+  {left:'$', right:'$', display:false},
+  {left:'\\(',right:'\\)',display:false}
+], throwOnError:false };
+
+function buildTheory(){
+  const el=$('theoryContent');
+  el.innerHTML = THEORY[MODE];
+  $('drawerMode').textContent = MODE_NAMES[MODE];
+  if(window.renderMathInElement) renderMathInElement(el, KATEX_OPTS);
+}
+
+function setMode(m){
+  MODE=m;
+  $('modeSel').value=m;
+  if(m==='sweep'){ P.h=0; syncBind('h'); }
+  applyVisibility();
+  resetFlight();
+  refreshAll();
+  buildTheory();
+  fitView();
+}
+$('modeSel').addEventListener('change', e=>setMode(e.target.value));
+
+/* -------------------------------------------------------------
+   10 · PLANET CHIPS
+   ------------------------------------------------------------- */
+(function(){
+  const wrap=$('planetChips');
+  PLANETS.forEach(([name,g])=>{
+    const b=document.createElement('button');
+    b.className='planet-chip'; b.textContent=`${name} · ${g}`;
+    b.addEventListener('click',()=>{
+      P.g=g; syncBind('g');
+      wrap.querySelectorAll('.planet-chip').forEach(x=>x.classList.remove('on'));
+      b.classList.add('on');
+      resetFlight(); refreshAll(); fitView();
+    });
+    wrap.appendChild(b);
+  });
+})();
+function highlightPlanet(){
+  document.querySelectorAll('#planetChips .planet-chip').forEach((b,i)=>
+    b.classList.toggle('on', Math.abs(PLANETS[i][1]-P.g)<0.005));
+}
+
+/* -------------------------------------------------------------
+   11 · BUTTONS + DRAWER
+   ------------------------------------------------------------- */
+$('btnLaunch').addEventListener('click', launch);
+$('btnReset').addEventListener('click', resetFlight);
+$('btnFit').addEventListener('click', fitView);
+
+let drawerOpen=true;
+$('drawerToggle').addEventListener('click', ()=>{
+  drawerOpen=!drawerOpen;
+  $('drawerBody').style.maxHeight = drawerOpen? '250px':'0px';
+  $('drawerChev').style.transform = drawerOpen? 'rotate(0deg)':'rotate(-90deg)';
+});
+
+/* spacebar launches */
+window.addEventListener('keydown', e=>{
+  if(e.code==='Space' && !['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName)){
+    e.preventDefault(); launch();
+  }
+});
+
+/* -------------------------------------------------------------
+   12 · BOOT
+   ------------------------------------------------------------- */
+if(initGL()){
+  setMode('ground');
+  highlightPlanet();
+  animate();
+  /* re-render theory once KaTeX auto-render arrives (deferred script) */
+  const waitKatex=setInterval(()=>{
+    if(window.renderMathInElement){ clearInterval(waitKatex); buildTheory(); }
+  },120);
+}
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,2200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Circular Motion Lab — Physics Ch.5</title>
+
+<!-- CDN Libraries -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<script>
+  window.MathJax = {
+    tex: {
+      inlineMath: [['$', '$'], ['\\(', '\\)']],
+      displayMath: [['$$', '$$'], ['\\[', '\\]']]
+    },
+    startup: { typeset: false }
+  };
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+<!-- Embedded Styles -->
+<style>
+  :root {
+    --c-bg: #0a0f1c;
+    --c-panel: #111827;
+    --c-border: #1e293b;
+    --c-red: #ff3e5f;
+    --c-green: #39ff88;
+    --c-yellow: #ffd93d;
+    --c-cyan: #22d3ee;
+    --c-purple: #a78bfa;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; font-family: 'Inter', system-ui, sans-serif; background: var(--c-bg); color: #e2e8f0; }
+  
+  /* Custom Scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.5); }
+  ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.4); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.7); }
+  
+  /* Glow utilities */
+  .glow-cyan { box-shadow: 0 0 12px rgba(34, 211, 238, 0.35); }
+  .glow-green { box-shadow: 0 0 12px rgba(57, 255, 136, 0.35); }
+  .glow-red { box-shadow: 0 0 12px rgba(255, 62, 95, 0.35); }
+  .glow-yellow { box-shadow: 0 0 12px rgba(255, 217, 61, 0.35); }
+  
+  .text-glow-cyan { text-shadow: 0 0 8px rgba(34, 211, 238, 0.6); }
+  .text-glow-green { text-shadow: 0 0 8px rgba(57, 255, 136, 0.6); }
+  .text-glow-red { text-shadow: 0 0 8px rgba(255, 62, 95, 0.6); }
+  .text-glow-yellow { text-shadow: 0 0 8px rgba(255, 217, 61, 0.6); }
+  
+  /* Canvas container */
+  #webgl { width: 100%; height: 100%; display: block; }
+  
+  /* HUD */
+  .hud-panel {
+    backdrop-filter: blur(10px);
+    background: rgba(15, 23, 42, 0.6);
+    border: 1px solid rgba(100, 116, 139, 0.2);
+    font-family: 'JetBrains Mono', 'Consolas', monospace;
+    font-size: 12px;
+  }
+  .hud-val { color: #22d3ee; font-weight: 600; min-width: 72px; display: inline-block; text-align: right; }
+  
+  /* Sliders */
+  input[type="range"] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 4px;
+    background: linear-gradient(90deg, #334155, #475569);
+    border-radius: 2px;
+    outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    background: #22d3ee;
+    border-radius: 50%;
+    cursor: pointer;
+    box-shadow: 0 0 8px rgba(34, 211, 238, 0.6);
+    transition: transform 0.1s;
+  }
+  input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+  input[type="range"]::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    background: #22d3ee;
+    border-radius: 50%;
+    cursor: pointer;
+    border: none;
+    box-shadow: 0 0 8px rgba(34, 211, 238, 0.6);
+  }
+  
+  /* Toggle switch */
+  .toggle {
+    position: relative;
+    width: 36px;
+    height: 20px;
+    background: #334155;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background 0.2s;
+    flex-shrink: 0;
+  }
+  .toggle.active { background: #22d3ee; box-shadow: 0 0 10px rgba(34, 211, 238, 0.5); }
+  .toggle::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    background: white;
+    border-radius: 50%;
+    transition: left 0.2s;
+  }
+  .toggle.active::after { left: 18px; }
+  
+  /* Button */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    transition: all 0.15s;
+    border: 1px solid rgba(100, 116, 139, 0.3);
+    background: rgba(30, 41, 59, 0.6);
+    cursor: pointer;
+    user-select: none;
+  }
+  .btn:hover { background: rgba(51, 65, 85, 0.8); border-color: rgba(100, 116, 139, 0.5); }
+  .btn.active { background: rgba(34, 211, 238, 0.15); border-color: rgba(34, 211, 238, 0.5); color: #22d3ee; }
+  .btn.primary { background: rgba(34, 211, 238, 0.15); border-color: rgba(34, 211, 238, 0.4); color: #22d3ee; }
+  .btn.primary:hover { background: rgba(34, 211, 238, 0.25); }
+  
+  /* Module tabs */
+  .mod-tab {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-size: 13px;
+    font-weight: 500;
+    color: #94a3b8;
+    border-left: 3px solid transparent;
+  }
+  .mod-tab:hover { background: rgba(30, 41, 59, 0.5); color: #e2e8f0; }
+  .mod-tab.active {
+    background: rgba(34, 211, 238, 0.08);
+    color: #22d3ee;
+    border-left-color: #22d3ee;
+  }
+  .mod-tab .num {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: rgba(100, 116, 139, 0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .mod-tab.active .num { background: rgba(34, 211, 238, 0.3); color: white; }
+  
+  /* Theory card */
+  .theory-card {
+    background: rgba(30, 41, 59, 0.5);
+    border: 1px solid rgba(100, 116, 139, 0.2);
+    border-radius: 8px;
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  .theory-header {
+    padding: 12px 14px;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 600;
+    color: #e2e8f0;
+    transition: background 0.15s;
+  }
+  .theory-header:hover { background: rgba(51, 65, 85, 0.4); }
+  .theory-header .chevron { transition: transform 0.2s; color: #94a3b8; }
+  .theory-card.open .theory-header .chevron { transform: rotate(180deg); }
+  .theory-content {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.3s ease-out, padding 0.3s;
+    padding: 0 14px;
+    font-size: 12.5px;
+    line-height: 1.6;
+    color: #cbd5e1;
+  }
+  .theory-card.open .theory-content {
+    max-height: 800px;
+    padding: 0 14px 14px;
+  }
+  
+  /* Chart bars */
+  .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .bar-label { font-size: 11px; color: #94a3b8; min-width: 40px; }
+  .bar-track { flex: 1; height: 16px; background: rgba(51, 65, 85, 0.5); border-radius: 3px; overflow: hidden; position: relative; }
+  .bar-fill { height: 100%; border-radius: 3px; transition: width 0.2s; display: flex; align-items: center; justify-content: flex-end; padding-right: 6px; font-size: 10px; color: white; font-weight: 600; min-width: 30px; }
+  
+  /* Object picker */
+  .obj-picker { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .obj-btn {
+    padding: 8px;
+    border-radius: 6px;
+    border: 1px solid rgba(100, 116, 139, 0.3);
+    background: rgba(30, 41, 59, 0.4);
+    cursor: pointer;
+    font-size: 11px;
+    text-align: center;
+    transition: all 0.15s;
+    color: #94a3b8;
+  }
+  .obj-btn:hover { border-color: rgba(100, 116, 139, 0.6); color: #e2e8f0; }
+  .obj-btn.active { border-color: rgba(34, 211, 238, 0.6); background: rgba(34, 211, 238, 0.1); color: #22d3ee; }
+  
+  /* Preset button */
+  .preset-btn {
+    width: 100%;
+    text-align: left;
+    padding: 10px 12px;
+    margin-bottom: 6px;
+    border-radius: 6px;
+    border: 1px solid rgba(100, 116, 139, 0.2);
+    background: rgba(30, 41, 59, 0.4);
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #cbd5e1;
+  }
+  .preset-btn:hover { background: rgba(51, 65, 85, 0.6); border-color: rgba(34, 211, 238, 0.3); }
+  .preset-btn .icon-wrap {
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    background: rgba(34, 211, 238, 0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #22d3ee;
+    flex-shrink: 0;
+  }
+  .preset-btn .preset-title { font-size: 12.5px; font-weight: 600; color: #e2e8f0; }
+  .preset-btn .preset-desc { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+  
+  /* Section headers */
+  .sec-title {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #64748b;
+    padding: 8px 14px 4px;
+  }
+  
+  /* MathJax fixes */
+  mjx-container { display: inline-block !important; }
+  mjx-container[display="true"] { margin: 8px 0 !important; overflow-x: auto; }
+  
+  /* Canvas controls */
+  .canvas-ctrl {
+    backdrop-filter: blur(10px);
+    background: rgba(15, 23, 42, 0.7);
+    border: 1px solid rgba(100, 116, 139, 0.2);
+    border-radius: 8px;
+  }
+  
+  /* Animations */
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  .fade-in { animation: fadeIn 0.3s ease-out; }
+  
+  /* MathJax container scroll */
+  .math-scroll { overflow-x: auto; padding: 4px 0; }
+  
+  /* Equation highlight */
+  .eq-highlight {
+    background: rgba(34, 211, 238, 0.08);
+    border-left: 3px solid #22d3ee;
+    padding: 8px 12px;
+    margin: 8px 0;
+    border-radius: 0 4px 4px 0;
+  }
+  
+  /* Tooltip */
+  .vec-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 11px; }
+  .vec-legend span { display: flex; align-items: center; gap: 5px; }
+  .vec-dot { width: 8px; height: 8px; border-radius: 50%; }
+</style>
+</head>
+
+<body class="bg-slate-950">
+
+<!-- ======================= APP LAYOUT ======================= -->
+<div id="app" class="flex h-screen">
+
+  <!-- ========= LEFT SIDEBAR (Navigation) ========= -->
+  <aside id="left-sidebar" class="w-56 flex-shrink-0 bg-slate-900 border-r border-slate-800 flex flex-col">
+    <div class="p-4 border-b border-slate-800">
+      <div class="flex items-center gap-2">
+        <div class="w-8 h-8 rounded-lg bg-cyan-500/20 flex items-center justify-center text-cyan-400">
+          <i data-lucide="atom" class="w-4 h-4"></i>
+        </div>
+        <div>
+          <div class="text-sm font-bold text-slate-100">Circular Motion Lab</div>
+          <div class="text-[10px] text-slate-500 uppercase tracking-wide">Physics · Chapter 5</div>
+        </div>
+      </div>
+    </div>
+    
+    <nav id="module-tabs" class="flex-1 overflow-y-auto p-2 space-y-1">
+      <div class="sec-title">Modules</div>
+      <div class="mod-tab active" data-mod="1">
+        <span class="num">1</span> Angular Kinematics
+      </div>
+      <div class="mod-tab" data-mod="2">
+        <span class="num">2</span> Centripetal Force
+      </div>
+      <div class="mod-tab" data-mod="3">
+        <span class="num">3</span> Moment of Inertia
+      </div>
+      <div class="mod-tab" data-mod="4">
+        <span class="num">4</span> Angular Momentum
+      </div>
+      <div class="mod-tab" data-mod="5">
+        <span class="num">5</span> Rolling Dynamics
+      </div>
+    </nav>
+    
+    <div class="p-4 border-t border-slate-800">
+      <div class="flex items-center gap-2 text-[11px] text-slate-500">
+        <i data-lucide="info" class="w-3 h-3"></i>
+        <span>Use orbit controls to rotate view</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ========= MAIN VIEWPORT ========= -->
+  <main class="flex-1 flex overflow-hidden">
+    
+    <!-- === Canvas Area (65%) === -->
+    <div id="canvas-area" class="relative bg-slate-950" style="width: 65%;">
+      
+      <!-- 3D Canvas -->
+      <canvas id="webgl"></canvas>
+      
+      <!-- Top-left: Module Title -->
+      <div class="absolute top-4 left-4 pointer-events-none">
+        <div id="module-title" class="text-lg font-bold text-slate-100 text-glow-cyan">Angular Kinematics</div>
+        <div id="module-subtitle" class="text-xs text-slate-400 mt-0.5">Vector directions and angular displacement</div>
+      </div>
+      
+      <!-- Top-right: Vector Legend -->
+      <div class="absolute top-4 right-4 hud-panel rounded-lg px-3 py-2 pointer-events-none">
+        <div class="vec-legend">
+          <span><span class="vec-dot" style="background:var(--c-cyan)"></span>Position $\mathbf{r}$</span>
+          <span><span class="vec-dot" style="background:var(--c-green)"></span>Velocity $\mathbf{v}$</span>
+          <span><span class="vec-dot" style="background:var(--c-red)"></span>Acceleration $\mathbf{a}$</span>
+          <span><span class="vec-dot" style="background:var(--c-yellow)"></span>Angular $\mathbf{\omega}$</span>
+        </div>
+      </div>
+      
+      <!-- Bottom-left: HUD Readings -->
+      <div id="hud-panel" class="absolute bottom-4 left-4 hud-panel rounded-lg px-4 py-3 space-y-1.5">
+        <div class="flex items-center gap-2"><span class="text-slate-400 w-12">$v$</span><span class="hud-val" id="hud-v">0.00</span><span class="text-slate-500 text-[10px]">m/s</span></div>
+        <div class="flex items-center gap-2"><span class="text-slate-400 w-12">$\omega$</span><span class="hud-val" id="hud-omega">0.00</span><span class="text-slate-500 text-[10px]">rad/s</span></div>
+        <div class="flex items-center gap-2"><span class="text-slate-400 w-12">$a_c$</span><span class="hud-val" id="hud-ac" style="color:var(--c-red)">0.00</span><span class="text-slate-500 text-[10px]">m/s²</span></div>
+        <div class="flex items-center gap-2"><span class="text-slate-400 w-12">$F_c$</span><span class="hud-val" id="hud-fc" style="color:var(--c-red)">0.00</span><span class="text-slate-500 text-[10px]">N</span></div>
+        <div class="flex items-center gap-2"><span class="text-slate-400 w-12">$L$</span><span class="hud-val" id="hud-L" style="color:var(--c-yellow)">0.00</span><span class="text-slate-500 text-[10px]">kg·m²/s</span></div>
+        <div class="flex items-center gap-2"><span class="text-slate-400 w-12">$K.E.$</span><span class="hud-val" id="hud-ke" style="color:var(--c-green)">0.00</span><span class="text-slate-500 text-[10px]">J</span></div>
+      </div>
+      
+      <!-- Bottom-right: Canvas Controls -->
+      <div class="absolute bottom-4 right-4 canvas-ctrl p-2 flex items-center gap-2">
+        <button id="btn-play" class="btn primary" title="Play/Pause"><i data-lucide="play" class="w-4 h-4"></i></button>
+        <button id="btn-step" class="btn" title="Step Forward"><i data-lucide="skip-forward" class="w-4 h-4"></i></button>
+        <button id="btn-reset-cam" class="btn" title="Reset Camera"><i data-lucide="maximize-2" class="w-4 h-4"></i></button>
+        <div class="w-px h-6 bg-slate-700"></div>
+        <button id="btn-toggle-vectors" class="btn active" title="Toggle Vectors"><i data-lucide="move-3d" class="w-4 h-4"></i></button>
+        <button id="btn-toggle-grid" class="btn active" title="Toggle Grid"><i data-lucide="grid-3x3" class="w-4 h-4"></i></button>
+      </div>
+      
+    </div>
+    
+    <!-- === Right Sidebar (35%) === -->
+    <aside id="right-sidebar" class="w-[35%] bg-slate-900 border-l border-slate-800 flex flex-col overflow-hidden">
+      
+      <!-- Tab switcher for sections -->
+      <div class="flex border-b border-slate-800 flex-shrink-0">
+        <button class="sidebar-tab-btn flex-1 py-3 text-xs font-semibold uppercase tracking-wide text-slate-400 hover:text-slate-100 border-b-2 border-cyan-500 text-cyan-400" data-panel="controls">Controls</button>
+        <button class="sidebar-tab-btn flex-1 py-3 text-xs font-semibold uppercase tracking-wide text-slate-400 hover:text-slate-100 border-b-2 border-transparent" data-panel="theory">Theory</button>
+        <button class="sidebar-tab-btn flex-1 py-3 text-xs font-semibold uppercase tracking-wide text-slate-400 hover:text-slate-100 border-b-2 border-transparent" data-panel="presets">Presets</button>
+      </div>
+      
+      <!-- Scrollable Content -->
+      <div class="flex-1 overflow-y-auto">
+        
+        <!-- CONTROLS PANEL -->
+        <div id="panel-controls" class="p-4 space-y-4">
+          <div id="dynamic-controls"></div>
+        </div>
+        
+        <!-- THEORY PANEL -->
+        <div id="panel-theory" class="p-4 space-y-2 hidden">
+          <div id="dynamic-theory"></div>
+        </div>
+        
+        <!-- PRESETS PANEL -->
+        <div id="panel-presets" class="p-4 hidden">
+          <div id="dynamic-presets"></div>
+        </div>
+        
+      </div>
+    </aside>
+    
+  </main>
+</div>
+
+<!-- ======================= APPLICATION SCRIPT ======================= -->
+<script>
+'use strict';
+
+// =====================================================================
+// PHYSICS ENGINE — Pure calculations (no DOM, no 3D)
+// =====================================================================
+class PhysicsEngine {
+  constructor() {
+    this.state = this.defaultState();
+  }
+  
+  defaultState() {
+    return {
+      module: 1,
+      omega: 2.0,      // rad/s
+      radius: 3.0,     // m
+      mass: 1.0,       // kg
+      theta: 0,        // current angle
+      time: 0,
+      running: false,
+      
+      // Module 2
+      showTriangle: true,
+      trianglePhase: 0,
+      
+      // Module 3
+      shape: 'disc',   // rod, ring, disc, sphere
+      torque: 5.0,     // N·m
+      torqueApplied: false,
+      angularVel3: 0,
+      
+      // Module 4
+      armSpread: 1.0,  // 0..1 (1 = fully spread)
+      mode4: 'skater',
+      
+      // Module 5
+      inclineAngle: 30,  // degrees
+      friction: 0.8,
+      rollTime: 0,
+      raceStarted: false,
+    };
+  }
+  
+  reset() { this.state = this.defaultState(); }
+  
+  // Circular kinematics
+  tangentialVelocity(omega, r) { return omega * r; }
+  centripetalAccel(v, r) { return r > 0 ? (v * v) / r : 0; }
+  centripetalForce(m, v, r) { return m * this.centripetalAccel(v, r); }
+  angularMomentum(m, v, r) { return m * v * r; }
+  kineticEnergy(m, v) { return 0.5 * m * v * v; }
+  
+  // Moments of inertia (axis through center)
+  momentOfInertia(shape, m, dim) {
+    // dim = {r, L} as appropriate
+    switch(shape) {
+      case 'rod':   return (1/12) * m * (dim.L * dim.L);
+      case 'ring':  return m * dim.r * dim.r;
+      case 'disc':  return 0.5 * m * dim.r * dim.r;
+      case 'sphere':return (2/5) * m * dim.r * dim.r;
+      default:      return m * dim.r * dim.r;
+    }
+  }
+  
+  angularAcceleration(torque, I) { return I > 0 ? torque / I : 0; }
+  
+  // Skater/spinning body conservation
+  // I proportional to (body radius)^2 + arms spread effect
+  skaterMomentOfInertia(mass, armSpread) {
+    // Base body (cylinder): I_body ~ 0.3 * m * r² (fixed)
+    // Arms: I_arms ~ 2 * m_arm * (r_arm)² where r_arm proportional to spread
+    const I_body = 0.5 * mass * 0.3 * 0.3;
+    const armMass = mass * 0.15;
+    const armLength = 1.2 * (0.3 + 0.7 * armSpread);
+    const I_arms = 2 * armMass * armLength * armLength;
+    return I_body + I_arms;
+  }
+  
+  // Rolling down incline without slipping
+  // Acceleration a = g·sinθ / (1 + k) where I = k·m·r²
+  rollingAcceleration(theta_deg, k, g = 9.81) {
+    const theta = theta_deg * Math.PI / 180;
+    return g * Math.sin(theta) / (1 + k);
+  }
+  
+  kFactor(shape) {
+    switch(shape) {
+      case 'disc':  return 0.5;
+      case 'ring':  return 1.0;
+      case 'sphere':return 0.4;
+      case 'rod':   return 1/3;  // rod about end
+      default:      return 0.5;
+    }
+  }
+}
+
+// =====================================================================
+// SCENE MANAGER — Three.js rendering and 3D objects
+// =====================================================================
+class SceneManager {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.scene = new THREE.Scene();
+    this.clock = new THREE.Clock();
+    
+    // Renderer
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setClearColor(0x0a0f1c, 1);
+    
+    // Camera
+    this.camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
+    this.camera.position.set(6, 5, 8);
+    this.camera.lookAt(0, 0, 0);
+    this.defaultCamPos = this.camera.position.clone();
+    
+    // Controls
+    this.controls = new THREE.OrbitControls(this.camera, canvas);
+    this.controls.enableDamping = true;
+    this.controls.dampingFactor = 0.08;
+    this.controls.minDistance = 3;
+    this.controls.maxDistance = 30;
+    
+    // Lights
+    this.setupLights();
+    
+    // Grid & axes
+    this.grid = new THREE.GridHelper(20, 20, 0x1e293b, 0x1e293b);
+    this.grid.material.transparent = true;
+    this.grid.material.opacity = 0.5;
+    this.scene.add(this.grid);
+    
+    // Small axes indicator (top-left is HUD, this is 3D axes)
+    this.axesHelper = new THREE.AxesHelper(0.8);
+    this.axesHelper.position.set(-4.5, 0.01, -4.5);
+    this.scene.add(this.axesHelper);
+    
+    // Container for dynamic objects per module
+    this.moduleGroup = new THREE.Group();
+    this.scene.add(this.moduleGroup);
+    
+    // Vectors container
+    this.vectorsGroup = new THREE.Group();
+    this.scene.add(this.vectorsGroup);
+    this.showVectors = true;
+    this.showGrid = true;
+    
+    // Reusable arrow helpers
+    this.arrowCache = {};
+    
+    // Current module
+    this.currentModule = null;
+  }
+  
+  setupLights() {
+    const amb = new THREE.AmbientLight(0x64748b, 0.5);
+    this.scene.add(amb);
+    const dir = new THREE.DirectionalLight(0xffffff, 0.8);
+    dir.position.set(5, 10, 5);
+    this.scene.add(dir);
+    const rim = new THREE.DirectionalLight(0x22d3ee, 0.3);
+    rim.position.set(-5, 5, -5);
+    this.scene.add(rim);
+  }
+  
+  resize(w, h) {
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(w, h, false);
+  }
+  
+  resetCamera() {
+    this.camera.position.copy(this.defaultCamPos);
+    this.camera.lookAt(0, 0, 0);
+    this.controls.target.set(0, 0, 0);
+    this.controls.update();
+  }
+  
+  toggleVectors() {
+    this.showVectors = !this.showVectors;
+    this.vectorsGroup.visible = this.showVectors;
+  }
+  
+  toggleGrid() {
+    this.showGrid = !this.showGrid;
+    this.grid.visible = this.showGrid;
+  }
+  
+  clearModule() {
+    while (this.moduleGroup.children.length) {
+      const child = this.moduleGroup.children[0];
+      this.moduleGroup.remove(child);
+      if (child.geometry) child.geometry.dispose();
+      if (child.material) {
+        if (Array.isArray(child.material)) child.material.forEach(m => m.dispose());
+        else child.material.dispose();
+      }
+    }
+    while (this.vectorsGroup.children.length) {
+      const child = this.vectorsGroup.children[0];
+      this.vectorsGroup.remove(child);
+    }
+    this.arrowCache = {};
+  }
+  
+  // Arrow helper factory with caching
+  createArrow(name, dir, origin, length, color, headLength = 0.3, headWidth = 0.15) {
+    dir = dir.clone().normalize();
+    if (length < 0.001) length = 0.001;
+    let arrow = this.arrowCache[name];
+    if (!arrow) {
+      arrow = new THREE.ArrowHelper(dir, origin, length, color, headLength, headWidth);
+      this.arrowCache[name] = arrow;
+      this.vectorsGroup.add(arrow);
+    } else {
+      arrow.position.copy(origin);
+      arrow.setDirection(dir);
+      arrow.setLength(length, headLength, headWidth);
+    }
+    arrow.visible = true;
+    return arrow;
+  }
+  
+  // Create a circular track (LineLoop)
+  createTrack(radius, segments = 128, color = 0x334155) {
+    const points = [];
+    for (let i = 0; i <= segments; i++) {
+      const a = (i / segments) * Math.PI * 2;
+      points.push(new THREE.Vector3(Math.cos(a) * radius, 0, Math.sin(a) * radius));
+    }
+    const geom = new THREE.BufferGeometry().setFromPoints(points);
+    const mat = new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.8 });
+    return new THREE.LineLoop(geom, mat);
+  }
+  
+  // Create particle (sphere)
+  createParticle(radius = 0.2, color = 0x22d3ee, emissive = 0x0ea5e9) {
+    const geom = new THREE.SphereGeometry(radius, 24, 24);
+    const mat = new THREE.MeshPhongMaterial({
+      color,
+      emissive,
+      emissiveIntensity: 0.4,
+      shininess: 80,
+    });
+    return new THREE.Mesh(geom, mat);
+  }
+  
+  // Create thin cylinder (rod for connection)
+  createRod(length, color = 0x64748b) {
+    const geom = new THREE.CylinderGeometry(0.02, 0.02, length, 12);
+    const mat = new THREE.MeshPhongMaterial({ color });
+    const rod = new THREE.Mesh(geom, mat);
+    return rod;
+  }
+  
+  // Shape factories
+  createShape(shape, size = 1) {
+    let geom;
+    switch(shape) {
+      case 'rod':
+        geom = new THREE.BoxGeometry(size * 2.4, size * 0.08, size * 0.08);
+        break;
+      case 'ring':
+        geom = new THREE.TorusGeometry(size, size * 0.08, 16, 64);
+        break;
+      case 'disc':
+        geom = new THREE.CylinderGeometry(size, size, size * 0.15, 48);
+        break;
+      case 'sphere':
+        geom = new THREE.SphereGeometry(size, 32, 32);
+        break;
+    }
+    const mat = new THREE.MeshPhongMaterial({
+      color: 0x22d3ee,
+      emissive: 0x0369a1,
+      emissiveIntensity: 0.3,
+      shininess: 60,
+    });
+    return new THREE.Mesh(geom, mat);
+  }
+  
+  // Arc indicator for angular displacement
+  createArc(radius, theta, color = 0xffd93d) {
+    const points = [];
+    const segments = Math.max(8, Math.floor(Math.abs(theta) * 10));
+    const start = 0;
+    const end = theta;
+    for (let i = 0; i <= segments; i++) {
+      const a = start + (end - start) * (i / segments);
+      points.push(new THREE.Vector3(Math.cos(a) * radius, 0.01, Math.sin(a) * radius));
+    }
+    const geom = new THREE.BufferGeometry().setFromPoints(points);
+    const mat = new THREE.LineBasicMaterial({ color, linewidth: 2 });
+    return new THREE.Line(geom, mat);
+  }
+  
+  // Update for Module 1
+  updateModule1(state) {
+    // Clear old dynamic stuff
+    while (this.moduleGroup.children.length) {
+      this.moduleGroup.remove(this.moduleGroup.children[0]);
+    }
+    
+    // Track
+    const track = this.createTrack(state.radius);
+    this.moduleGroup.add(track);
+    
+    // Center marker
+    const center = new THREE.Mesh(
+      new THREE.SphereGeometry(0.1, 16, 16),
+      new THREE.MeshPhongMaterial({ color: 0xffffff, emissive: 0x444444 })
+    );
+    this.moduleGroup.add(center);
+    
+    // Particle position
+    const theta = state.theta;
+    const x = Math.cos(theta) * state.radius;
+    const z = Math.sin(theta) * state.radius;
+    
+    // Particle
+    const particle = this.createParticle(0.25);
+    particle.position.set(x, 0, z);
+    this.moduleGroup.add(particle);
+    
+    // Radius rod (from center to particle)
+    const rodLength = state.radius;
+    const rod = this.createRod(rodLength);
+    rod.position.set(x/2, 0, z/2);
+    rod.rotation.z = -Math.PI/2; // lay flat
+    rod.rotation.y = -theta;
+    // Actually, let me rotate it properly
+    rod.position.set(x/2, 0, z/2);
+    rod.lookAt(x, 0, z);
+    rod.rotateX(Math.PI / 2);
+    this.moduleGroup.add(rod);
+    
+    // Vectors
+    if (this.showVectors) {
+      // r vector (cyan) - from center to particle
+      const rDir = new THREE.Vector3(x, 0, z).normalize();
+      this.createArrow('r', rDir, new THREE.Vector3(0, 0.05, 0), state.radius, 0x22d3ee, 0.3, 0.18);
+      
+      // v vector (green) - tangential (perpendicular to r, in direction of motion)
+      const vMag = Math.abs(state.omega * state.radius);
+      if (vMag > 0.01) {
+        const sign = state.omega >= 0 ? 1 : -1;
+        const vDir = new THREE.Vector3(-Math.sin(theta), 0, Math.cos(theta)).multiplyScalar(sign);
+        this.createArrow('v', vDir, new THREE.Vector3(x, 0.1, z), vMag * 0.3, 0x39ff88, 0.3, 0.18);
+      }
+      
+      // omega vector (yellow) - along z-axis (right-hand rule)
+      // For rotation in xz-plane with theta increasing, omega is along +y
+      if (Math.abs(state.omega) > 0.01) {
+        const omegaDir = new THREE.Vector3(0, Math.sign(state.omega), 0);
+        this.createArrow('omega', omegaDir, new THREE.Vector3(0, 0, 0), Math.abs(state.omega) * 0.4, 0xffd93d, 0.3, 0.18);
+      }
+      
+      // Arc showing angular displacement
+      const arcAngle = Math.min(Math.abs(state.theta), Math.PI * 0.8);
+      if (arcAngle > 0.1) {
+        const arc = this.createArc(state.radius * 0.4, state.theta > 0 ? arcAngle : -arcAngle);
+        this.moduleGroup.add(arc);
+      }
+    } else {
+      // Hide all arrows
+      Object.values(this.arrowCache).forEach(a => a.visible = false);
+    }
+  }
+  
+  // Module 2: Centripetal force with velocity triangle
+  initModule2(state) {
+    this.module2 = {
+      particle: null,
+      track: null,
+      v1: null, v2: null,
+      triangleGroup: null,
+    };
+  }
+  
+  updateModule2(state) {
+    // Clear
+    while (this.moduleGroup.children.length) this.moduleGroup.remove(this.moduleGroup.children[0]);
+    
+    const r = state.radius;
+    const theta = state.theta;
+    const x = Math.cos(theta) * r;
+    const z = Math.sin(theta) * r;
+    
+    // Track
+    const track = this.createTrack(r);
+    this.moduleGroup.add(track);
+    
+    // Center
+    const center = new THREE.Mesh(
+      new THREE.SphereGeometry(0.12, 16, 16),
+      new THREE.MeshPhongMaterial({ color: 0xffffff, emissive: 0x333333 })
+    );
+    this.moduleGroup.add(center);
+    
+    // Particle
+    const particle = this.createParticle(0.25);
+    particle.position.set(x, 0, z);
+    this.moduleGroup.add(particle);
+    
+    // Vectors (if enabled)
+    if (this.showVectors) {
+      // ac (red) toward center
+      const acMag = Math.abs(state.omega * state.omega * r);
+      const acDir = new THREE.Vector3(-x, 0, -z).normalize();
+      if (acMag > 0.01) {
+        this.createArrow('ac', acDir, new THREE.Vector3(x, 0.1, z), Math.min(acMag * 0.15, 3), 0xff3e5f, 0.35, 0.2);
+      }
+      
+      // v tangent (green)
+      const vMag = Math.abs(state.omega * r);
+      if (vMag > 0.01) {
+        const sign = state.omega >= 0 ? 1 : -1;
+        const vDir = new THREE.Vector3(-Math.sin(theta), 0, Math.cos(theta)).multiplyScalar(sign);
+        this.createArrow('v', vDir, new THREE.Vector3(x, 0.1, z), vMag * 0.3, 0x39ff88, 0.3, 0.18);
+      }
+      
+      // r vector
+      const rDir = new THREE.Vector3(x, 0, z).normalize();
+      this.createArrow('r', rDir, new THREE.Vector3(0, 0.05, 0), r, 0x22d3ee, 0.3, 0.18);
+    }
+    
+    // Velocity triangle overlay (geometric proof)
+    if (state.showTriangle) {
+      this.drawVelocityTriangle(state);
+    }
+  }
+  
+  drawVelocityTriangle(state) {
+    // Similar isosceles triangles: ΔOAB (position) ~ ΔPQR (velocity)
+    // Draw position triangle OAB and velocity triangle PQR
+    const r = state.radius;
+    const theta = state.theta;
+    const deltaTheta = 0.4; // small angle
+    
+    // Position triangle vertices (current and past positions)
+    const A = new THREE.Vector3(Math.cos(theta) * r, 0, Math.sin(theta) * r); // current
+    const B = new THREE.Vector3(Math.cos(theta - deltaTheta) * r, 0, Math.sin(theta - deltaTheta) * r); // past
+    const O = new THREE.Vector3(0, 0.02, 0); // center
+    
+    // Draw triangle lines for ΔOAB
+    const posMat = new THREE.LineBasicMaterial({ color: 0xffd93d, transparent: true, opacity: 0.7 });
+    const posGeom = new THREE.BufferGeometry().setFromPoints([O, A, B, O]);
+    const posTriangle = new THREE.LineLoop(posGeom, posMat);
+    this.moduleGroup.add(posTriangle);
+    
+    // Labels using small spheres at vertices
+    [O, A, B].forEach(p => {
+      const dot = new THREE.Mesh(
+        new THREE.SphereGeometry(0.08, 8, 8),
+        new THREE.MeshBasicMaterial({ color: 0xffd93d })
+      );
+      dot.position.copy(p);
+      this.moduleGroup.add(dot);
+    });
+    
+    // Velocity triangle offset to the right for visibility
+    const vScale = 0.4;
+    const offset = new THREE.Vector3(3, 0.02, 0);
+    
+    const sign = state.omega >= 0 ? 1 : -1;
+    // v1 at position B (tangent)
+    const v1 = new THREE.Vector3(-Math.sin(theta - deltaTheta), 0, Math.cos(theta - deltaTheta)).multiplyScalar(sign * Math.abs(state.omega * r) * vScale);
+    // v2 at position A (tangent)
+    const v2 = new THREE.Vector3(-Math.sin(theta), 0, Math.cos(theta)).multiplyScalar(sign * Math.abs(state.omega * r) * vScale);
+    
+    const P = new THREE.Vector3(3, 0.02, -3); // base point for velocity triangle
+    const Q = P.clone().add(v1);
+    const R = P.clone().add(v2);
+    
+    const velMat = new THREE.LineBasicMaterial({ color: 0x39ff88, transparent: true, opacity: 0.9 });
+    const velGeom = new THREE.BufferGeometry().setFromPoints([P, Q, R, P]);
+    const velTriangle = new THREE.LineLoop(velGeom, velMat);
+    this.moduleGroup.add(velTriangle);
+    
+    // Dots at P, Q, R
+    [P, Q, R].forEach(p => {
+      const dot = new THREE.Mesh(
+        new THREE.SphereGeometry(0.08, 8, 8),
+        new THREE.MeshBasicMaterial({ color: 0x39ff88 })
+      );
+      dot.position.copy(p);
+      this.moduleGroup.add(dot);
+    });
+    
+    // Δv arrow from Q to R (red, showing acceleration direction)
+    const dv = R.clone().sub(Q);
+    if (dv.length() > 0.05) {
+      const dvDir = dv.clone().normalize();
+      const arrow = new THREE.ArrowHelper(dvDir, Q, dv.length(), 0xff3e5f, 0.2, 0.12);
+      this.moduleGroup.add(arrow);
+    }
+  }
+  
+  // Module 3: Moment of Inertia
+  updateModule3(state) {
+    while (this.moduleGroup.children.length) this.moduleGroup.remove(this.moduleGroup.children[0]);
+    
+    const shape = this.createShape(state.shape, 1.5);
+    shape.rotation.y = state.theta;
+    
+    // For disc, lay flat
+    if (state.shape === 'disc') {
+      shape.rotation.x = Math.PI / 2;
+    }
+    
+    this.moduleGroup.add(shape);
+    
+    // Rotation axis indicator
+    const axisGeom = new THREE.CylinderGeometry(0.03, 0.03, 4, 8);
+    const axisMat = new THREE.MeshBasicMaterial({ color: 0xffd93d, transparent: true, opacity: 0.5 });
+    const axis = new THREE.Mesh(axisGeom, axisMat);
+    axis.position.y = 0;
+    this.moduleGroup.add(axis);
+    
+    // Arrow showing axis direction (yellow)
+    if (this.showVectors) {
+      const dir = new THREE.Vector3(0, Math.sign(state.angularVel3) || 1, 0);
+      this.createArrow('omega', dir, new THREE.Vector3(0, 0, 0), Math.abs(state.angularVel3) * 0.5 + 0.5, 0xffd93d, 0.3, 0.18);
+      
+      // Torque arrow (purple, if applied)
+      if (state.torqueApplied) {
+        this.createArrow('tau', new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 2.5, 0), 1.5, 0xa78bfa, 0.3, 0.18);
+      }
+    }
+    
+    // Reference disc/hoop comparisons (small)
+    const allShapes = ['rod', 'ring', 'disc', 'sphere'];
+    allShapes.forEach((s, i) => {
+      if (s === state.shape) return;
+      const mini = this.createShape(s, 0.5);
+      mini.position.set((i - 1.5) * 3, 0, -5);
+      mini.material = mini.material.clone();
+      mini.material.opacity = 0.5;
+      mini.material.transparent = true;
+      mini.rotation.y = state.theta * 0.5;
+      if (s === 'disc') mini.rotation.x = Math.PI / 2;
+      this.moduleGroup.add(mini);
+    });
+  }
+  
+  // Module 4: Angular Momentum (Ice skater or point mass)
+  updateModule4(state) {
+    while (this.moduleGroup.children.length) this.moduleGroup.remove(this.moduleGroup.children[0]);
+    
+    if (state.mode4 === 'skater') {
+      this.drawSkater(state);
+    } else {
+      this.drawPointMass(state);
+    }
+  }
+  
+  drawSkater(state) {
+    // Body (cylinder)
+    const body = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.4, 0.5, 1.5, 16),
+      new THREE.MeshPhongMaterial({ color: 0xa78bfa, emissive: 0x4c1d95, emissiveIntensity: 0.3 })
+    );
+    body.position.y = 1.5;
+    body.rotation.y = state.theta;
+    this.moduleGroup.add(body);
+    
+    // Head
+    const head = new THREE.Mesh(
+      new THREE.SphereGeometry(0.3, 16, 16),
+      new THREE.MeshPhongMaterial({ color: 0xfbbf24 })
+    );
+    head.position.y = 2.6;
+    head.rotation.y = state.theta;
+    this.moduleGroup.add(head);
+    
+    // Arms (spread depends on state.armSpread)
+    const armLength = 0.3 + 1.2 * state.armSpread;
+    const arm1 = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.08, 0.08, armLength, 8),
+      new THREE.MeshPhongMaterial({ color: 0x22d3ee })
+    );
+    arm1.rotation.z = Math.PI / 2;
+    arm1.position.set(armLength / 2 + 0.4, 1.7, 0);
+    // Rotate with body
+    const arm1Group = new THREE.Group();
+    arm1Group.add(arm1);
+    arm1Group.rotation.y = state.theta;
+    this.moduleGroup.add(arm1Group);
+    
+    const arm2 = arm1.clone();
+    arm2.position.set(-armLength / 2 - 0.4, 1.7, 0);
+    const arm2Group = new THREE.Group();
+    arm2Group.add(arm2);
+    arm2Group.rotation.y = state.theta;
+    this.moduleGroup.add(arm2Group);
+    
+    // L vector (yellow, up)
+    if (this.showVectors) {
+      const L = state.I_total * state.omega;
+      this.createArrow('L', new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 0), Math.min(Math.abs(L) * 0.5, 4), 0xffd93d, 0.3, 0.18);
+      this.createArrow('omega', new THREE.Vector3(0, Math.sign(state.omega) || 1, 0), new THREE.Vector3(0, 3, 0), 1, 0xffd93d, 0.3, 0.18);
+    }
+  }
+  
+  drawPointMass(state) {
+    const r = state.radius * state.armSpread;
+    const theta = state.theta;
+    const x = Math.cos(theta) * r;
+    const z = Math.sin(theta) * r;
+    
+    // Track
+    const track = this.createTrack(r);
+    this.moduleGroup.add(track);
+    
+    // Mass
+    const mass = this.createParticle(0.3);
+    mass.position.set(x, 0, z);
+    this.moduleGroup.add(mass);
+    
+    // Center
+    const center = new THREE.Mesh(
+      new THREE.SphereGeometry(0.12, 16, 16),
+      new THREE.MeshPhongMaterial({ color: 0xffffff })
+    );
+    this.moduleGroup.add(center);
+    
+    // Rod
+    const rod = this.createRod(r);
+    rod.position.set(x/2, 0, z/2);
+    rod.lookAt(x, 0, z);
+    rod.rotateX(Math.PI/2);
+    this.moduleGroup.add(rod);
+    
+    if (this.showVectors) {
+      const v = Math.abs(state.omega * r);
+      const sign = state.omega >= 0 ? 1 : -1;
+      const vDir = new THREE.Vector3(-Math.sin(theta), 0, Math.cos(theta)).multiplyScalar(sign);
+      if (v > 0.01) this.createArrow('v', vDir, new THREE.Vector3(x, 0.1, z), v * 0.3, 0x39ff88, 0.3, 0.18);
+      
+      this.createArrow('r', new THREE.Vector3(x, 0, z).normalize(), new THREE.Vector3(0, 0.05, 0), r, 0x22d3ee, 0.3, 0.18);
+      
+      const L = Math.abs(state.mass * v * r);
+      this.createArrow('L', new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 0), Math.min(L * 0.3, 3), 0xffd93d, 0.3, 0.18);
+    }
+  }
+  
+  // Module 5: Rolling dynamics
+  updateModule5(state) {
+    while (this.moduleGroup.children.length) this.moduleGroup.remove(this.moduleGroup.children[0]);
+    
+    const theta = state.inclineAngle * Math.PI / 180;
+    const rampLength = 10;
+    const rampWidth = 4;
+    
+    // Incline plane
+    const rampGeom = new THREE.BoxGeometry(rampWidth, 0.2, rampLength);
+    const rampMat = new THREE.MeshPhongMaterial({ color: 0x475569, shininess: 30 });
+    const ramp = new THREE.Mesh(rampGeom, rampMat);
+    ramp.rotation.x = theta;
+    ramp.position.set(0, -Math.cos(theta) * rampLength/2 + Math.sin(theta) * rampLength/2 - 1, -Math.cos(theta) * rampLength/2 - Math.sin(theta) * rampLength/2);
+    // Simpler: center at origin, rotate about X
+    ramp.position.set(0, 0, 0);
+    ramp.rotation.x = -theta;
+    this.moduleGroup.add(ramp);
+    
+    // Base (floor)
+    const base = new THREE.Mesh(
+      new THREE.BoxGeometry(8, 0.1, 8),
+      new THREE.MeshPhongMaterial({ color: 0x334155 })
+    );
+    base.position.y = -3.5;
+    this.moduleGroup.add(base);
+    
+    // Calculate positions for rolling objects
+    // Objects roll down along ramp surface. Distance s along ramp.
+    const sDisc = 0.5 * state.aDisc * state.rollTime * state.rollTime;
+    const sHoop = 0.5 * state.aHoop * state.rollTime * state.rollTime;
+    const maxS = rampLength - 1;
+    const sDiscClamped = Math.min(sDisc, maxS);
+    const sHoopClamped = Math.min(sHoop, maxS);
+    
+    // Rolling without slipping: omega = v/r
+    const vDisc = state.aDisc * state.rollTime;
+    const vHoop = state.aHoop * state.rollTime;
+    const rObj = 0.4;
+    const wDisc = vDisc / rObj;
+    const wHoop = vHoop / rObj;
+    
+    // Disc position on ramp
+    const discPos = this.rampPoint(sDiscClamped - rampLength/2, theta, 1);
+    const disc = new THREE.Mesh(
+      new THREE.CylinderGeometry(rObj, rObj, 0.3, 32),
+      new THREE.MeshPhongMaterial({ color: 0x39ff88, emissive: 0x052e16, emissiveIntensity: 0.3 })
+    );
+    disc.rotation.z = Math.PI / 2;
+    disc.rotation.y = sDiscClamped / rObj; // rotate as it rolls
+    disc.position.copy(discPos);
+    disc.position.y += rObj;
+    this.moduleGroup.add(disc);
+    
+    // Hoop
+    const hoopPos = this.rampPoint(sHoopClamped - rampLength/2, theta, -1);
+    const hoop = new THREE.Mesh(
+      new THREE.TorusGeometry(rObj, 0.08, 16, 48),
+      new THREE.MeshPhongMaterial({ color: 0xff3e5f, emissive: 0x7f1d1d, emissiveIntensity: 0.3 })
+    );
+    hoop.rotation.y = Math.PI / 2;
+    hoop.rotation.x = sHoopClamped / rObj;
+    hoop.position.copy(hoopPos);
+    hoop.position.y += rObj;
+    this.moduleGroup.add(hoop);
+    
+    // Vectors
+    if (this.showVectors) {
+      // v vectors
+      if (vDisc > 0.1) {
+        const vDirDisc = new THREE.Vector3(0, -Math.sin(theta), Math.cos(theta)).normalize();
+        this.createArrow('v_disc', vDirDisc, discPos.clone().add(new THREE.Vector3(0, rObj, 0)), Math.min(vDisc * 0.3, 2), 0x39ff88, 0.3, 0.15);
+      }
+      if (vHoop > 0.1) {
+        const vDirHoop = new THREE.Vector3(0, -Math.sin(theta), Math.cos(theta)).normalize();
+        this.createArrow('v_hoop', vDirHoop, hoopPos.clone().add(new THREE.Vector3(0, rObj, 0)), Math.min(vHoop * 0.3, 2), 0xff3e5f, 0.3, 0.15);
+      }
+      
+      // g vector (always shown)
+      this.createArrow('g', new THREE.Vector3(0, -1, 0), new THREE.Vector3(3.5, 2, 0), 1.5, 0x94a3b8, 0.3, 0.15);
+    }
+  }
+  
+  rampPoint(s, theta, sideOffset) {
+    // Point on ramp surface at distance s along ramp direction (from center)
+    // Ramp rotated by -theta around X, so:
+    // y = -s * sin(theta), z = s * cos(theta)
+    return new THREE.Vector3(sideOffset * 1, -s * Math.sin(theta), s * Math.cos(theta));
+  }
+  
+  render() {
+    this.controls.update();
+    this.renderer.render(this.scene, this.camera);
+  }
+}
+
+// =====================================================================
+// UI CONTROLLER — DOM manipulation, event handling
+// =====================================================================
+class UIController {
+  constructor(app) {
+    this.app = app;
+    this.elements = {};
+    this.sliders = {};
+  }
+  
+  init() {
+    // Cache frequently used elements
+    this.elements = {
+      hudV: document.getElementById('hud-v'),
+      hudOmega: document.getElementById('hud-omega'),
+      hudAc: document.getElementById('hud-ac'),
+      hudFc: document.getElementById('hud-fc'),
+      hudL: document.getElementById('hud-L'),
+      hudKe: document.getElementById('hud-ke'),
+      moduleTitle: document.getElementById('module-title'),
+      moduleSubtitle: document.getElementById('module-subtitle'),
+      dynamicControls: document.getElementById('dynamic-controls'),
+      dynamicTheory: document.getElementById('dynamic-theory'),
+      dynamicPresets: document.getElementById('dynamic-presets'),
+    };
+    
+    // Setup event listeners
+    this.setupGlobalListeners();
+    
+    // Initialize Lucide icons
+    if (window.lucide) lucide.createIcons();
+  }
+  
+  setupGlobalListeners() {
+    // Play/Pause
+    document.getElementById('btn-play').addEventListener('click', () => this.app.togglePlay());
+    document.getElementById('btn-step').addEventListener('click', () => this.app.step());
+    document.getElementById('btn-reset-cam').addEventListener('click', () => this.app.sceneManager.resetCamera());
+    document.getElementById('btn-toggle-vectors').addEventListener('click', () => {
+      this.app.sceneManager.toggleVectors();
+      document.getElementById('btn-toggle-vectors').classList.toggle('active');
+    });
+    document.getElementById('btn-toggle-grid').addEventListener('click', () => {
+      this.app.sceneManager.toggleGrid();
+      document.getElementById('btn-toggle-grid').classList.toggle('active');
+    });
+    
+    // Module tabs
+    document.querySelectorAll('.mod-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        const mod = parseInt(tab.dataset.mod);
+        this.app.switchModule(mod);
+      });
+    });
+    
+    // Sidebar tabs
+    document.querySelectorAll('.sidebar-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => this.switchSidebarPanel(btn.dataset.panel));
+    });
+  }
+  
+  switchSidebarPanel(panel) {
+    document.querySelectorAll('.sidebar-tab-btn').forEach(b => {
+      b.classList.remove('border-cyan-500', 'text-cyan-400');
+      b.classList.add('border-transparent');
+    });
+    document.querySelector(`.sidebar-tab-btn[data-panel="${panel}"]`).classList.add('border-cyan-500', 'text-cyan-400');
+    document.querySelector(`.sidebar-tab-btn[data-panel="${panel}"]`).classList.remove('border-transparent');
+    
+    ['controls', 'theory', 'presets'].forEach(p => {
+      document.getElementById(`panel-${p}`).classList.toggle('hidden', p !== panel);
+    });
+  }
+  
+  updateHUD(state) {
+    const v = this.app.physics.tangentialVelocity(state.omega, state.radius);
+    const ac = this.app.physics.centripetalAccel(v, state.radius);
+    const fc = this.app.physics.centripetalForce(state.mass, v, state.radius);
+    
+    let L = 0, ke = 0;
+    if (state.module === 1 || state.module === 2) {
+      L = this.app.physics.angularMomentum(state.mass, v, state.radius);
+      ke = this.app.physics.kineticEnergy(state.mass, v);
+    } else if (state.module === 3) {
+      const dim = this.getShapeDim(state.shape);
+      const I = this.app.physics.momentOfInertia(state.shape, state.mass, dim);
+      L = I * state.angularVel3;
+      ke = 0.5 * I * state.angularVel3 * state.angularVel3;
+    } else if (state.module === 4) {
+      L = state.I_total * state.omega;
+      ke = 0.5 * state.I_total * state.omega * state.omega;
+    } else if (state.module === 5) {
+      const vD = state.aDisc * state.rollTime;
+      const vH = state.aHoop * state.rollTime;
+      ke = 0.5 * state.mass * vD * vD + 0.5 * state.mass * vH * vH;
+      L = state.mass * vD * 0.4 + state.mass * vH * 0.4;
+    }
+    
+    this.elements.hudV.textContent = Math.abs(v).toFixed(2);
+    this.elements.hudOmega.textContent = state.omega.toFixed(2);
+    this.elements.hudAc.textContent = Math.abs(ac).toFixed(2);
+    this.elements.hudFc.textContent = Math.abs(fc).toFixed(2);
+    this.elements.hudL.textContent = Math.abs(L).toFixed(2);
+    this.elements.hudKe.textContent = Math.abs(ke).toFixed(2);
+  }
+  
+  getShapeDim(shape) {
+    if (shape === 'rod') return { L: 2.4, r: 0 };
+    return { r: 1.5, L: 0 };
+  }
+  
+  updateModuleHeader(mod) {
+    const titles = {
+      1: ['Angular Kinematics', 'Vector directions and angular displacement'],
+      2: ['Centripetal Force', 'Geometric proof via similar isosceles triangles'],
+      3: ['Moment of Inertia', 'Rotational analogue: $\\tau = I\\alpha$'],
+      4: ['Angular Momentum', 'Conservation law: $L = I\\omega = \\text{const}$'],
+      5: ['Rolling Dynamics', 'Disc vs. Hoop race on an incline'],
+    };
+    const [title, sub] = titles[mod];
+    this.elements.moduleTitle.textContent = title;
+    this.elements.moduleSubtitle.innerHTML = sub;
+    if (window.MathJax && MathJax.typesetPromise) {
+      MathJax.typesetPromise([this.elements.moduleSubtitle]);
+    }
+  }
+  
+  renderModuleControls(mod) {
+    const container = this.elements.dynamicControls;
+    container.innerHTML = '';
+    
+    const sections = {
+      1: this.renderMod1Controls.bind(this),
+      2: this.renderMod2Controls.bind(this),
+      3: this.renderMod3Controls.bind(this),
+      4: this.renderMod4Controls.bind(this),
+      5: this.renderMod5Controls.bind(this),
+    };
+    
+    sections[mod](container);
+  }
+  
+  renderModuleTheory(mod) {
+    const container = this.elements.dynamicTheory;
+    container.innerHTML = '';
+    
+    const sections = {
+      1: this.renderMod1Theory.bind(this),
+      2: this.renderMod2Theory.bind(this),
+      3: this.renderMod3Theory.bind(this),
+      4: this.renderMod4Theory.bind(this),
+      5: this.renderMod5Theory.bind(this),
+    };
+    
+    sections[mod](container);
+    
+    // Typeset MathJax
+    if (window.MathJax && MathJax.typesetPromise) {
+      MathJax.typesetPromise([container]);
+    }
+  }
+  
+  renderModulePresets(mod) {
+    const container = this.elements.dynamicPresets;
+    container.innerHTML = '';
+    
+    const sections = {
+      1: this.renderMod1Presets.bind(this),
+      2: this.renderMod2Presets.bind(this),
+      3: this.renderMod3Presets.bind(this),
+      4: this.renderMod4Presets.bind(this),
+      5: this.renderMod5Presets.bind(this),
+    };
+    
+    sections[mod](container);
+    if (window.lucide) lucide.createIcons();
+  }
+  
+  // === Control Renderers ===
+  renderMod1Controls(container) {
+    container.innerHTML = `
+      <div class="mb-4">
+        <div class="sec-title !p-0 mb-2">Parameters</div>
+        <div class="space-y-3">
+          ${this.makeSlider('omega', 'Angular Velocity $\\omega$', -10, 10, 0.1, this.app.physics.state.omega, 'rad/s')}
+          ${this.makeSlider('radius', 'Radius $r$', 1, 5, 0.1, this.app.physics.state.radius, 'm')}
+          ${this.makeSlider('mass', 'Mass $m$', 0.1, 5, 0.1, this.app.physics.state.mass, 'kg')}
+        </div>
+      </div>
+    `;
+    this.bindSliders(container);
+  }
+  
+  renderMod2Controls(container) {
+    container.innerHTML = `
+      <div class="mb-4">
+        <div class="sec-title !p-0 mb-2">Orbital Parameters</div>
+        <div class="space-y-3">
+          ${this.makeSlider('omega', 'Angular Velocity $\\omega$', 0.5, 8, 0.1, Math.abs(this.app.physics.state.omega), 'rad/s')}
+          ${this.makeSlider('radius', 'Radius $r$', 1, 5, 0.1, this.app.physics.state.radius, 'm')}
+          ${this.makeSlider('mass', 'Mass $m$', 0.1, 5, 0.1, this.app.physics.state.mass, 'kg')}
+        </div>
+        <div class="mt-3 flex items-center justify-between">
+          <span class="text-xs text-slate-300">Show Velocity Triangle</span>
+          <div class="toggle ${this.app.physics.state.showTriangle ? 'active' : ''}" id="toggle-triangle"></div>
+        </div>
+      </div>
+    `;
+    this.bindSliders(container);
+    document.getElementById('toggle-triangle').addEventListener('click', (e) => {
+      this.app.physics.state.showTriangle = !this.app.physics.state.showTriangle;
+      e.currentTarget.classList.toggle('active');
+    });
+  }
+  
+  renderMod3Controls(container) {
+    const current = this.app.physics.state.shape;
+    container.innerHTML = `
+      <div class="mb-4">
+        <div class="sec-title !p-0 mb-2">Shape Selection</div>
+        <div class="obj-picker mb-3">
+          <div class="obj-btn ${current==='rod'?'active':''}" data-shape="rod">Thin Rod<br><span class="text-[9px] text-slate-500">$I = \\frac{1}{12}mL^2$</span></div>
+          <div class="obj-btn ${current==='ring'?'active':''}" data-shape="ring">Thin Ring<br><span class="text-[9px] text-slate-500">$I = mr^2$</span></div>
+          <div class="obj-btn ${current==='disc'?'active':''}" data-shape="disc">Solid Disc<br><span class="text-[9px] text-slate-500">$I = \\frac{1}{2}mr^2$</span></div>
+          <div class="obj-btn ${current==='sphere'?'active':''}" data-shape="sphere">Sphere<br><span class="text-[9px] text-slate-500">$I = \\frac{2}{5}mr^2$</span></div>
+        </div>
+        <div class="space-y-3">
+          ${this.makeSlider('mass', 'Mass $m$', 0.5, 5, 0.1, this.app.physics.state.mass, 'kg')}
+          ${this.makeSlider('torque', 'Torque $\\tau$', 0.5, 20, 0.5, this.app.physics.state.torque, 'N·m')}
+        </div>
+        <button class="btn primary w-full mt-3" id="btn-apply-torque"><i data-lucide="zap" class="w-3 h-3"></i>Apply Torque Pulse</button>
+        <div id="shape-info" class="mt-3 text-xs text-slate-400 bg-slate-800/50 rounded p-3 border border-slate-700"></div>
+      </div>
+    `;
+    this.bindSliders(container);
+    container.querySelectorAll('.obj-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        container.querySelectorAll('.obj-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        this.app.physics.state.shape = btn.dataset.shape;
+        this.app.physics.state.angularVel3 = 0;
+        this.app.physics.state.theta = 0;
+      });
+    });
+    document.getElementById('btn-apply-torque').addEventListener('click', () => {
+      this.app.physics.state.torqueApplied = true;
+      this.app.physics.state.torqueTimer = 0.5; // 0.5 seconds
+    });
+    
+    // Update shape info
+    const updateInfo = () => {
+      const s = this.app.physics.state;
+      const dim = this.getShapeDim(s.shape);
+      const I = this.app.physics.momentOfInertia(s.shape, s.mass, dim);
+      const alpha = this.app.physics.angularAcceleration(s.torque, I);
+      document.getElementById('shape-info').innerHTML = `
+        <div><strong class="text-slate-300">Shape:</strong> ${s.shape}</div>
+        <div><strong class="text-slate-300">I =</strong> <span class="text-cyan-400">${I.toFixed(3)}</span> kg·m²</div>
+        <div><strong class="text-slate-300">ω =</strong> <span class="text-yellow-400">${s.angularVel3.toFixed(2)}</span> rad/s</div>
+        <div><strong class="text-slate-300">α = τ/I =</strong> <span class="text-red-400">${alpha.toFixed(2)}</span> rad/s²</div>
+      `;
+    };
+    updateInfo();
+    setInterval(updateInfo, 100);
+  }
+  
+  renderMod4Controls(container) {
+    container.innerHTML = `
+      <div class="mb-4">
+        <div class="sec-title !p-0 mb-2">Simulation Mode</div>
+        <div class="obj-picker mb-3">
+          <div class="obj-btn ${this.app.physics.state.mode4==='skater'?'active':''}" data-mode="skater">Ice Skater</div>
+          <div class="obj-btn ${this.app.physics.state.mode4==='pointmass'?'active':''}" data-mode="pointmass">Point Mass</div>
+        </div>
+        <div class="space-y-3">
+          ${this.makeSlider('mass', 'Mass $m$', 0.5, 5, 0.1, this.app.physics.state.mass, 'kg')}
+          ${this.makeSlider('armSpread', 'Arm Spread / Radius', 0.1, 1, 0.01, this.app.physics.state.armSpread, '')}
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-slate-400">Conserve $L$?</span>
+            <div class="toggle active" id="toggle-conserve"></div>
+          </div>
+        </div>
+        <div id="conservation-chart" class="mt-4 bg-slate-800/40 rounded-lg p-3 border border-slate-700">
+          <div class="text-[10px] uppercase tracking-wide text-slate-500 font-semibold mb-2">Live Values</div>
+          <div class="bar-row">
+            <span class="bar-label">I</span>
+            <div class="bar-track"><div class="bar-fill" id="bar-I" style="background:#22d3ee;width:50%">--</div></div>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">ω</span>
+            <div class="bar-track"><div class="bar-fill" id="bar-omega" style="background:#ffd93d;width:50%">--</div></div>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">L=Iω</span>
+            <div class="bar-track"><div class="bar-fill" id="bar-L" style="background:#a78bfa;width:50%">--</div></div>
+          </div>
+        </div>
+      </div>
+    `;
+    this.bindSliders(container);
+    container.querySelectorAll('.obj-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        container.querySelectorAll('.obj-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        this.app.physics.state.mode4 = btn.dataset.mode;
+      });
+    });
+    this.conserveL = true;
+    document.getElementById('toggle-conserve').addEventListener('click', (e) => {
+      this.conserveL = !this.conserveL;
+      e.currentTarget.classList.toggle('active');
+    });
+  }
+  
+  renderMod5Controls(container) {
+    container.innerHTML = `
+      <div class="mb-4">
+        <div class="sec-title !p-0 mb-2">Incline Parameters</div>
+        <div class="space-y-3">
+          ${this.makeSlider('inclineAngle', 'Incline Angle $\\theta$', 5, 60, 1, this.app.physics.state.inclineAngle, '°')}
+          ${this.makeSlider('mass', 'Mass $m$', 0.5, 5, 0.1, this.app.physics.state.mass, 'kg')}
+        </div>
+        <div class="flex gap-2 mt-3">
+          <button class="btn primary flex-1" id="btn-start-race"><i data-lucide="play" class="w-3 h-3"></i>Start Race</button>
+          <button class="btn flex-1" id="btn-reset-race"><i data-lucide="rotate-ccw" class="w-3 h-3"></i>Reset</button>
+        </div>
+        <div id="race-status" class="mt-3 bg-slate-800/50 rounded p-3 border border-slate-700 text-xs"></div>
+      </div>
+    `;
+    this.bindSliders(container);
+    document.getElementById('btn-start-race').addEventListener('click', () => {
+      this.app.physics.state.raceStarted = true;
+      this.app.physics.state.rollTime = 0;
+    });
+    document.getElementById('btn-reset-race').addEventListener('click', () => {
+      this.app.physics.state.raceStarted = false;
+      this.app.physics.state.rollTime = 0;
+    });
+  }
+  
+  makeSlider(id, label, min, max, step, value, unit) {
+    return `
+      <div>
+        <div class="flex justify-between mb-1">
+          <span class="text-xs text-slate-400">${label}</span>
+          <span class="text-xs text-cyan-400 font-mono" id="${id}-val">${value}${unit ? ' ' + unit : ''}</span>
+        </div>
+        <input type="range" id="slider-${id}" min="${min}" max="${max}" step="${step}" value="${value}">
+      </div>
+    `;
+  }
+  
+  bindSliders(container) {
+    const sliders = container.querySelectorAll('input[type="range"]');
+    sliders.forEach(slider => {
+      const id = slider.id.replace('slider-', '');
+      slider.addEventListener('input', (e) => {
+        const val = parseFloat(e.target.value);
+        const valEl = document.getElementById(`${id}-val`);
+        if (valEl) {
+          const origText = valEl.textContent;
+          const unit = origText.replace(/[\d.-]+/, '').trim();
+          valEl.textContent = val + (unit ? ' ' + unit : '');
+        }
+        this.app.onSliderChange(id, val);
+      });
+    });
+  }
+  
+  // === Theory Renderers ===
+  renderMod1Theory(container) {
+    container.innerHTML = `
+      ${this.theoryCard('Arc Length & Radians', `
+        <p>For a particle on a circular path of radius $r$, the arc length $s$ is proportional to the central angle $\\theta$ (measured in radians):</p>
+        <div class="eq-highlight">$$s = r\\theta$$</div>
+        <p><strong>One radian</strong> is the angle subtended when $s = r$. This definition gives us the natural unit for rotational motion.</p>
+      `, true)}
+      ${this.theoryCard('Unit Conversions', `
+        <p>Complete revolution equals $2\\pi$ radians or $360°$:</p>
+        <div class="eq-highlight">$$1\\text{ rev} = 2\\pi\\text{ rad} = 360°$$</div>
+        <p>Therefore:</p>
+        $$1\\text{ rad} = \\frac{180°}{\\pi} \\approx 57.3°$$
+        $$\\omega\\text{ [rad/s]} = \\frac{2\\pi \\cdot n}{60}\\text{ [rpm]}$$
+      `)}
+      ${this.theoryCard('Tangential Velocity', `
+        <p>Since $s = r\\theta$, differentiate with respect to time:</p>
+        $$v = \\frac{ds}{dt} = r \\frac{d\\theta}{dt}$$
+        <div class="eq-highlight">$$v = r\\omega$$</div>
+        <p>The velocity vector is <em>always perpendicular</em> to the radius vector and tangent to the circular path.</p>
+      `)}
+      ${this.theoryCard('Angular Velocity Vector', `
+        <p>Angular velocity $\\mathbf{\\omega}$ is a <strong>pseudovector</strong> directed along the axis of rotation, given by the right-hand rule:</p>
+        <div class="eq-highlight">$$\\mathbf{v} = \\mathbf{\\omega} \\times \\mathbf{r}$$</div>
+        <p>Curl your right-hand fingers in the direction of rotation; your thumb points along $\\mathbf{\\omega}$.</p>
+      `)}
+    `;
+  }
+  
+  renderMod2Theory(container) {
+    container.innerHTML = `
+      ${this.theoryCard('Centripetal Acceleration', `
+        <p>An object in uniform circular motion has constant speed but changing velocity direction. This requires a center-directed acceleration:</p>
+        <div class="eq-highlight">$$a_c = \\frac{v^2}{r} = r\\omega^2$$</div>
+        <p>The term "centripetal" means "center-seeking" — it describes the direction, not a separate force.</p>
+      `, true)}
+      ${this.theoryCard('Geometric Proof: Similar Triangles', `
+        <p>Consider two positions separated by small angle $\\Delta\\theta$:</p>
+        <p><strong>Position triangle $\\Delta OAB$:</strong> Two sides equal to $r$, included angle $\\Delta\\theta$.</p>
+        <p><strong>Velocity triangle $\\Delta PQR$:</strong> Two sides equal to $v$, included angle $\\Delta\\theta$.</p>
+        <p>Since both are isosceles with the same apex angle:</p>
+        <div class="eq-highlight">$$\\Delta OAB \\sim \\Delta PQR$$</div>
+        <p>Ratio of corresponding sides:</p>
+        $$\\frac{|\\Delta\\mathbf{v}|}{v} = \\frac{|\\Delta\\mathbf{r}|}{r}$$
+        <p>Divide by $\\Delta t$ and take the limit $\\Delta t \\to 0$:</p>
+        $$\\frac{|\\Delta\\mathbf{v}|}{\\Delta t} = \\frac{v}{r} \\cdot \\frac{|\\Delta\\mathbf{r}|}{\\Delta t}$$
+        <div class="eq-highlight">$$a_c = \\frac{v^2}{r}$$</div>
+      `)}
+      ${this.theoryCard('Centripetal Force', `
+        <p>By Newton's second law, the net force required for circular motion is:</p>
+        <div class="eq-highlight">$$F_c = ma_c = \\frac{mv^2}{r} = mr\\omega^2$$</div>
+        <p>This force must be supplied by tension, gravity, friction, or some other real interaction. If $F_c$ vanishes, the object flies off tangentially.</p>
+      `)}
+    `;
+  }
+  
+  renderMod3Theory(container) {
+    container.innerHTML = `
+      ${this.theoryCard('Rotational Analogue of Newton\'s 2nd Law', `
+        <p>For linear motion, $F = ma$. The rotational analogue is:</p>
+        <div class="eq-highlight">$$\\tau = I\\alpha$$</div>
+        <p>where $\\tau$ is torque, $I$ is moment of inertia, and $\\alpha$ is angular acceleration.</p>
+      `, true)}
+      ${this.theoryCard('Moments of Inertia for Common Shapes', `
+        <p>For rigid bodies rotating about their symmetry axis:</p>
+        <ul class="space-y-1 my-2">
+          <li><strong>Thin rod (center):</strong> $I = \\frac{1}{12}mL^2$</li>
+          <li><strong>Thin ring/hoop:</strong> $I = mr^2$</li>
+          <li><strong>Solid disc/cylinder:</strong> $I = \\frac{1}{2}mr^2$</li>
+          <li><strong>Solid sphere:</strong> $I = \\frac{2}{5}mr^2$</li>
+          <li><strong>Hollow sphere:</strong> $I = \\frac{2}{3}mr^2$</li>
+        </ul>
+        <p><em>Mass farther from the axis contributes more to $I$.</em></p>
+      `)}
+      ${this.theoryCard('General Definition', `
+        <p>For a continuous body:</p>
+        <div class="eq-highlight">$$I = \\int r^2\\, dm$$</div>
+        <p>The moment of inertia depends on both the mass distribution <em>and</em> the choice of rotation axis.</p>
+      `)}
+      ${this.theoryCard('Parallel Axis Theorem', `
+        <p>To find $I$ about an axis parallel to one through the center of mass:</p>
+        $$I = I_{cm} + md^2$$
+        <p>where $d$ is the perpendicular distance between axes.</p>
+      `)}
+    `;
+  }
+  
+  renderMod4Theory(container) {
+    container.innerHTML = `
+      ${this.theoryCard('Angular Momentum Definition', `
+        <p>For a point mass, angular momentum about an origin is:</p>
+        <div class="eq-highlight">$$\\mathbf{L} = \\mathbf{r} \\times \\mathbf{p} = m(\\mathbf{r} \\times \\mathbf{v})$$</div>
+        <p>Magnitude: $L = mvr\\sin\\phi$ where $\\phi$ is the angle between $\\mathbf{r}$ and $\\mathbf{v}$.</p>
+        <p>For circular motion: $\\phi = 90°$, so $L = mvr = mr^2\\omega = I\\omega$.</p>
+      `, true)}
+      ${this.theoryCard('Conservation Law', `
+        <p>From Newton's second law for rotation:</p>
+        $$\\frac{d\\mathbf{L}}{dt} = \\boldsymbol{\\tau}_{net}$$
+        <p>If $\\tau_{net} = 0$, then $\\mathbf{L}$ is constant:</p>
+        <div class="eq-highlight">$$I_1\\omega_1 = I_2\\omega_2$$</div>
+        <p>This is the rotational analogue of linear momentum conservation.</p>
+      `)}
+      ${this.theoryCard('The Ice Skater Effect', `
+        <p>When a skater pulls their arms in:</p>
+        <ul class="space-y-1 my-2">
+          <li>$I$ decreases (mass closer to axis)</li>
+          <li>$\\omega$ must increase to keep $L$ constant</li>
+          <li>$K.E._{rot}$ increases — work was done by internal forces</li>
+        </ul>
+        $$K.E._{rot} = \\frac{1}{2}I\\omega^2 = \\frac{L^2}{2I}$$
+        <p>As $I \\downarrow$, $K.E._{rot} \\uparrow$. The energy comes from muscular work.</p>
+      `)}
+    `;
+  }
+  
+  renderMod5Theory(container) {
+    container.innerHTML = `
+      ${this.theoryCard('Rolling Without Slipping', `
+        <p>For a rigid body rolling without slip on a surface:</p>
+        <div class="eq-highlight">$$v = r\\omega$$</div>
+        <p>The instantaneous velocity of the contact point with the surface is zero.</p>
+      `, true)}
+      ${this.theoryCard('Total Kinetic Energy', `
+        <p>A rolling object has both translational and rotational kinetic energy:</p>
+        $$K.E._{total} = \\frac{1}{2}mv^2 + \\frac{1}{2}I\\omega^2$$
+        <p>Substituting $\\omega = v/r$ and $I = kmr^2$:</p>
+        <div class="eq-highlight">$$K.E._{total} = \\frac{1}{2}mv^2(1+k)$$</div>
+        <p><strong>Disc:</strong> $k=1/2 \\implies K.E. = \\frac{3}{4}mv^2$</p>
+        <p><strong>Hoop:</strong> $k=1 \\implies K.E. = mv^2$</p>
+      `)}
+      ${this.theoryCard('Acceleration Down an Incline', `
+        <p>By energy conservation (or force analysis), the acceleration of a rolling object down an incline of angle $\\theta$ is:</p>
+        <div class="eq-highlight">$$a = \\frac{g\\sin\\theta}{1+k}$$</div>
+        <p>Since $a_{disc} = \\frac{2}{3}g\\sin\\theta$ and $a_{hoop} = \\frac{1}{2}g\\sin\\theta$:</p>
+        $$\\frac{a_{disc}}{a_{hoop}} = \\frac{4}{3} \\approx 1.33$$
+        <p><strong>The solid disc always wins!</strong> It has less rotational inertia per unit mass, so more energy goes into translation.</p>
+      `)}
+      ${this.theoryCard('The Race Result', `
+        <p>From $s = \\frac{1}{2}at^2$, the time to roll distance $s$ is:</p>
+        $$t = \\sqrt{\\frac{2s}{a}}$$
+        <p>Lower $k$ means higher $a$ means lower $t$. The disc reaches the bottom first, independent of mass or radius (assuming uniform density and no slip).</p>
+      `)}
+    `;
+  }
+  
+  theoryCard(title, content, open = false) {
+    return `
+      <div class="theory-card ${open ? 'open' : ''}">
+        <div class="theory-header">
+          <span>${title}</span>
+          <i data-lucide="chevron-down" class="w-4 h-4 chevron"></i>
+        </div>
+        <div class="theory-content">${content}</div>
+      </div>
+    `;
+  }
+  
+  // === Preset Renderers ===
+  renderMod1Presets(container) {
+    container.innerHTML = `
+      <div class="sec-title !p-0 mb-2">Real-World Scenarios</div>
+      ${this.presetBtn('wind-turbine', 'Wind Turbine', '15 RPM, 50m radius', () => {
+        this.app.physics.state.omega = 15 * 2 * Math.PI / 60;
+        this.app.physics.state.radius = 5;
+        this.app.physics.state.mass = 1;
+        this.renderModuleControls(1);
+      })}
+      ${this.presetBtn('circle', 'Car on Circular Track', 'r = 50m, v = 20 m/s', () => {
+        this.app.physics.state.omega = 20 / 5;
+        this.app.physics.state.radius = 5;
+        this.app.physics.state.mass = 1;
+        this.renderModuleControls(1);
+      })}
+      ${this.presetBtn('loader', 'Centrifuge', '3000 RPM, 10cm', () => {
+        this.app.physics.state.omega = 3000 * 2 * Math.PI / 60;
+        this.app.physics.state.radius = 2;
+        this.app.physics.state.mass = 1;
+        this.renderModuleControls(1);
+      })}
+      ${this.presetBtn('satellite', 'Earth Orbit (Low)', 'v ≈ 7.8 km/s', () => {
+        this.app.physics.state.omega = 0.0012;
+        this.app.physics.state.radius = 4;
+        this.app.physics.state.mass = 1;
+        this.renderModuleControls(1);
+      })}
+    `;
+  }
+  
+  renderMod2Presets(container) {
+    container.innerHTML = `
+      <div class="sec-title !p-0 mb-2">Real-World Scenarios</div>
+      ${this.presetBtn('car', 'Car on Curved Road', 'Friction provides $F_c$', () => {
+        this.app.physics.state.omega = 2;
+        this.app.physics.state.radius = 3;
+        this.app.physics.state.mass = 1.5;
+        this.renderModuleControls(2);
+      })}
+      ${this.presetBtn('atom', 'Electron Orbit (Bohr)', 'Electrostatic $F_c$', () => {
+        this.app.physics.state.omega = 8;
+        this.app.physics.state.radius = 1.5;
+        this.app.physics.state.mass = 0.3;
+        this.renderModuleControls(2);
+      })}
+      ${this.presetBtn('satellite', 'Satellite in Orbit', 'Gravity provides $F_c$', () => {
+        this.app.physics.state.omega = 1;
+        this.app.physics.state.radius = 4;
+        this.app.physics.state.mass = 2;
+        this.renderModuleControls(2);
+      })}
+    `;
+  }
+  
+  renderMod3Presets(container) {
+    container.innerHTML = `
+      <div class="sec-title !p-0 mb-2">Engineering Examples</div>
+      ${this.presetBtn('wheel', 'Car Tire', 'Solid cylinder', () => {
+        this.app.physics.state.shape = 'disc';
+        this.app.physics.state.mass = 2;
+        this.renderModuleControls(3);
+      })}
+      ${this.presetBtn('wheel', 'Bicycle Wheel', 'Approximated as hoop', () => {
+        this.app.physics.state.shape = 'ring';
+        this.app.physics.state.mass = 1;
+        this.renderModuleControls(3);
+      })}
+      ${this.presetBtn('circle', 'Baseball', 'Solid sphere', () => {
+        this.app.physics.state.shape = 'sphere';
+        this.app.physics.state.mass = 0.145;
+        this.renderModuleControls(3);
+      })}
+      ${this.presetBtn('line-chart', 'Propeller Blade', 'Thin rod', () => {
+        this.app.physics.state.shape = 'rod';
+        this.app.physics.state.mass = 3;
+        this.renderModuleControls(3);
+      })}
+    `;
+  }
+  
+  renderMod4Presets(container) {
+    container.innerHTML = `
+      <div class="sec-title !p-0 mb-2">Conservation Demos</div>
+      ${this.presetBtn('users', 'Olympic Diver', 'Tuck position', () => {
+        this.app.physics.state.mode4 = 'skater';
+        this.app.physics.state.armSpread = 0.3;
+        this.app.physics.state.mass = 70;
+        this.renderModuleControls(4);
+      })}
+      ${this.presetBtn('snowflake', 'Ice Skater Spin', 'Arms pulled in', () => {
+        this.app.physics.state.mode4 = 'skater';
+        this.app.physics.state.armSpread = 0.15;
+        this.app.physics.state.mass = 60;
+        this.renderModuleControls(4);
+      })}
+      ${this.presetBtn('orbit', 'Planet Formation', 'Gas cloud collapse', () => {
+        this.app.physics.state.mode4 = 'pointmass';
+        this.app.physics.state.armSpread = 0.4;
+        this.app.physics.state.mass = 2;
+        this.renderModuleControls(4);
+      })}
+    `;
+  }
+  
+  renderMod5Presets(container) {
+    container.innerHTML = `
+      <div class="sec-title !p-0 mb-2">Rolling Races</div>
+      ${this.presetBtn('mountain', 'Gentle Slope', '10° incline', () => {
+        this.app.physics.state.inclineAngle = 10;
+        this.renderModuleControls(5);
+      })}
+      ${this.presetBtn('mountain', 'Moderate Slope', '30° incline', () => {
+        this.app.physics.state.inclineAngle = 30;
+        this.renderModuleControls(5);
+      })}
+      ${this.presetBtn('alert-triangle', 'Steep Slope', '45° incline', () => {
+        this.app.physics.state.inclineAngle = 45;
+        this.renderModuleControls(5);
+      })}
+    `;
+  }
+  
+  presetBtn(icon, title, desc, action) {
+    return `
+      <button class="preset-btn" data-action="${title}">
+        <div class="icon-wrap"><i data-lucide="${icon}" class="w-4 h-4"></i></div>
+        <div>
+          <div class="preset-title">${title}</div>
+          <div class="preset-desc">${desc}</div>
+        </div>
+      </button>
+    `;
+  }
+  
+  // Called after rendering module UI to bind preset actions
+  bindPresets() {
+    const container = this.elements.dynamicPresets;
+    container.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        // Find the corresponding action in the last rendered preset list
+        const title = btn.dataset.action;
+        // We stored action via closure - find it
+        // Actually, simpler: re-extract from container
+        // Let's use data attribute storing preset id
+      });
+    });
+    // Re-attach via proper mechanism
+    const presets = this.currentPresetActions || [];
+    container.querySelectorAll('.preset-btn').forEach((btn, i) => {
+      btn.addEventListener('click', () => {
+        if (presets[i]) presets[i]();
+        if (window.lucide) lucide.createIcons();
+      });
+    });
+  }
+  
+  updateModule4Chart(state) {
+    if (!document.getElementById('bar-I')) return;
+    const I = state.I_total;
+    const w = Math.abs(state.omega);
+    const L = I * w;
+    
+    // Normalize
+    const maxVal = Math.max(I, w, L, 1);
+    const barI = document.getElementById('bar-I');
+    const barW = document.getElementById('bar-omega');
+    const barL = document.getElementById('bar-L');
+    
+    if (barI) {
+      barI.style.width = Math.min((I / maxVal) * 100, 100) + '%';
+      barI.textContent = I.toFixed(2);
+    }
+    if (barW) {
+      barW.style.width = Math.min((w / maxVal) * 100, 100) + '%';
+      barW.textContent = w.toFixed(2);
+    }
+    if (barL) {
+      barL.style.width = Math.min((L / maxVal) * 100, 100) + '%';
+      barL.textContent = L.toFixed(2);
+    }
+  }
+  
+  updateRaceStatus(state) {
+    const el = document.getElementById('race-status');
+    if (!el) return;
+    const sDisc = 0.5 * state.aDisc * state.rollTime * state.rollTime;
+    const sHoop = 0.5 * state.aHoop * state.rollTime * state.rollTime;
+    const vDisc = state.aDisc * state.rollTime;
+    const vHoop = state.aHoop * state.rollTime;
+    
+    el.innerHTML = `
+      <div class="grid grid-cols-2 gap-2">
+        <div class="p-2 rounded bg-green-500/10 border border-green-500/30">
+          <div class="text-green-400 text-[10px] font-bold">DISC</div>
+          <div class="text-xs text-slate-200 mt-1">a = ${state.aDisc.toFixed(2)} m/s²</div>
+          <div class="text-xs text-slate-400">v = ${vDisc.toFixed(2)} m/s</div>
+          <div class="text-xs text-slate-400">s = ${sDisc.toFixed(2)} m</div>
+        </div>
+        <div class="p-2 rounded bg-red-500/10 border border-red-500/30">
+          <div class="text-red-400 text-[10px] font-bold">HOOP</div>
+          <div class="text-xs text-slate-200 mt-1">a = ${state.aHoop.toFixed(2)} m/s²</div>
+          <div class="text-xs text-slate-400">v = ${vHoop.toFixed(2)} m/s</div>
+          <div class="text-xs text-slate-400">s = ${sHoop.toFixed(2)} m</div>
+        </div>
+      </div>
+      <div class="mt-2 text-[11px] text-slate-500 text-center">
+        Disc is ${(state.aDisc / state.aHoop).toFixed(2)}× faster
+      </div>
+    `;
+  }
+  
+  bindPresetActions(actions) {
+    this.currentPresetActions = actions;
+  }
+}
+
+// =====================================================================
+// APP — Main orchestrator
+// =====================================================================
+class App {
+  constructor() {
+    this.physics = new PhysicsEngine();
+    this.canvas = document.getElementById('webgl');
+    this.sceneManager = new SceneManager(this.canvas);
+    this.ui = new UIController(this);
+    
+    this.lastTime = performance.now();
+    this.paused = false;
+  }
+  
+  init() {
+    this.ui.init();
+    this.resize();
+    window.addEventListener('resize', () => this.resize());
+    
+    // Initial module
+    this.switchModule(1);
+    
+    // Start loop
+    this.animate();
+    
+    // Typeset MathJax once loaded
+    const waitMath = setInterval(() => {
+      if (window.MathJax && MathJax.typesetPromise) {
+        MathJax.typesetPromise();
+        clearInterval(waitMath);
+      }
+    }, 100);
+  }
+  
+  resize() {
+    const container = document.getElementById('canvas-area');
+    const w = container.clientWidth;
+    const h = container.clientHeight;
+    this.sceneManager.resize(w, h);
+  }
+  
+  switchModule(mod) {
+    this.physics.state.module = mod;
+    // Reset some per-module state
+    this.physics.state.theta = 0;
+    this.physics.state.angularVel3 = 0;
+    this.physics.state.rollTime = 0;
+    this.physics.state.raceStarted = false;
+    this.physics.state.torqueApplied = false;
+    this.physics.state.torqueTimer = 0;
+    
+    // Update UI
+    document.querySelectorAll('.mod-tab').forEach(t => t.classList.toggle('active', parseInt(t.dataset.mod) === mod));
+    this.ui.updateModuleHeader(mod);
+    this.ui.renderModuleControls(mod);
+    this.ui.renderModuleTheory(mod);
+    this.ui.renderModulePresets(mod);
+    
+    // Bind preset actions
+    this.bindPresetActions(mod);
+    
+    // Clear scene and rebuild
+    this.sceneManager.clearModule();
+    this.sceneManager.resetCamera();
+    
+    // Re-render icons
+    if (window.lucide) lucide.createIcons();
+  }
+  
+  bindPresetActions(mod) {
+    // We need to attach click handlers to presets via delegation
+    // Using a simpler approach - attach once per render
+    setTimeout(() => {
+      const container = document.getElementById('dynamic-presets');
+      // The preset buttons have data-action attribute. Use direct listeners.
+      // We'll attach via the existing function.
+    }, 50);
+  }
+  
+  togglePlay() {
+    this.paused = !this.paused;
+    const btn = document.getElementById('btn-play');
+    btn.innerHTML = this.paused ? '<i data-lucide="play" class="w-4 h-4"></i>' : '<i data-lucide="pause" class="w-4 h-4"></i>';
+    if (window.lucide) lucide.createIcons();
+  }
+  
+  step() {
+    this.update(0.05);
+  }
+  
+  onSliderChange(id, value) {
+    const state = this.physics.state;
+    if (id === 'armSpread') {
+      // Handle conservation of angular momentum
+      const prevI = state.I_total || this.computeI4(state.armSpread);
+      const prevOmega = state.omega;
+      state.armSpread = value;
+      const newI = this.computeI4(value);
+      
+      // If conserving L
+      if (this.ui.conserveL && prevI && prevOmega) {
+        state.omega = (prevI * prevOmega) / newI;
+      }
+      state.I_total = newI;
+    } else {
+      state[id] = value;
+      if (id === 'armSpread') state.I_total = this.computeI4(value);
+    }
+    
+    // Recompute module-specific values
+    if (state.module === 4) {
+      state.I_total = this.computeI4(state.armSpread);
+    }
+    if (state.module === 5) {
+      const kDisc = this.physics.kFactor('disc');
+      const kHoop = this.physics.kFactor('ring');
+      state.aDisc = this.physics.rollingAcceleration(state.inclineAngle, kDisc);
+      state.aHoop = this.physics.rollingAcceleration(state.inclineAngle, kHoop);
+    }
+  }
+  
+  computeI4(armSpread) {
+    const m = this.physics.state.mass;
+    return this.physics.skaterMomentOfInertia(m, armSpread);
+  }
+  
+  update(dt) {
+    const state = this.physics.state;
+    state.time += dt;
+    
+    switch(state.module) {
+      case 1:
+        state.theta += state.omega * dt;
+        state.theta = state.theta % (Math.PI * 200); // avoid overflow
+        this.sceneManager.updateModule1(state);
+        break;
+        
+      case 2:
+        state.theta += Math.abs(state.omega) * dt;
+        this.sceneManager.updateModule2(state);
+        break;
+        
+      case 3:
+        // Torque application
+        if (state.torqueApplied && state.torqueTimer > 0) {
+          state.torqueTimer -= dt;
+          const dim = this.ui.getShapeDim(state.shape);
+          const I = this.physics.momentOfInertia(state.shape, state.mass, dim);
+          const alpha = this.physics.angularAcceleration(state.torque, I);
+          state.angularVel3 += alpha * dt;
+          if (state.torqueTimer <= 0) state.torqueApplied = false;
+        }
+        state.theta += state.angularVel3 * dt;
+        this.sceneManager.updateModule3(state);
+        break;
+        
+      case 4:
+        // Initialize I if not set
+        if (!state.I_total) state.I_total = this.computeI4(state.armSpread);
+        state.theta += state.omega * dt;
+        this.sceneManager.updateModule4(state);
+        this.ui.updateModule4Chart(state);
+        break;
+        
+      case 5:
+        // Compute accelerations
+        const kDisc = this.physics.kFactor('disc');
+        const kHoop = this.physics.kFactor('ring');
+        state.aDisc = this.physics.rollingAcceleration(state.inclineAngle, kDisc);
+        state.aHoop = this.physics.rollingAcceleration(state.inclineAngle, kHoop);
+        if (state.raceStarted) state.rollTime += dt;
+        this.sceneManager.updateModule5(state);
+        this.ui.updateRaceStatus(state);
+        break;
+    }
+    
+    this.ui.updateHUD(state);
+  }
+  
+  animate() {
+    const now = performance.now();
+    const dt = Math.min((now - this.lastTime) / 1000, 0.1); // cap at 100ms
+    this.lastTime = now;
+    
+    if (!this.paused) {
+      this.update(dt);
+    } else {
+      // Still update HUD even if paused
+      this.ui.updateHUD(this.physics.state);
+    }
+    
+    this.sceneManager.render();
+    requestAnimationFrame(() => this.animate());
+  }
+}
+
+// =====================================================================
+// FIX: Attach preset actions via a different mechanism
+// We'll override renderModulePresets to also attach handlers
+// =====================================================================
+(function patchPresets() {
+  const origRender = UIController.prototype.renderModulePresets;
+  UIController.prototype.renderModulePresets = function(mod) {
+    origRender.call(this, mod);
+    // After render, attach handlers
+    const container = this.elements.dynamicPresets;
+    const buttons = container.querySelectorAll('.preset-btn');
+    
+    const presetMaps = {
+      1: [
+        () => { this.app.physics.state.omega = 15 * 2 * Math.PI / 60; this.app.physics.state.radius = 5; this.app.renderModuleControls(1); },
+        () => { this.app.physics.state.omega = 20 / 5; this.app.physics.state.radius = 5; this.app.renderModuleControls(1); },
+        () => { this.app.physics.state.omega = 3000 * 2 * Math.PI / 60; this.app.physics.state.radius = 2; this.app.renderModuleControls(1); },
+        () => { this.app.physics.state.omega = 0.0012; this.app.physics.state.radius = 4; this.app.renderModuleControls(1); },
+      ],
+      2: [
+        () => { this.app.physics.state.omega = 2; this.app.physics.state.radius = 3; this.app.physics.state.mass = 1.5; this.app.renderModuleControls(2); },
+        () => { this.app.physics.state.omega = 8; this.app.physics.state.radius = 1.5; this.app.physics.state.mass = 0.3; this.app.renderModuleControls(2); },
+        () => { this.app.physics.state.omega = 1; this.app.physics.state.radius = 4; this.app.physics.state.mass = 2; this.app.renderModuleControls(2); },
+      ],
+      3: [
+        () => { this.app.physics.state.shape = 'disc'; this.app.physics.state.mass = 2; this.app.renderModuleControls(3); },
+        () => { this.app.physics.state.shape = 'ring'; this.app.physics.state.mass = 1; this.app.renderModuleControls(3); },
+        () => { this.app.physics.state.shape = 'sphere'; this.app.physics.state.mass = 0.145; this.app.renderModuleControls(3); },
+        () => { this.app.physics.state.shape = 'rod'; this.app.physics.state.mass = 3; this.app.renderModuleControls(3); },
+      ],
+      4: [
+        () => { this.app.physics.state.mode4 = 'skater'; this.app.physics.state.armSpread = 0.3; this.app.physics.state.mass = 70; this.app.renderModuleControls(4); },
+        () => { this.app.physics.state.mode4 = 'skater'; this.app.physics.state.armSpread = 0.15; this.app.physics.state.mass = 60; this.app.renderModuleControls(4); },
+        () => { this.app.physics.state.mode4 = 'pointmass'; this.app.physics.state.armSpread = 0.4; this.app.physics.state.mass = 2; this.app.renderModuleControls(4); },
+      ],
+      5: [
+        () => { this.app.physics.state.inclineAngle = 10; this.app.renderModuleControls(5); },
+        () => { this.app.physics.state.inclineAngle = 30; this.app.renderModuleControls(5); },
+        () => { this.app.physics.state.inclineAngle = 45; this.app.renderModuleControls(5); },
+      ],
+    };
+    
+    const actions = presetMaps[mod] || [];
+    buttons.forEach((btn, i) => {
+      btn.addEventListener('click', () => {
+        if (actions[i]) {
+          actions[i].call(this);
+          this.app.renderModuleControls(this.app.physics.state.module);
+          if (window.lucide) lucide.createIcons();
+        }
+      });
+    });
+  };
+  
+  App.prototype.renderModuleControls = function(mod) {
+    this.ui.renderModuleControls(mod);
+  };
+})();
+
+// =====================================================================
+// BOOTSTRAP
+// =====================================================================
+document.addEventListener('DOMContentLoaded', () => {
+  window.app = new App();
+  window.app.init();
+});
+
+// Fallback if DOM already loaded
+if (document.readyState === 'complete' || document.readyState === 'interactive') {
+  setTimeout(() => {
+    if (!window.app) {
+      window.app = new App();
+      window.app.init();
+    }
+  }, 1);
+}
+
+</script>
+</body>
+</html>

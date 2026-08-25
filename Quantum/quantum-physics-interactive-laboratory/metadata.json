@@ -1,0 +1,6 @@
+{
+  "name": "Quantum Physics Interactive Laboratory",
+  "description": "Interactive 3D simulation and mathematical exploration platform for Black Body Radiation, the Photoelectric Effect, and the Compton Effect.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

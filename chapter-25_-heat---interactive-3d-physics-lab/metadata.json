@@ -1,0 +1,6 @@
+{
+  "name": "Chapter 25: Heat - Interactive 3D Physics Lab",
+  "description": "Interactive 3D simulation and thermodynamic laboratory covering Joule's mechanical equivalent of heat, Ideal Gas thermodynamics & First Law, and Heat Transfer mechanics based on Physics H.R.K.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

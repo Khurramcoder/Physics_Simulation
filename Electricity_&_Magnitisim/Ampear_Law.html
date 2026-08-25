@@ -1,0 +1,2632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>🧲 Ampere's Law & Magnetostatics 3D Explorer</title>
+
+<!-- Three.js -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<!-- GSAP -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+<!-- MathJax -->
+<script>
+  window.MathJax = {
+    tex: { inlineMath: [['$','$'], ['\\(','\\)']], displayMath: [['$$','$$'], ['\\[','\\]']] },
+    svg: { fontCache: 'global' },
+    startup: { typeset: true }
+  };
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+
+<style>
+/* ============ RESET & BASE ============ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:'Segoe UI','Inter',system-ui,sans-serif;color:#e6f1ff;background:#02030a}
+body{
+  background:
+    radial-gradient(ellipse at 20% 10%, rgba(0,120,255,0.15), transparent 50%),
+    radial-gradient(ellipse at 80% 90%, rgba(180,0,255,0.12), transparent 50%),
+    radial-gradient(ellipse at 50% 50%, rgba(0,200,255,0.05), transparent 70%),
+    #02030a;
+  position:relative;
+}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:
+    radial-gradient(1px 1px at 20px 30px, #fff, transparent),
+    radial-gradient(1px 1px at 40px 70px, #9ff, transparent),
+    radial-gradient(1px 1px at 90px 40px, #fff, transparent),
+    radial-gradient(1px 1px at 130px 80px, #bbf, transparent),
+    radial-gradient(1px 1px at 160px 120px, #fff, transparent);
+  background-size: 200px 200px;
+  opacity:0.35;
+  animation: twinkle 6s ease-in-out infinite alternate;
+}
+@keyframes twinkle{from{opacity:0.2}to{opacity:0.5}}
+
+/* ============ LAYOUT ============ */
+#app{display:grid;grid-template-columns:280px 1fr;grid-template-rows:60px 1fr;height:100vh;position:relative;z-index:1}
+header{
+  grid-column:1/3;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 24px;
+  background:linear-gradient(90deg,rgba(5,10,30,0.85),rgba(10,20,50,0.7));
+  backdrop-filter:blur(14px);
+  border-bottom:1px solid rgba(0,180,255,0.25);
+  box-shadow:0 0 30px rgba(0,150,255,0.15);
+}
+header h1{
+  font-size:18px;font-weight:600;letter-spacing:1px;
+  background:linear-gradient(90deg,#00eaff,#7aa7ff,#c38bff);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  display:flex;align-items:center;gap:10px;
+}
+header h1 .logo{
+  width:32px;height:32px;border-radius:50%;
+  background:conic-gradient(from 0deg,#00eaff,#7aa7ff,#c38bff,#00eaff);
+  box-shadow:0 0 20px #00eaff80, inset 0 0 10px #000;
+  animation:spin 6s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+header .meta{font-size:12px;color:#8fb4d8;letter-spacing:2px;text-transform:uppercase}
+
+/* ============ SIDEBAR ============ */
+aside{
+  background:linear-gradient(180deg,rgba(5,10,30,0.85),rgba(5,10,30,0.6));
+  backdrop-filter:blur(14px);
+  border-right:1px solid rgba(0,180,255,0.2);
+  overflow-y:auto;padding:18px 12px;
+  scrollbar-width:thin;scrollbar-color:#0af #0008;
+}
+aside::-webkit-scrollbar{width:6px}
+aside::-webkit-scrollbar-thumb{background:linear-gradient(#0af,#7af);border-radius:3px}
+aside h3{
+  font-size:10px;letter-spacing:2px;color:#5aa8d8;
+  text-transform:uppercase;margin:14px 8px 8px;
+}
+.nav-item{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 12px;margin:3px 0;border-radius:8px;
+  font-size:13px;cursor:pointer;
+  transition:all .25s ease;
+  border:1px solid transparent;
+  color:#b8d0ea;
+}
+.nav-item:hover{
+  background:rgba(0,180,255,0.08);
+  border-color:rgba(0,180,255,0.25);
+  color:#fff;
+  transform:translateX(3px);
+}
+.nav-item.active{
+  background:linear-gradient(90deg,rgba(0,180,255,0.25),rgba(120,120,255,0.12));
+  border-color:#0af;
+  color:#fff;
+  box-shadow:0 0 15px rgba(0,180,255,0.3), inset 0 0 15px rgba(0,180,255,0.1);
+}
+.nav-item .num{
+  font-family:'Consolas',monospace;font-size:11px;
+  color:#0af;min-width:22px;
+}
+.nav-item .ico{font-size:15px}
+
+/* ============ MAIN ============ */
+main{
+  position:relative;overflow:hidden;
+  display:flex;flex-direction:column;
+}
+#stage{
+  flex:1;position:relative;overflow:hidden;
+}
+.module{
+  position:absolute;inset:0;
+  display:none;
+  grid-template-columns:1fr 340px;
+  gap:14px;padding:14px;
+}
+.module.active{display:grid}
+@media(max-width:1100px){.module.active{grid-template-columns:1fr}}
+
+.scene-wrap{
+  position:relative;
+  border-radius:14px;overflow:hidden;
+  background:radial-gradient(ellipse at center,#030818,#010208);
+  border:1px solid rgba(0,180,255,0.25);
+  box-shadow:inset 0 0 60px rgba(0,100,255,0.15), 0 0 30px rgba(0,100,255,0.1);
+}
+.scene-wrap canvas{display:block;width:100%;height:100%}
+.scene-overlay{
+  position:absolute;top:12px;left:12px;right:12px;
+  display:flex;justify-content:space-between;align-items:flex-start;
+  pointer-events:none;z-index:5;
+}
+.scene-title{
+  background:rgba(0,10,30,0.6);backdrop-filter:blur(8px);
+  padding:10px 14px;border-radius:10px;
+  border:1px solid rgba(0,180,255,0.3);
+  font-size:13px;letter-spacing:1px;
+}
+.scene-title strong{color:#0af;display:block;font-size:15px;margin-bottom:2px}
+.scene-badge{
+  background:rgba(0,20,40,0.7);backdrop-filter:blur(8px);
+  padding:6px 12px;border-radius:20px;
+  border:1px solid rgba(0,255,180,0.3);
+  font-size:11px;color:#6fffd1;letter-spacing:1px;
+}
+
+/* ============ PANEL ============ */
+.panel{
+  background:linear-gradient(180deg,rgba(10,20,45,0.85),rgba(5,10,30,0.75));
+  backdrop-filter:blur(14px);
+  border:1px solid rgba(0,180,255,0.25);
+  border-radius:14px;
+  padding:16px;overflow-y:auto;
+  box-shadow:0 0 30px rgba(0,100,255,0.08);
+  scrollbar-width:thin;scrollbar-color:#0af #0008;
+}
+.panel::-webkit-scrollbar{width:6px}
+.panel::-webkit-scrollbar-thumb{background:linear-gradient(#0af,#7af);border-radius:3px}
+.panel h2{
+  font-size:16px;margin-bottom:10px;
+  background:linear-gradient(90deg,#00eaff,#c38bff);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  letter-spacing:1px;
+}
+.panel h3{
+  font-size:12px;color:#7ac0ff;margin:14px 0 6px;
+  letter-spacing:1.5px;text-transform:uppercase;
+  border-left:3px solid #0af;padding-left:8px;
+}
+.panel p{font-size:13px;line-height:1.6;color:#c8dcf0;margin-bottom:8px}
+.panel .math{
+  background:rgba(0,20,40,0.6);
+  border:1px solid rgba(0,180,255,0.2);
+  border-radius:8px;padding:10px 12px;margin:8px 0;
+  font-family:'Cambria Math','Times New Roman',serif;
+  overflow-x:auto;
+}
+.panel .math mjx-container{font-size:105%!important}
+
+/* ============ CONTROLS ============ */
+.ctrl{margin:10px 0}
+.ctrl label{
+  display:flex;justify-content:space-between;
+  font-size:12px;color:#9fc3e8;margin-bottom:5px;
+  letter-spacing:0.5px;
+}
+.ctrl label .val{color:#0af;font-family:'Consolas',monospace;font-weight:600}
+.ctrl input[type=range]{
+  -webkit-appearance:none;width:100%;height:6px;
+  background:linear-gradient(90deg,#0af,#7af);
+  border-radius:3px;outline:none;cursor:pointer;
+}
+.ctrl input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:16px;height:16px;
+  background:#fff;border-radius:50%;
+  box-shadow:0 0 10px #0af,0 0 20px #0af;
+  cursor:pointer;
+}
+.ctrl input[type=range]::-moz-range-thumb{
+  width:16px;height:16px;background:#fff;border:none;
+  border-radius:50%;box-shadow:0 0 10px #0af;cursor:pointer;
+}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.btn{
+  flex:1;min-width:80px;
+  padding:8px 12px;border-radius:8px;
+  background:linear-gradient(135deg,rgba(0,180,255,0.2),rgba(120,120,255,0.15));
+  border:1px solid rgba(0,180,255,0.4);
+  color:#e6f1ff;font-size:12px;letter-spacing:1px;
+  cursor:pointer;transition:all .2s;
+  text-transform:uppercase;
+}
+.btn:hover{
+  background:linear-gradient(135deg,rgba(0,180,255,0.4),rgba(120,120,255,0.3));
+  box-shadow:0 0 15px rgba(0,180,255,0.4);
+  transform:translateY(-1px);
+}
+.btn.primary{
+  background:linear-gradient(135deg,#0af,#7af);
+  color:#001020;font-weight:600;
+}
+.readout{
+  display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0;
+}
+.readout .cell{
+  background:rgba(0,20,40,0.6);
+  border:1px solid rgba(0,180,255,0.2);
+  border-radius:8px;padding:8px 10px;
+}
+.readout .cell .k{font-size:10px;color:#7ac0ff;letter-spacing:1px;text-transform:uppercase}
+.readout .cell .v{font-family:'Consolas',monospace;font-size:14px;color:#0af;font-weight:600;margin-top:2px}
+
+/* ============ TIMELINE ============ */
+.timeline{position:relative;padding-left:24px;margin:10px 0}
+.timeline::before{
+  content:"";position:absolute;left:8px;top:0;bottom:0;
+  width:2px;background:linear-gradient(180deg,#0af,#c38bff);
+  box-shadow:0 0 10px #0af;
+}
+.tl-item{position:relative;margin:14px 0;padding:10px 12px;
+  background:rgba(0,20,40,0.5);border:1px solid rgba(0,180,255,0.2);
+  border-radius:8px;
+}
+.tl-item::before{
+  content:"";position:absolute;left:-21px;top:14px;
+  width:12px;height:12px;border-radius:50%;
+  background:#0af;box-shadow:0 0 10px #0af,0 0 20px #0af;
+}
+.tl-item .yr{font-family:'Consolas',monospace;color:#0af;font-size:12px}
+.tl-item .nm{font-weight:600;color:#fff;margin:2px 0}
+.tl-item .ds{font-size:12px;color:#b8d0ea;line-height:1.5}
+
+/* ============ QUIZ ============ */
+.quiz-q{
+  background:rgba(0,20,40,0.5);border:1px solid rgba(0,180,255,0.2);
+  border-radius:8px;padding:12px;margin:10px 0;
+}
+.quiz-opt{
+  display:block;padding:8px 10px;margin:5px 0;
+  background:rgba(0,30,60,0.4);border:1px solid rgba(0,180,255,0.2);
+  border-radius:6px;cursor:pointer;font-size:13px;
+  transition:all .2s;
+}
+.quiz-opt:hover{background:rgba(0,180,255,0.15);border-color:#0af}
+.quiz-opt.correct{background:rgba(0,255,120,0.2);border-color:#0f8;color:#afffdf}
+.quiz-opt.wrong{background:rgba(255,60,60,0.2);border-color:#f55;color:#fcc}
+
+/* ============ COMPARE ============ */
+.compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.compare-card{
+  background:rgba(0,20,40,0.5);border:1px solid rgba(0,180,255,0.2);
+  border-radius:8px;padding:10px;
+}
+.compare-card h4{color:#0af;font-size:13px;margin-bottom:6px}
+
+/* ============ TOAST ============ */
+#toast{
+  position:fixed;bottom:20px;left:50%;transform:translateX(-50%);
+  background:rgba(0,30,60,0.9);backdrop-filter:blur(10px);
+  border:1px solid #0af;border-radius:10px;
+  padding:10px 20px;color:#fff;font-size:13px;
+  box-shadow:0 0 20px rgba(0,180,255,0.4);
+  z-index:1000;opacity:0;pointer-events:none;
+  transition:opacity .3s;
+}
+#toast.show{opacity:1}
+
+/* ============ WELCOME ============ */
+.welcome{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;text-align:center;
+  padding:40px;z-index:2;
+}
+.welcome h1{
+  font-size:42px;font-weight:700;letter-spacing:2px;
+  background:linear-gradient(90deg,#00eaff,#7aa7ff,#c38bff,#00eaff);
+  background-size:200% 100%;
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  animation:shine 4s linear infinite;
+  margin-bottom:12px;
+}
+@keyframes shine{to{background-position:200% 0}}
+.welcome p{color:#9fc3e8;max-width:640px;line-height:1.7;margin-bottom:20px}
+.welcome .big-magnet{
+  font-size:80px;margin-bottom:20px;
+  filter:drop-shadow(0 0 30px #0af);
+  animation:float 3s ease-in-out infinite;
+}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+
+/* ============ RESPONSIVE ============ */
+@media(max-width:900px){
+  #app{grid-template-columns:1fr;grid-template-rows:60px auto 1fr}
+  aside{max-height:180px;border-right:none;border-bottom:1px solid rgba(0,180,255,0.2)}
+  .module.active{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <header>
+    <h1><span class="logo"></span> Ampere's Law & Magnetostatics 3D Explorer</h1>
+    <div class="meta">Virtual Electromagnetism Laboratory · 2026</div>
+  </header>
+
+  <aside id="sidebar">
+    <h3>Introduction</h3>
+    <div class="nav-item" data-mod="welcome"><span class="num">00</span><span class="ico">🏠</span>Welcome</div>
+    <div class="nav-item" data-mod="m1"><span class="num">01</span><span class="ico">📜</span>Historical Timeline</div>
+
+    <h3>Foundations</h3>
+    <div class="nav-item" data-mod="m2"><span class="num">02</span><span class="ico">⚡</span>Biot–Savart Law</div>
+    <div class="nav-item" data-mod="m3"><span class="num">03</span><span class="ico">✋</span>Right-Hand Rule</div>
+
+    <h3>Conductors</h3>
+    <div class="nav-item" data-mod="m4"><span class="num">04</span><span class="ico">📏</span>Straight Wire</div>
+    <div class="nav-item" data-mod="m5"><span class="num">05</span><span class="ico">🗺️</span>Field Mapping Lab</div>
+    <div class="nav-item" data-mod="m8"><span class="num">08</span><span class="ico">⇉</span>Parallel Conductors</div>
+
+    <h3>Loops & Coils</h3>
+    <div class="nav-item" data-mod="m6"><span class="num">06</span><span class="ico">⭕</span>Circular Loop</div>
+    <div class="nav-item" data-mod="m7"><span class="num">07</span><span class="ico">🌀</span>Loop Field Visualizer</div>
+    <div class="nav-item" data-mod="m12"><span class="num">12</span><span class="ico">🧲</span>Solenoid</div>
+    <div class="nav-item" data-mod="m13"><span class="num">13</span><span class="ico">🍩</span>Toroid</div>
+
+    <h3>Ampere's Law</h3>
+    <div class="nav-item" data-mod="m9"><span class="num">09</span><span class="ico">∮</span>Circuital Law</div>
+    <div class="nav-item" data-mod="m10"><span class="num">10</span><span class="ico">∫</span>Integral Form</div>
+    <div class="nav-item" data-mod="m11"><span class="num">11</span><span class="ico">∇×</span>Differential Form</div>
+
+    <h3>Laboratory</h3>
+    <div class="nav-item" data-mod="m14"><span class="num">14</span><span class="ico">⚖️</span>Comparative Lab</div>
+    <div class="nav-item" data-mod="m15"><span class="num">15</span><span class="ico">📐</span>Derivation Engine</div>
+    <div class="nav-item" data-mod="m16"><span class="num">16</span><span class="ico">🧪</span>Virtual Lab</div>
+
+    <h3>Learning</h3>
+    <div class="nav-item" data-mod="quiz"><span class="num">QZ</span><span class="ico">🎯</span>Quiz Mode</div>
+    <div class="nav-item" data-mod="tutor"><span class="num">AI</span><span class="ico">🤖</span>Physics Tutor</div>
+  </aside>
+
+  <main>
+    <div id="stage">
+      <!-- WELCOME -->
+      <div class="module active" id="welcome">
+        <div class="scene-wrap">
+          <canvas id="welcomeCanvas"></canvas>
+          <div class="welcome">
+            <div class="big-magnet">🧲</div>
+            <h1>Magnetostatics Laboratory</h1>
+            <p>Step inside a world-class electromagnetic laboratory. Explore the Biot–Savart Law, Ampère's Circuital Law, and the magnetic fields of every canonical current distribution — in fully interactive 3D, with real-time derivations and cinematic visualizations.</p>
+            <div class="btn-row" style="justify-content:center">
+              <button class="btn primary" onclick="go('m2')">▶ Start with Biot–Savart</button>
+              <button class="btn" onclick="go('m1')">📜 History</button>
+              <button class="btn" onclick="go('m16')">🧪 Virtual Lab</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- M1: HISTORY -->
+      <div class="module" id="m1">
+        <div class="scene-wrap">
+          <canvas id="m1Canvas"></canvas>
+          <div class="scene-overlay">
+            <div class="scene-title"><strong>Historical Timeline</strong>From Oersted to Ampère</div>
+            <div class="scene-badge">1819 → 1826</div>
+          </div>
+        </div>
+        <div class="panel">
+          <h2>📜 Birth of Electromagnetism</h2>
+          <p>The story of magnetostatics begins with a chance observation in a Copenhagen lecture hall and culminates in a beautiful integral law that still shapes electrical engineering today.</p>
+          <div class="timeline">
+            <div class="tl-item">
+              <div class="yr">1819</div>
+              <div class="nm">Hans Christian Ørsted</div>
+              <div class="ds">During a lecture, Ørsted notices a compass needle deflect when placed near a wire carrying electric current — the first experimental link between electricity and magnetism.</div>
+            </div>
+            <div class="tl-item">
+              <div class="yr">1820</div>
+              <div class="nm">Jean-Baptiste Biot & Félix Savart</div>
+              <div class="ds">Through careful experiments on long straight wires, they establish the quantitative law for the magnetic field produced by a current element — the <em>Biot–Savart Law</em>.</div>
+            </div>
+            <div class="tl-item">
+              <div class="yr">1820–1822</div>
+              <div class="nm">André-Marie Ampère</div>
+              <div class="ds">Ampère formulates the force between parallel currents, introduces the word "electrodynamics", and shows that magnetism can be explained by microscopic current loops.</div>
+            </div>
+            <div class="tl-item">
+              <div class="yr">1826 & beyond</div>
+              <div class="nm">Ampère's Circuital Law</div>
+              <div class="ds">The circuital form $\oint \vec B\cdot d\vec l = \mu_0 I_{enc}$ is established — the magnetostatic counterpart of Gauss's law, later completed by Maxwell.</div>
+            </div>
+          </div>
+          <h3>Key Insight</h3>
+          <p>Every magnetic phenomenon in magnetostatics can be reduced to one idea: <strong style="color:#0af">moving charges produce magnetic fields</strong>. Everything else is geometry.</p>
+        </div>
+      </div>
+
+      <!-- M2: BIOT-SAVART -->
+      <div class="module" id="m2">
+        <div class="scene-wrap">
+          <canvas id="m2Canvas"></canvas>
+          <div class="scene-overlay">
+            <div class="scene-title"><strong>Biot–Savart Law</strong>$d\vec B$ from a current element</div>
+            <div class="scene-badge">Live Vector Field</div>
+          </div>
+        </div>
+        <div class="panel">
+          <h2>⚡ Biot–Savart Law Explorer</h2>
+          <p>The fundamental building block of magnetostatics. Every magnetic field produced by steady currents can be constructed by summing contributions from infinitesimal current elements.</p>
+          <div class="math">$$d\vec B = \frac{\mu_0}{4\pi}\,\frac{I\,d\vec l \times \hat r}{r^2}$$</div>
+          <h3>Interactive Controls</h3>
+          <div class="ctrl">
+            <label>Current $I$ <span class="val" id="m2Iv">5.0 A</span></label>
+            <input type="range" id="m2I" min="0.5" max="20" step="0.1" value="5">
+          </div>
+          <div class="ctrl">
+            <label>Distance $r$ <span class="val" id="m2Rv">1.5 m</span></label>
+            <input type="range" id="m2R" min="0.3" max="4" step="0.05" value="1.5">
+          </div>
+          <div class="ctrl">
+            <label>Angle $\theta$ <span class="val" id="m2Av">90°</span></label>
+            <input type="range" id="m2A" min="0" max="180" step="1" value="90">
+          </div>
+          <div class="readout">
+            <div class="cell"><div class="k">$|d\vec B|$</div><div class="v" id="m2B">—</div></div>
+            <div class="cell"><div class="k">$|d\vec l \times \hat r|$</div><div class="v" id="m2Cross">—</div></div>
+            <div class="cell"><div class="k">Direction</div><div class="v" id="m2Dir">—</div></div>
+            <div class="cell"><div class="k">$\mu_0 / 4\pi$</div><div class="v">10⁻⁷ T·m/A</div></div>
+          </div>
+          <h3>Right-Hand Rule</h3>
+          <p>Point your fingers along $d\vec l$, curl them toward $\hat r$. Your thumb gives the direction of $d\vec B$. The cyan arrow in the scene shows the result.</p>
+          <div class="btn-row">
+            <button class="btn" onclick="resetM2()">Reset</button>
+            <button class="btn primary" onclick="animateM2()">▶ Animate</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- M3: RIGHT-HAND RULE -->
+      <div class="module" id="m3">
+        <div class="scene-wrap">
+          <canvas id="m3Canvas"></canvas>
+          <div class="scene-overlay">
+            <div class="scene-title"><strong>Right-Hand Rule</strong>$d\vec l \times \hat r$</div>
+            <div class="scene-badge">3D Hand Model</div>
+          </div>
+        </div>
+        <div class="panel">
+          <h2>✋ Right-Hand Rule Simulator</h2>
+          <p>The cross product $d\vec l \times \hat r$ determines the direction of $d\vec B$. This rule is your most important tool in magnetostatics.</p>
+          <div class="math">$$\vec B \propto d\vec l \times \hat r$$</div>
+          <h3>Instructions</h3>
+          <p>🔴 <strong>Red arrow</strong> = current element $d\vec l$<br>
+          🔵 <strong>Blue arrow</strong> = position vector $\hat r$<br>
+          🟢 <strong>Green arrow</strong> = resulting $d\vec B$ direction</p>
+          <div class="ctrl">
+            <label>Rotate $d\vec l$ (azimuth) <span class="val" id="m3Av">0°</span></label>
+            <input type="range" id="m3A" min="0" max="360" step="1" value="0">
+          </div>
+          <div class="ctrl">
+            <label>Tilt $d\vec l$ (polar) <span class="val" id="m3Tv">90°</span></label>
+            <input type="range" id="m3T" min="0" max="180" step="1" value="90">
+          </div>
+          <p style="margin-top:10px">Observe how the green arrow (field) is always perpendicular to both the red and blue arrows — this is the geometric meaning of the cross product.</p>
+        </div>
+      </div>
+
+      <!-- M4: STRAIGHT WIRE -->
+      <div class="module" id="m4">
+        <div class="scene-wrap">
+          <canvas id="m4Canvas"></canvas>
+          <div class="scene-overlay">
+            <div class="scene-title"><strong>Infinite Straight Wire</strong>$B = \dfrac{\mu_0 I}{2\pi r}$</div>
+            <div class="scene-badge">Cylindrical Symmetry</div>
+          </div>
+        </div>
+        <div class="panel">
+          <h2>📏 Magnetic Field of a Straight Conductor</h2>
+          <p>Integrating the Biot–Savart law along an infinite straight wire yields one of the most important results in magnetostatics.</p>
+          <div class="math">$$B = \frac{\mu_0 I}{2\pi r}$$</div>
+          <div class="ctrl">
+            <label>Current $I$ <span class="val" id="m4Iv">10 A</span></label>
+            <input type="range" id="m4I" min="1" max="50" step="0.5" value="10">
+          </div>
+          <div class="ctrl">
+            <label>Distance $r$ <span class="val" id="m4Rv">0.5 m</span></label>
+            <input type="range" id="m4R" min="0.1" max="3" step="0.05" value="0.5">
+          </div>
+          <div class="readout">
+            <div class="cell"><div class="k">Field $B$</div><div class="v" id="m4B">—</div></div>
+            <div class="cell"><div class="k">In μT</div><div class="v" id="m4Bu">—</div></div>
+            <div class="cell"><div class="k">Dependence</div><div class="v">$B \propto 1/r$</div></div>
+            <div class="cell"><div class="k">Symmetry</div><div class="v">Cylindrical</div></div>
+          </div>
+          <h3>Derivation Sketch</h3>
+          <p>For an element at height $y$ on the wire, the perpendicular distance to the observation point is $r$, and the contribution has magnitude $dB = \frac{\mu_0 I}{4\pi}\frac{\cos\theta\, dy}{(r^2+y^2)}$. Integrating $y$ from $-\infty$ to $+\infty$ gives $B = \frac{\mu_0 I}{2\pi r}$.</p>
+          <div class="math">$$\int_{-\infty}^{\infty}\frac{dy}{(r^2+y^2)} = \frac{\pi}{r} \;\;\Longrightarrow\;\; B = \frac{\mu_0 I}{2\pi r}$$</div>
+        </div>
+      </div>
+
+      <!-- M5: FIELD MAPPING -->
+      <div class="module" id="m5">
+        <div class="scene-wrap">
+          <canvas id="m5Canvas"></canvas>
+          <div class="scene-overlay">
+            <div class="scene-title"><strong>Field Mapping Laboratory</strong>Place sensors, observe $B(r)$</div>
+            <div class="scene-badge">Heatmap + Vectors</div>
+          </div>
+        </div>
+        <div class="panel">
+          <h2>🗺️ Magnetic Field Mapping</h2>
+          <p>Click anywhere in the scene to drop a virtual magnetic-field sensor. The heatmap shows field magnitude; arrows show direction.</p>
+          <div class="ctrl">
+            <label>Current $I$ <span class="val" id="m5Iv">15 A</span></label>
+            <input type="range" id="m5I" min="1" max="40" step="0.5" value="15">
+          </div>
+          <div class="ctrl">
+            <label>Arrow Density <span class="val" id="m5Dv">10</span></label>
+            <input type="range" id="m5D" min="4" max="20" step="1" value="10">
+          </div>
+          <div class="readout">
+            <div class="cell"><div class="k">Sensors</div><div class="v" id="m5N">0</div></div>
+            <div class="cell"><div class="k">Max $B$</div><div class="v" id="m5Max">—</div></div>
+          </div>
+          <div class="btn-row">
+            <button class="btn" onclick="clearM5()">Clear Sensors</button>
+            <button class="btn primary" onclick="autoSampleM5()">Auto-Sample</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- M6: CIRCULAR LOOP -->
+      <div class="module" id="m6">
+        <div class="scene-wrap">
+          <canvas id="m6Canvas"></canvas>
+          <div class="scene-overlay">
+            <div class="scene-title"><strong>Circular Current Loop</strong>On-axis field</div>
+            <div class="scene-badge">Magnetic Dipole</div>
+          </div>
+        </div>
+        <div class="panel">
+          <h2>⭕ Circular Loop Explorer</h2>
+          <p>A circular loop is the building block of magnetic dipoles, inductors, and MRI coils. The on-axis field has a beautiful closed form.</p>
+          <div class="math">$$B(x) = \frac{\mu_0 I R^2}{2\,(R^2+x^2)^{3/2}}$$</div>
+          <div class="ctrl">
+            <label>Current $I$ <span class="val" id="m6Iv">8 A</span></label>
+            <input type="range" id="m6I" min="0.5" max="30" step="0.5" value="8">
+          </div>
+          <div class="ctrl">
+            <label>Radius $R$ <span class="val" id="m6Rv">1.0 m</span></label>
+            <input type="range" id="m6R" min="0.3" max="3" step="0.05" value="1">
+          </div>
+          <div class="ctrl">
+            <label>Axis position $x$ <span class="val" id="m6Xv">0.0 m</span></label>
+            <input type="range" id="m6X" min="-3" max="3" step="0.05" value="0">
+          </div>
+          <div class="readout">
+            <div class="cell"><div class="k">$B$ at $x$</div><div class="v" id="m6B">—</div></div>
+            <div class="cell"><div class="k">$B$ at center</div><div class="v" id="m6B0">—</div></div>
+            <div class="cell"><div class="k">Dipole moment $m$</div><div class="v" id="m6m">—</div></div>
+            <div class="cell"><div class="k">Far-field</div><div class="v">$B \sim 1/x^3$</div></div>
+          </div>
+          <h3>Special Cases</h3>
+          <p>At the center ($x=0$): $\;B = \dfrac{\mu_0 I}{2R}$.<br>
+          Far away ($x \gg R$): $\;B \approx \dfrac{\mu_0 I R^2}{2 x^3} = \dfrac{\mu_0 m}{2\pi x^3}$, the dipole law.</p>
+        </div>
+      </div>
+
+      <!-- M7: LOOP FIELD VISUALIZER -->
+      <div class="module" id="m7">
+        <div class="scene-wrap">
+          <canvas id="m7Canvas"></canvas>
+          <div class="scene-overlay">
+            <div class="scene-title"><strong>Loop Field Visualizer</strong>Full 3D field lines</div>
+            <div class="scene-badge">Streamlines</div>
+          </div>
+        </div>
+        <div class="panel">
+          <h2>🌀 Loop Field Visualizer</h2>
+          <p>Observe the complete topology of the magnetic field of a circular loop — a toroidal structure that closes through the interior of the loop.</p>
+          <div class="ctrl">
+            <label>Field-line count <span class="val" id="m7Nv">12</span></label>
+            <input type="range" id="m7N" min="4" max="24" step="1" value="12">
+          </div>
+          <div class="ctrl">
+            <label>Current $I$ <span class="val" id="m7Iv">10 A</span></label>
+            <input type="range" id="m7I" min="1" max="30" step="0.5" value="10">
+          </div>
+          <p style="margin-top:10px">Drag to rotate. Field lines emerge from the "north" face of the loop, curve around, and re-enter through the "south" face — exactly like a bar magnet.</p>
+        </div>
+      </div>
+
+      <!-- M8: PARALLEL CONDUCTORS -->
+      <div class="module" id="m8">
+        <div class="scene-wrap">
+          <canvas id="m8Canvas"></canvas>
+          <div class="scene-overlay">
+            <div class="scene-title"><strong>Force Between Parallel Wires</strong>$F/L = \dfrac{\mu_0 I_1 I_2}{2\pi d}$</div>
+            <div class="scene-badge">Attraction / Repulsion</div>
+          </div>
+        </div>
+        <div class="panel">
+          <h2>⇉ Parallel Conductors</h2>
+          <p>Two parallel currents exert a force on each other — this experiment actually <em>defines</em> the ampere in the classical SI system.</p>
+          <div class="math">$$\frac{F}{L} = \frac{\mu_0 I_1 I_2}{2\pi d}$$</div>
+          <div class="ctrl">
+            <label>$I_1$ <span class="val" id="m8I1v">10 A</span></label>
+            <input type="range" id="m8I1" min="-20" max="20" step="0.5" value="10">
+          </div>
+          <div class="ctrl">
+            <label>$I_2$ <span class="val" id="m8I2v">10 A</span></label>
+            <input type="range" id="m8I2" min="-20" max="20" step="0.5" value="10">
+          </div>
+          <div class="ctrl">
+            <label>Separation $d$ <span class="val" id="m8Dv">1.0 m</span></label>
+            <input type="range" id="m8D" min="0.2" max="3" step="0.05" value="1">
+          </div>
+          <div class="readout">
+            <div class="cell"><div class="k">$F/L$</div><div class="v" id="m8F">—</div></div>
+            <div class="cell"><div class="k">Nature</div><div class="v" id="m8Nat">—</div></div>
+          </div>
+          <p style="margin-top:10px">🟢 Same sign → <strong>attraction</strong>. 🔴 Opposite sign → <strong>repulsion</strong>. Try flipping the sign of one current!</p>
+        </div>
+      </div>
+
+      <!-- M9: AMPERE'S LAW -->
+      <div class="module" id="m9">
+        <div class="scene-wrap">
+          <canvas id="m9Canvas"></canvas>
+          <div class="scene-overlay">
+            <div class="scene-title"><strong>Ampère's Circuital Law</strong>$\oint \vec B\cdot d\vec l = \mu_0 I_{enc}$</div>
+            <div class="scene-badge">Amperian Loop</div>
+          </div>
+        </div>
+        <div class="panel">
+          <h2>∮ Ampère's Circuital Law</h2>
+          <p>The circulation of $\vec B$ around any closed loop equals $\mu_0$ times the enclosed current. This is the magnetostatic analog of Gauss's law.</p>
+          <div class="math">$$\oint \vec B \cdot d\vec l = \mu_0 I_{\mathrm{enc}}$$</div>
+          <div class="ctrl">
+            <label>Loop radius $r$ <span class="val" id="m9Rv">1.5 m</span></label>
+            <input type="range" id="m9R" min="0.3" max="3" step="0.05" value="1.5">
+          </div>
+          <div class="ctrl">
+            <label>Wire 1 current <span class="val" id="m9I1v">8 A</span></label>
+            <input type="range" id="m9I1" min="-20" max="20" step="0.5" value="8">
+          </div>
+          <div class="ctrl">
+            <label>Wire 2 current <span class="val" id="m9I2v">-3 A</span></label>
+            <input type="range" id="m9I2" min="-20" max="20" step="0.5" value="-3">
+          </div>
+          <div class="readout">
+            <div class="cell"><div class="k">$I_{enc}$</div><div class="v" id="m9Ienc">—</div></div>
+            <div class="cell"><div class="k">$\oint \vec B\cdot d\vec l$</div><div class="v" id="m9Circ">—</div></div>
+          </div>
+          <p>Drag the wires (red/green dots in scene) to move them in and out of the loop. Watch the circulation change in real time.</p>
+        </div>
+      </div>
+
+      <!-- M10: INTEGRAL FORM -->
+      <div class="module" id="m10">
+        <div class="scene-wrap">
+          <canvas id="m10Canvas"></canvas>
+          <div class="scene-overlay">
+            <div class="scene-title"><strong>Integral Form</strong>Segment-by-segment accumulation</div>
+            <div class="scene-badge">Riemann Sum</div>
+          </div>
+        </div>
+        <div class="panel">
+          <h2>∫ Integral Form Visualizer</h2>
+          <p>Watch the line integral $\oint \vec B \cdot d\vec l$ being built up segment by segment around a circular Amperian loop.</p>
+          <div class="math">$$\oint \vec B \cdot d\vec l = \lim_{N\to\infty}\sum_{i=1}^{N} \vec B_i \cdot \Delta\vec l_i$$</div>
+          <div class="ctrl">
+            <label>Segments $N$ <span class="val" id="m10Nv">32</span></label>
+            <input type="range" id="m10N" min="4" max="128" step="1" value="32">
+          </div>
+          <div class="ctrl">
+            <label>Current $I$ <span class="val" id="m10Iv">10 A</span></label>
+            <input type="range" id="m10I" min="1" max="30" step="0.5" value="10">
+          </div>
+          <div class="readout">
+            <div class="cell"><div class="k">Partial sum</div><div class="v" id="m10Sum">0</div></div>
+            <div class="cell"><div class="k">Expected $\mu_0 I$</div><div class="v" id="m10Exp">—</div></div>
+          </div>
+          <div class="btn-row"><button class="btn primary" onclick="runM10()">▶ Run Integration</button></div>
+        </div>
+      </div>
+
+      <!-- M11: DIFFERENTIAL FORM -->
+      <div class="module" id="m11">
+        <div class="scene-wrap">
+          <canvas id="m11Canvas"></canvas>
+          <div class="scene-overlay">
+            <div class="scene-title"><strong>Differential Form</strong>$\nabla\times\vec B = \mu_0 \vec J$</div>
+            <div class="scene-badge">Curl Field</div>
+          </div>
+        </div>
+        <div class="panel">
+          <h2>∇× Differential Form</h2>
+          <p>By Stokes' theorem, the integral form is equivalent to the local (differential) statement: the curl of $\vec B$ equals $\mu_0$ times the current density.</p>
+          <div class="math">$$\nabla \times \vec B = \mu_0 \vec J$$</div>
+          <p>The scene shows a current density $\vec J$ (yellow arrows) along $+z$ and the resulting curl of $\vec B$ (cyan arrows). Wherever $\vec J$ is non-zero, $\nabla\times\vec B$ is non-zero.</p>
+          <div class="ctrl">
+            <label>Current density $J$ <span class="val" id="m11Jv">1.0</span></label>
+            <input type="range" id="m11J" min="0.1" max="3" step="0.1" value="1">
+          </div>
+          <h3>Meaning</h3>
+          <p>While the integral form relates a loop to the current it encloses, the differential form says: <em>at every point in space</em>, the local rotation of $\vec B$ is sourced by the local current density.</p>
+        </div>
+      </div>
+
+      <!-- M12: SOLENOID -->
+      <div class="module" id="m12">
+        <div class="scene-wrap">
+          <canvas id="m12Canvas"></canvas>
+          <div class="scene-overlay">
+            <div class="scene-title"><strong>Solenoid</strong>$B = \mu_0 n I$</div>
+            <div class="scene-badge">Uniform Interior Field</div>
+          </div>
+        </div>
+        <div class="panel">
+          <h2>🧲 Solenoid Explorer</h2>
+          <p>Inside a long solenoid the field is nearly uniform and axial; outside it is nearly zero. This is why solenoids are used whenever a uniform magnetic field is needed.</p>
+          <div class="math">$$B = \mu_0 n I \qquad (n = N/L)$$</div>
+          <div class="ctrl">
+            <label>Turns $N$ <span class="val" id="m12Nv">40</span></label>
+            <input type="range" id="m12N" min="10" max="100" step="1" value="40">
+          </div>
+          <div class="ctrl">
+            <label>Length $L$ <span class="val" id="m12Lv">2.0 m</span></label>
+            <input type="range" id="m12L" min="1" max="4" step="0.1" value="2">
+          </div>
+          <div class="ctrl">
+            <label>Current $I$ <span class="val" id="m12Iv">5 A</span></label>
+            <input type="range" id="m12I" min="0.5" max="20" step="0.5" value="5">
+          </div>
+          <div class="readout">
+            <div class="cell"><div class="k">$n = N/L$</div><div class="v" id="m12n">—</div></div>
+            <div class="cell"><div class="k">$B$ inside</div><div class="v" id="m12B">—</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- M13: TOROID -->
+      <div class="module" id="m13">
+        <div class="scene-wrap">
+          <canvas id="m13Canvas"></canvas>
+          <div class="scene-overlay">
+            <div class="scene-title"><strong>Toroid</strong>$B = \dfrac{\mu_0 N I}{2\pi r}$</div>
+            <div class="scene-badge">Confined Field</div>
+          </div>
+        </div>
+        <div class="panel">
+          <h2>🍩 Toroid Explorer</h2>
+          <p>A toroid is a solenoid bent into a circle. The magnetic field is completely confined inside the core — nothing leaks out.</p>
+          <div class="math">$$B(r) = \frac{\mu_0 N I}{2\pi r} \qquad (a < r < b)$$</div>
+          <div class="ctrl">
+            <label>Turns $N$ <span class="val" id="m13Nv">60</span></label>
+            <input type="range" id="m13N" min="10" max="200" step="1" value="60">
+          </div>
+          <div class="ctrl">
+            <label>Current $I$ <span class="val" id="m13Iv">3 A</span></label>
+            <input type="range" id="m13I" min="0.5" max="15" step="0.5" value="3">
+          </div>
+          <div class="ctrl">
+            <label>Radius $r$ <span class="val" id="m13Rv">1.5 m</span></label>
+            <input type="range" id="m13R" min="0.8" max="2.5" step="0.05" value="1.5">
+          </div>
+          <div class="readout">
+            <div class="cell"><div class="k">$B(r)$</div><div class="v" id="m13B">—</div></div>
+            <div class="cell"><div class="k">$B$ outside</div><div class="v">0</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- M14: COMPARATIVE -->
+      <div class="module" id="m14">
+        <div class="scene-wrap">
+          <canvas id="m14Canvas"></canvas>
+          <div class="scene-overlay">
+            <div class="scene-title"><strong>Comparative Laboratory</strong>Four canonical geometries</div>
+            <div class="scene-badge">Side by Side</div>
+          </div>
+        </div>
+        <div class="panel">
+          <h2>⚖️ Comparative Magnetic Field Lab</h2>
+          <div class="compare-grid">
+            <div class="compare-card"><h4>Straight Wire</h4><p>$B = \dfrac{\mu_0 I}{2\pi r}$<br>Cylindrical symmetry, $B\propto 1/r$.</p></div>
+            <div class="compare-card"><h4>Circular Loop</h4><p>$B(0) = \dfrac{\mu_0 I}{2R}$<br>Dipole at large $x$, $B\propto 1/x^3$.</p></div>
+            <div class="compare-card"><h4>Solenoid</h4><p>$B = \mu_0 n I$<br>Uniform inside, ~0 outside.</p></div>
+            <div class="compare-card"><h4>Toroid</h4><p>$B = \dfrac{\mu_0 N I}{2\pi r}$<br>Completely confined field.</p></div>
+          </div>
+          <div class="ctrl">
+            <label>Common current $I$ <span class="val" id="m14Iv">10 A</span></label>
+            <input type="range" id="m14I" min="1" max="30" step="0.5" value="10">
+          </div>
+          <p style="margin-top:10px">All four configurations are visible in the scene. Each is a different way of arranging the same fundamental source — a steady current.</p>
+        </div>
+      </div>
+
+      <!-- M15: DERIVATION ENGINE -->
+      <div class="module" id="m15">
+        <div class="scene-wrap">
+          <canvas id="m15Canvas"></canvas>
+          <div class="scene-overlay">
+            <div class="scene-title"><strong>Derivation Engine</strong>Step-by-step proofs</div>
+            <div class="scene-badge">Interactive</div>
+          </div>
+        </div>
+        <div class="panel">
+          <h2>📐 Mathematical Derivations</h2>
+          <div id="derivTabs" class="btn-row">
+            <button class="btn primary" data-d="bs">Biot–Savart</button>
+            <button class="btn" data-d="wire">Wire</button>
+            <button class="btn" data-d="loop">Loop</button>
+            <button class="btn" data-d="amp">Ampère</button>
+            <button class="btn" data-d="sol">Solenoid</button>
+            <button class="btn" data-d="tor">Toroid</button>
+          </div>
+          <div id="derivBody" style="margin-top:10px"></div>
+        </div>
+      </div>
+
+      <!-- M16: VIRTUAL LAB -->
+      <div class="module" id="m16">
+        <div class="scene-wrap">
+          <canvas id="m16Canvas"></canvas>
+          <div class="scene-overlay">
+            <div class="scene-title"><strong>Virtual Electromagnetism Lab</strong>Build your own experiment</div>
+            <div class="scene-badge">Sandbox</div>
+          </div>
+        </div>
+        <div class="panel">
+          <h2>🧪 Virtual Laboratory</h2>
+          <p>Combine wires, loops, solenoids and toroids in a single scene and watch the resulting magnetic field.</p>
+          <div class="btn-row">
+            <button class="btn" onclick="addVlab('wire')">+ Wire</button>
+            <button class="btn" onclick="addVlab('loop')">+ Loop</button>
+            <button class="btn" onclick="addVlab('sol')">+ Solenoid</button>
+            <button class="btn" onclick="addVlab('tor')">+ Toroid</button>
+          </div>
+          <div class="btn-row">
+            <button class="btn primary" onclick="clearVlab()">Clear All</button>
+          </div>
+          <div class="ctrl">
+            <label>Current $I$ <span class="val" id="m16Iv">8 A</span></label>
+            <input type="range" id="m16I" min="1" max="30" step="0.5" value="8">
+          </div>
+          <div class="readout">
+            <div class="cell"><div class="k">Objects</div><div class="v" id="m16N">0</div></div>
+            <div class="cell"><div class="k">Field lines</div><div class="v">Live</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- QUIZ -->
+      <div class="module" id="quiz">
+        <div class="scene-wrap">
+          <canvas id="quizCanvas"></canvas>
+          <div class="scene-overlay">
+            <div class="scene-title"><strong>Quiz Mode</strong>Test your understanding</div>
+            <div class="scene-badge" id="quizScore">Score 0 / 0</div>
+          </div>
+        </div>
+        <div class="panel">
+          <h2>🎯 Conceptual Quiz</h2>
+          <div id="quizBody"></div>
+          <div class="btn-row"><button class="btn primary" onclick="nextQuiz()">Next Question →</button></div>
+        </div>
+      </div>
+
+      <!-- TUTOR -->
+      <div class="module" id="tutor">
+        <div class="scene-wrap">
+          <canvas id="tutorCanvas"></canvas>
+          <div class="scene-overlay">
+            <div class="scene-title"><strong>AI Physics Tutor</strong>Ask anything</div>
+            <div class="scene-badge">Online</div>
+          </div>
+        </div>
+        <div class="panel">
+          <h2>🤖 Physics Tutor</h2>
+          <p>Ask me about any concept in magnetostatics. Try:</p>
+          <div class="btn-row" style="flex-wrap:wrap">
+            <button class="btn" onclick="askTutor('Why is the field inside a solenoid uniform?')">Why is a solenoid's field uniform?</button>
+            <button class="btn" onclick="askTutor('Derive the field of a straight wire')">Derive straight wire field</button>
+            <button class="btn" onclick="askTutor('What is Ampere\'s law?')">What is Ampère's law?</button>
+            <button class="btn" onclick="askTutor('Explain the right-hand rule')">Right-hand rule</button>
+          </div>
+          <div id="tutorChat" style="margin-top:14px;max-height:400px;overflow-y:auto"></div>
+          <div style="display:flex;gap:6px;margin-top:10px">
+            <input id="tutorInput" type="text" placeholder="Ask a question..." style="flex:1;padding:8px 10px;border-radius:8px;background:rgba(0,20,40,0.6);border:1px solid rgba(0,180,255,0.3);color:#fff;outline:none">
+            <button class="btn primary" onclick="askTutor(document.getElementById('tutorInput').value);document.getElementById('tutorInput').value=''">Send</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* =========================================================
+   GLOBAL UTILITIES
+   ========================================================= */
+const MU0 = 4*Math.PI*1e-7;
+const toast = (m)=>{const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2200)};
+const fmt = (x,u='',d=3)=>{if(!isFinite(x))return '—';const a=Math.abs(x);let s;if(a===0)s='0';else if(a<1e-9)s=x.toExponential(d);else if(a<1e-3)s=(x*1e6).toFixed(d)+' μ';else if(a<1)s=(x*1e3).toFixed(d)+' m';else if(a<1e4)s=x.toFixed(d);else s=x.toExponential(d);return s+u};
+const typeset = ()=>{ if(window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise().catch(()=>{}); };
+
+/* =========================================================
+   NAVIGATION
+   ========================================================= */
+const modules = {};
+function go(id){
+  document.querySelectorAll('.module').forEach(m=>m.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  const el = document.getElementById(id); if(el) el.classList.add('active');
+  const nav = document.querySelector(`.nav-item[data-mod="${id}"]`); if(nav) nav.classList.add('active');
+  if(modules[id] && modules[id].onEnter) modules[id].onEnter();
+  typeset();
+}
+document.querySelectorAll('.nav-item').forEach(n=>{
+  n.addEventListener('click',()=>go(n.dataset.mod));
+});
+
+/* =========================================================
+   THREE.JS HELPERS
+   ========================================================= */
+function makeScene(canvasId, opts={}){
+  const canvas = document.getElementById(canvasId);
+  if(!canvas) return null;
+  const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x02030a, 0.02);
+  const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 500);
+  camera.position.set(opts.camX||6, opts.camY||4, opts.camZ||6);
+  const controls = new THREE.OrbitControls(camera, canvas);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.08;
+
+  // Ambient + directional
+  scene.add(new THREE.AmbientLight(0x4466aa, 0.6));
+  const dl = new THREE.DirectionalLight(0xaaccff, 0.8);
+  dl.position.set(5,10,5); scene.add(dl);
+
+  // Grid
+  const grid = new THREE.GridHelper(20, 20, 0x0a3a5a, 0x061a2a);
+  scene.add(grid);
+
+  // Starfield
+  const starGeo = new THREE.BufferGeometry();
+  const starN = 400, starPos = new Float32Array(starN*3);
+  for(let i=0;i<starN;i++){
+    const r = 60+Math.random()*40;
+    const th = Math.random()*Math.PI*2;
+    const ph = Math.acos(2*Math.random()-1);
+    starPos[3*i]=r*Math.sin(ph)*Math.cos(th);
+    starPos[3*i+1]=r*Math.sin(ph)*Math.sin(th);
+    starPos[3*i+2]=r*Math.cos(ph);
+  }
+  starGeo.setAttribute('position', new THREE.BufferAttribute(starPos,3));
+  const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({color:0xaaddff,size:0.3,transparent:true,opacity:0.7}));
+  scene.add(stars);
+
+  const resize = ()=>{
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if(w===0||h===0) return;
+    renderer.setSize(w,h,false);
+    camera.aspect = w/h; camera.updateProjectionMatrix();
+  };
+  resize();
+  window.addEventListener('resize', resize);
+  new ResizeObserver(resize).observe(canvas.parentElement);
+
+  return {renderer, scene, camera, controls, canvas, resize};
+}
+
+function arrow(from, to, color=0x00eaff, head=0.2){
+  const dir = new THREE.Vector3().subVectors(to, from);
+  const len = dir.length();
+  if(len<1e-6) return new THREE.Group();
+  dir.normalize();
+  const g = new THREE.Group();
+  const shaft = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.03,0.03, Math.max(0.01,len-head), 8),
+    new THREE.MeshBasicMaterial({color})
+  );
+  shaft.position.copy(from).add(dir.clone().multiplyScalar((len-head)/2));
+  const up = new THREE.Vector3(0,1,0);
+  shaft.quaternion.setFromUnitVectors(up, dir);
+  g.add(shaft);
+  const cone = new THREE.Mesh(
+    new THREE.ConeGeometry(0.08, head, 12),
+    new THREE.MeshBasicMaterial({color})
+  );
+  cone.position.copy(to).sub(dir.clone().multiplyScalar(head/2));
+  cone.quaternion.setFromUnitVectors(up, dir);
+  g.add(cone);
+  return g;
+}
+
+function glowLine(points, color=0x00eaff, width=2){
+  const geo = new THREE.BufferGeometry().setFromPoints(points);
+  const mat = new THREE.LineBasicMaterial({color, transparent:true, opacity:0.9});
+  return new THREE.Line(geo, mat);
+}
+
+/* =========================================================
+   WELCOME SCENE
+   ========================================================= */
+(function(){
+  const s = makeScene('welcomeCanvas',{camX:0,camY:3,camZ:8});
+  if(!s) return;
+  const torus = new THREE.Mesh(
+    new THREE.TorusKnotGeometry(1.5,0.4,200,32),
+    new THREE.MeshStandardMaterial({color:0x00aaff, emissive:0x003366, metalness:0.7, roughness:0.2})
+  );
+  s.scene.add(torus);
+  // Orbiting particles
+  const pGeo = new THREE.BufferGeometry();
+  const pN = 300, pPos = new Float32Array(pN*3);
+  for(let i=0;i<pN;i++){
+    const a = Math.random()*Math.PI*2;
+    const r = 2+Math.random()*1.5;
+    pPos[3*i]=Math.cos(a)*r;
+    pPos[3*i+1]=(Math.random()-0.5)*2;
+    pPos[3*i+2]=Math.sin(a)*r;
+  }
+  pGeo.setAttribute('position', new THREE.BufferAttribute(pPos,3));
+  const pts = new THREE.Points(pGeo, new THREE.PointsMaterial({color:0x00eaff,size:0.08,transparent:true,opacity:0.8}));
+  s.scene.add(pts);
+
+  function loop(){
+    requestAnimationFrame(loop);
+    torus.rotation.x += 0.003; torus.rotation.y += 0.005;
+    pts.rotation.y += 0.004;
+    s.controls.update();
+    s.renderer.render(s.scene, s.camera);
+  }
+  loop();
+  modules.welcome = {};
+})();
+
+/* =========================================================
+   M1: HISTORY SCENE (animated compass + wire)
+   ========================================================= */
+(function(){
+  const s = makeScene('m1Canvas',{camX:4,camY:3,camZ:5});
+  if(!s) return;
+  // Wire
+  const wire = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.08,0.08,6,16),
+    new THREE.MeshStandardMaterial({color:0xffaa33, emissive:0x663300})
+  );
+  s.scene.add(wire);
+  // Compass needle
+  const needle = new THREE.Group();
+  const n1 = new THREE.Mesh(new THREE.ConeGeometry(0.1,0.6,12), new THREE.MeshBasicMaterial({color:0xff3333}));
+  n1.position.y = 0.3; needle.add(n1);
+  const n2 = new THREE.Mesh(new THREE.ConeGeometry(0.1,0.6,12), new THREE.MeshBasicMaterial({color:0xffffff}));
+  n2.position.y = -0.3; n2.rotation.z = Math.PI; needle.add(n2);
+  needle.rotation.x = Math.PI/2;
+  needle.position.set(1.2, 0, 0);
+  s.scene.add(needle);
+  // Field circles
+  const circles = [];
+  for(let r=0.6;r<=2.4;r+=0.4){
+    const pts=[];
+    for(let i=0;i<=64;i++){
+      const a = i/64*Math.PI*2;
+      pts.push(new THREE.Vector3(Math.cos(a)*r, 0, Math.sin(a)*r));
+    }
+    const c = glowLine(pts, 0x00eaff);
+    s.scene.add(c); circles.push(c);
+  }
+  // Electron particles flowing along wire
+  const eN = 30, eGeo = new THREE.BufferGeometry();
+  const ePos = new Float32Array(eN*3);
+  const ePhase = new Float32Array(eN);
+  for(let i=0;i<eN;i++){ePhase[i] = i/eN*6-3;}
+  eGeo.setAttribute('position', new THREE.BufferAttribute(ePos,3));
+  const electrons = new THREE.Points(eGeo, new THREE.PointsMaterial({color:0x66ddff,size:0.15}));
+  s.scene.add(electrons);
+
+  let t = 0;
+  function loop(){
+    requestAnimationFrame(loop);
+    t += 0.02;
+    // Rotate needle around wire
+    needle.position.x = Math.cos(t*0.5)*1.2;
+    needle.position.z = Math.sin(t*0.5)*1.2;
+    needle.rotation.y = t*0.5 + Math.PI/2;
+    // Animate electrons
+    const p = electrons.geometry.attributes.position.array;
+    for(let i=0;i<eN;i++){
+      ePhase[i] += 0.05; if(ePhase[i]>3) ePhase[i]-=6;
+      p[3*i]=0; p[3*i+1]=ePhase[i]; p[3*i+2]=0;
+    }
+    electrons.geometry.attributes.position.needsUpdate = true;
+    s.controls.update();
+    s.renderer.render(s.scene, s.camera);
+  }
+  loop();
+  modules.m1 = {};
+})();
+
+/* =========================================================
+   M2: BIOT-SAVART
+   ========================================================= */
+(function(){
+  const s = makeScene('m2Canvas',{camX:4,camY:3,camZ:5});
+  if(!s) return;
+
+  const state = {I:5, r:1.5, theta:Math.PI/2};
+
+  // Current element at origin along +y
+  const dl = arrow(new THREE.Vector3(0,-0.5,0), new THREE.Vector3(0,0.5,0), 0xff4444, 0.25);
+  s.scene.add(dl);
+  // Position vector r-hat
+  const rArrow = arrow(new THREE.Vector3(0,0,0), new THREE.Vector3(1.5,0,0), 0x4488ff, 0.25);
+  s.scene.add(rArrow);
+  // Result B arrow
+  const bArrow = arrow(new THREE.Vector3(1.5,0,0), new THREE.Vector3(1.5,0,1), 0x00ff88, 0.25);
+  s.scene.add(bArrow);
+  // Observation point
+  const P = new THREE.Mesh(new THREE.SphereGeometry(0.12,16,16), new THREE.MeshBasicMaterial({color:0xffff66}));
+  P.position.set(1.5,0,0); s.scene.add(P);
+
+  // Background field lines (circles around dl)
+  const fieldCircles = [];
+  for(let y=-2;y<=2;y+=0.8){
+    const pts=[];
+    for(let i=0;i<=64;i++){
+      const a = i/64*Math.PI*2;
+      pts.push(new THREE.Vector3(Math.cos(a)*1.5, y, Math.sin(a)*1.5));
+    }
+    const c = glowLine(pts, 0x00aaff);
+    c.material.opacity = 0.3;
+    s.scene.add(c); fieldCircles.push(c);
+  }
+
+  function update(){
+    const sinT = Math.sin(state.theta);
+    const cross = sinT; // |dl x rhat| for unit dl
+    const dB = (MU0/(4*Math.PI)) * state.I * cross / (state.r*state.r);
+    // Update r arrow length
+    s.scene.remove(rArrow);
+    rArrow = arrow(new THREE.Vector3(0,0,0), new THREE.Vector3(state.r,0,0), 0x4488ff, 0.25);
+    s.scene.add(rArrow);
+    P.position.set(state.r,0,0);
+    // Update B arrow (scaled for visibility)
+    const bLen = Math.min(2, dB*1e9*0.5);
+    s.scene.remove(bArrow);
+    bArrow = arrow(new THREE.Vector3(state.r,0,0), new THREE.Vector3(state.r,0,bLen), 0x00ff88, 0.25);
+    s.scene.add(bArrow);
+
+    document.getElementById('m2B').textContent = fmt(dB,' T');
+    document.getElementById('m2Cross').textContent = sinT.toFixed(3);
+    document.getElementById('m2Dir').textContent = '⊗ out of page';
+    typeset();
+  }
+
+  document.getElementById('m2I').addEventListener('input',e=>{
+    state.I = +e.target.value;
+    document.getElementById('m2Iv').textContent = state.I.toFixed(1)+' A';
+    update();
+  });
+  document.getElementById('m2R').addEventListener('input',e=>{
+    state.r = +e.target.value;
+    document.getElementById('m2Rv').textContent = state.r.toFixed(2)+' m';
+    update();
+  });
+  document.getElementById('m2A').addEventListener('input',e=>{
+    state.theta = +e.target.value*Math.PI/180;
+    document.getElementById('m2Av').textContent = e.target.value+'°';
+    update();
+  });
+  window.resetM2 = ()=>{
+    document.getElementById('m2I').value=5; document.getElementById('m2R').value=1.5; document.getElementById('m2A').value=90;
+    state.I=5; state.r=1.5; state.theta=Math.PI/2;
+    document.getElementById('m2Iv').textContent='5.0 A';
+    document.getElementById('m2Rv').textContent='1.50 m';
+    document.getElementById('m2Av').textContent='90°';
+    update();
+  };
+  window.animateM2 = ()=>{
+    let t=0;
+    const id = setInterval(()=>{
+      t+=0.1;
+      const v = 90 + 60*Math.sin(t);
+      document.getElementById('m2A').value = v;
+      state.theta = v*Math.PI/180;
+      document.getElementById('m2Av').textContent = v.toFixed(0)+'°';
+      update();
+      if(t>20) clearInterval(id);
+    },50);
+  };
+
+  let t=0;
+  function loop(){
+    requestAnimationFrame(loop);
+    t += 0.01;
+    fieldCircles.forEach((c,i)=>{ c.rotation.y = t*0.5 + i*0.1; });
+    s.controls.update();
+    s.renderer.render(s.scene, s.camera);
+  }
+  update();
+  loop();
+  modules.m2 = {};
+})();
+
+/* =========================================================
+   M3: RIGHT-HAND RULE
+   ========================================================= */
+(function(){
+  const s = makeScene('m3Canvas',{camX:4,camY:3,camZ:5});
+  if(!s) return;
+  const state = {az:0, pol:Math.PI/2};
+  const rHat = new THREE.Vector3(1,0,0);
+  let dlArrow, bArrow;
+
+  function rebuild(){
+    if(dlArrow) s.scene.remove(dlArrow);
+    if(bArrow) s.scene.remove(bArrow);
+    const dl = new THREE.Vector3(
+      Math.sin(state.pol)*Math.cos(state.az),
+      Math.cos(state.pol),
+      Math.sin(state.pol)*Math.sin(state.az)
+    ).normalize().multiplyScalar(1.5);
+    dlArrow = arrow(new THREE.Vector3(0,0,0), dl, 0xff4444, 0.25);
+    s.scene.add(dlArrow);
+    const rA = arrow(new THREE.Vector3(0,0,0), rHat.clone().multiplyScalar(1.5), 0x4488ff, 0.25);
+    s.scene.add(rA);
+    const b = new THREE.Vector3().crossVectors(dl, rHat).normalize().multiplyScalar(1.5);
+    bArrow = arrow(new THREE.Vector3(0,0,0), b, 0x00ff88, 0.25);
+    s.scene.add(bArrow);
+    // Keep reference for cleanup
+    dlArrow.userData.extras = [rA];
+  }
+  rebuild();
+
+  document.getElementById('m3A').addEventListener('input',e=>{
+    state.az = +e.target.value*Math.PI/180;
+    document.getElementById('m3Av').textContent = e.target.value+'°';
+    rebuild();
+  });
+  document.getElementById('m3T').addEventListener('input',e=>{
+    state.pol = +e.target.value*Math.PI/180;
+    document.getElementById('m3Tv').textContent = e.target.value+'°';
+    rebuild();
+  });
+
+  function loop(){
+    requestAnimationFrame(loop);
+    s.controls.update();
+    s.renderer.render(s.scene, s.camera);
+  }
+  loop();
+  modules.m3 = {};
+})();
+
+/* =========================================================
+   M4: STRAIGHT WIRE
+   ========================================================= */
+(function(){
+  const s = makeScene('m4Canvas',{camX:5,camY:3,camZ:5});
+  if(!s) return;
+  const state = {I:10, r:0.5};
+
+  // Wire
+  const wire = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.08,0.08,10,16),
+    new THREE.MeshStandardMaterial({color:0xffaa33, emissive:0x552200})
+  );
+  s.scene.add(wire);
+
+  // Field circles
+  const circles = [];
+  function rebuildCircles(){
+    circles.forEach(c=>s.scene.remove(c));
+    circles.length = 0;
+    for(let rr=0.5; rr<=4; rr+=0.5){
+      const pts=[];
+      for(let i=0;i<=64;i++){
+        const a = i/64*Math.PI*2;
+        pts.push(new THREE.Vector3(Math.cos(a)*rr, 0, Math.sin(a)*rr));
+      }
+      const c = glowLine(pts, 0x00eaff);
+      c.material.opacity = Math.max(0.15, 0.9 - rr*0.15);
+      s.scene.add(c); circles.push(c);
+    }
+  }
+  rebuildCircles();
+
+  // Field arrows around a circle
+  const arrows = [];
+  function rebuildArrows(){
+    arrows.forEach(a=>s.scene.remove(a));
+    arrows.length = 0;
+    const N = 12;
+    for(let i=0;i<N;i++){
+      const a = i/N*Math.PI*2;
+      const p = new THREE.Vector3(Math.cos(a)*state.r, 0, Math.sin(a)*state.r);
+      const t = new THREE.Vector3(-Math.sin(a), 0, Math.cos(a));
+      const arr = arrow(p, p.clone().add(t.multiplyScalar(0.5)), 0x00ff88, 0.15);
+      s.scene.add(arr); arrows.push(arr);
+    }
+  }
+  rebuildArrows();
+
+  function update(){
+    const B = MU0*state.I/(2*Math.PI*state.r);
+    document.getElementById('m4B').textContent = fmt(B,' T');
+    document.getElementById('m4Bu').textContent = (B*1e6).toFixed(2)+' μT';
+    rebuildArrows();
+    typeset();
+  }
+
+  document.getElementById('m4I').addEventListener('input',e=>{
+    state.I = +e.target.value;
+    document.getElementById('m4Iv').textContent = state.I.toFixed(1)+' A';
+    update();
+  });
+  document.getElementById('m4R').addEventListener('input',e=>{
+    state.r = +e.target.value;
+    document.getElementById('m4Rv').textContent = state.r.toFixed(2)+' m';
+    update();
+  });
+
+  let t=0;
+  function loop(){
+    requestAnimationFrame(loop);
+    t += 0.01;
+    circles.forEach((c,i)=>{ c.rotation.y = t*0.5; });
+    s.controls.update();
+    s.renderer.render(s.scene, s.camera);
+  }
+  update();
+  loop();
+  modules.m4 = {};
+})();
+
+/* =========================================================
+   M5: FIELD MAPPING
+   ========================================================= */
+(function(){
+  const s = makeScene('m5Canvas',{camX:5,camY:5,camZ:5});
+  if(!s) return;
+  const state = {I:15, density:10, sensors:[]};
+
+  const wire = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.1,0.1,10,16),
+    new THREE.MeshStandardMaterial({color:0xffaa33, emissive:0x663300})
+  );
+  s.scene.add(wire);
+
+  let vectorGroup = new THREE.Group(); s.scene.add(vectorGroup);
+  let heatmap = null;
+
+  function rebuildVectors(){
+    s.scene.remove(vectorGroup);
+    vectorGroup = new THREE.Group();
+    const N = state.density;
+    const Rmax = 4;
+    for(let i=1;i<=N;i++){
+      const r = i/N*Rmax;
+      const B = MU0*state.I/(2*Math.PI*r);
+      const nArrows = Math.max(6, Math.floor(8+r*3));
+      for(let j=0;j<nArrows;j++){
+        const a = j/nArrows*Math.PI*2;
+        const p = new THREE.Vector3(Math.cos(a)*r, 0, Math.sin(a)*r);
+        const t = new THREE.Vector3(-Math.sin(a),0,Math.cos(a));
+        const len = Math.min(0.8, B*1e6*0.1);
+        const col = new THREE.Color().setHSL(0.55 - (B*1e6)*0.01, 1, 0.5);
+        const arr = arrow(p, p.clone().add(t.multiplyScalar(len)), col.getHex(), 0.1);
+        vectorGroup.add(arr);
+      }
+    }
+    s.scene.add(vectorGroup);
+  }
+
+  function rebuildHeatmap(){
+    if(heatmap) s.scene.remove(heatmap);
+    const size = 10, seg = 80;
+    const geo = new THREE.PlaneGeometry(size,size,seg,seg);
+    geo.rotateX(-Math.PI/2);
+    const pos = geo.attributes.position;
+    const colors = new Float32Array(pos.count*3);
+    let maxB = 0;
+    for(let i=0;i<pos.count;i++){
+      const x = pos.getX(i), z = pos.getZ(i);
+      const r = Math.sqrt(x*x+z*z);
+      const B = r<0.15 ? 0 : MU0*state.I/(2*Math.PI*r);
+      if(B>maxB) maxB = B;
+      pos.setY(i, Math.min(2, B*1e5*0.3));
+    }
+    for(let i=0;i<pos.count;i++){
+      const x = pos.getX(i), z = pos.getZ(i);
+      const r = Math.sqrt(x*x+z*z);
+      const B = r<0.15 ? 0 : MU0*state.I/(2*Math.PI*r);
+      const t = Math.min(1, B/(maxB||1));
+      const c = new THREE.Color().setHSL(0.66 - t*0.5, 1, 0.3 + t*0.4);
+      colors[3*i]=c.r; colors[3*i+1]=c.g; colors[3*i+2]=c.b;
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(colors,3));
+    geo.computeVertexNormals();
+    const mat = new THREE.MeshBasicMaterial({vertexColors:true, transparent:true, opacity:0.7, side:THREE.DoubleSide});
+    heatmap = new THREE.Mesh(geo, mat);
+    heatmap.position.y = -0.05;
+    s.scene.add(heatmap);
+    document.getElementById('m5Max').textContent = fmt(maxB,' T');
+  }
+
+  function addSensor(x,z){
+    const r = Math.sqrt(x*x+z*z);
+    if(r<0.2) return;
+    const B = MU0*state.I/(2*Math.PI*r);
+    const m = new THREE.Mesh(
+      new THREE.SphereGeometry(0.12,12,12),
+      new THREE.MeshBasicMaterial({color:0xffff00})
+    );
+    m.position.set(x,0.3,z);
+    s.scene.add(m);
+    state.sensors.push({m, r, B});
+    document.getElementById('m5N').textContent = state.sensors.length;
+  }
+
+  s.canvas.addEventListener('click', (e)=>{
+    const rect = s.canvas.getBoundingClientRect();
+    const mouse = new THREE.Vector2(
+      ((e.clientX-rect.left)/rect.width)*2-1,
+      -((e.clientY-rect.top)/rect.height)*2+1
+    );
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(mouse, s.camera);
+    const plane = new THREE.Plane(new THREE.Vector3(0,1,0), 0);
+    const hit = new THREE.Vector3();
+    ray.ray.intersectPlane(plane, hit);
+    if(hit) addSensor(hit.x, hit.z);
+  });
+
+  window.clearM5 = ()=>{
+    state.sensors.forEach(o=>s.scene.remove(o.m));
+    state.sensors.length = 0;
+    document.getElementById('m5N').textContent = 0;
+  };
+  window.autoSampleM5 = ()=>{
+    clearM5();
+    for(let r=0.5;r<=4;r+=0.5){
+      for(let j=0;j<6;j++){
+        const a = j/6*Math.PI*2;
+        addSensor(Math.cos(a)*r, Math.sin(a)*r);
+      }
+    }
+  };
+
+  document.getElementById('m5I').addEventListener('input',e=>{
+    state.I = +e.target.value;
+    document.getElementById('m5Iv').textContent = state.I.toFixed(1)+' A';
+    rebuildVectors(); rebuildHeatmap();
+  });
+  document.getElementById('m5D').addEventListener('input',e=>{
+    state.density = +e.target.value;
+    document.getElementById('m5Dv').textContent = e.target.value;
+    rebuildVectors();
+  });
+
+  rebuildVectors(); rebuildHeatmap();
+  function loop(){
+    requestAnimationFrame(loop);
+    s.controls.update();
+    s.renderer.render(s.scene, s.camera);
+  }
+  loop();
+  modules.m5 = {};
+})();
+
+/* =========================================================
+   M6: CIRCULAR LOOP
+   ========================================================= */
+(function(){
+  const s = makeScene('m6Canvas',{camX:4,camY:3,camZ:5});
+  if(!s) return;
+  const state = {I:8, R:1, x:0};
+
+  // Loop
+  let loop = null;
+  function rebuildLoop(){
+    if(loop) s.scene.remove(loop);
+    const pts=[];
+    for(let i=0;i<=128;i++){
+      const a = i/128*Math.PI*2;
+      pts.push(new THREE.Vector3(state.R*Math.cos(a), 0, state.R*Math.sin(a)));
+    }
+    loop = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints(pts),
+      new THREE.LineBasicMaterial({color:0xffaa33})
+    );
+    s.scene.add(loop);
+    // Glow
+    const glow = new THREE.Mesh(
+      new THREE.TorusGeometry(state.R, 0.05, 16, 100),
+      new THREE.MeshBasicMaterial({color:0xffaa33, transparent:true, opacity:0.6})
+    );
+    glow.rotation.x = Math.PI/2;
+    loop.add(glow);
+  }
+  rebuildLoop();
+
+  // Observation point on axis
+  let obs = null;
+  function rebuildObs(){
+    if(obs) s.scene.remove(obs);
+    obs = new THREE.Mesh(
+      new THREE.SphereGeometry(0.12,16,16),
+      new THREE.MeshBasicMaterial({color:0xffff66})
+    );
+    obs.position.set(0, state.x, 0);
+    s.scene.add(obs);
+  }
+  rebuildObs();
+
+  // Axis line
+  const axis = glowLine([new THREE.Vector3(0,-3,0), new THREE.Vector3(0,3,0)], 0x666688);
+  s.scene.add(axis);
+
+  // B arrow at observation point
+  let bArrow = null;
+  function rebuildB(){
+    if(bArrow) s.scene.remove(bArrow);
+    const B = MU0*state.I*state.R*state.R/(2*Math.pow(state.R*state.R+state.x*state.x,1.5));
+    const len = Math.min(2, B*1e6*0.3);
+    bArrow = arrow(new THREE.Vector3(0,state.x,0), new THREE.Vector3(0,state.x+len,0), 0x00ff88, 0.2);
+    s.scene.add(bArrow);
+  }
+  rebuildB();
+
+  function update(){
+    const B = MU0*state.I*state.R*state.R/(2*Math.pow(state.R*state.R+state.x*state.x,1.5));
+    const B0 = MU0*state.I/(2*state.R);
+    const m = state.I*Math.PI*state.R*state.R;
+    document.getElementById('m6B').textContent = fmt(B,' T');
+    document.getElementById('m6B0').textContent = fmt(B0,' T');
+    document.getElementById('m6m').textContent = fmt(m,' A·m²');
+    rebuildB();
+    typeset();
+  }
+
+  document.getElementById('m6I').addEventListener('input',e=>{
+    state.I = +e.target.value;
+    document.getElementById('m6Iv').textContent = state.I.toFixed(1)+' A';
+    update();
+  });
+  document.getElementById('m6R').addEventListener('input',e=>{
+    state.R = +e.target.value;
+    document.getElementById('m6Rv').textContent = state.R.toFixed(2)+' m';
+    rebuildLoop(); update();
+  });
+  document.getElementById('m6X').addEventListener('input',e=>{
+    state.x = +e.target.value;
+    document.getElementById('m6Xv').textContent = state.x.toFixed(2)+' m';
+    rebuildObs(); update();
+  });
+
+  // Animated charges around loop
+  const cN = 30, cGeo = new THREE.BufferGeometry();
+  const cPos = new Float32Array(cN*3);
+  const cPhase = new Float32Array(cN);
+  for(let i=0;i<cN;i++) cPhase[i] = i/cN*Math.PI*2;
+  cGeo.setAttribute('position', new THREE.BufferAttribute(cPos,3));
+  const charges = new THREE.Points(cGeo, new THREE.PointsMaterial({color:0x66ddff,size:0.15}));
+  s.scene.add(charges);
+
+  function loop(){
+    requestAnimationFrame(loop);
+    const p = charges.geometry.attributes.position.array;
+    for(let i=0;i<cN;i++){
+      cPhase[i] += 0.03;
+      const a = cPhase[i];
+      p[3*i]=state.R*Math.cos(a); p[3*i+1]=0; p[3*i+2]=state.R*Math.sin(a);
+    }
+    charges.geometry.attributes.position.needsUpdate = true;
+    s.controls.update();
+    s.renderer.render(s.scene, s.camera);
+  }
+  update();
+  loop();
+  modules.m6 = {};
+})();
+
+/* =========================================================
+   M7: LOOP FIELD VISUALIZER
+   ========================================================= */
+(function(){
+  const s = makeScene('m7Canvas',{camX:5,camY:3,camZ:5});
+  if(!s) return;
+  const state = {N:12, I:10};
+
+  // Loop
+  const loopPts=[];
+  for(let i=0;i<=128;i++){
+    const a = i/128*Math.PI*2;
+    loopPts.push(new THREE.Vector3(Math.cos(a), 0, Math.sin(a)));
+  }
+  const loop = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints(loopPts),
+    new THREE.LineBasicMaterial({color:0xffaa33})
+  );
+  s.scene.add(loop);
+
+  // Field lines (approximate dipole-like lines in meridional plane, revolved)
+  let fieldGroup = new THREE.Group(); s.scene.add(fieldGroup);
+
+  function rebuildField(){
+    s.scene.remove(fieldGroup);
+    fieldGroup = new THREE.Group();
+    const N = state.N;
+    // Generate field lines by simple dipole approximation in cylindrical coords
+    for(let i=0;i<N;i++){
+      const theta0 = (i+0.5)/N * Math.PI; // starting angle at origin
+      const pts = [];
+      // Integrate dipole field line: dr/B_r = r dθ/B_θ
+      // For dipole: B_r = 2 cosθ / r^3, B_θ = sinθ / r^3
+      // => dr/(2cosθ) = r dθ/sinθ => dr/r = 2 cosθ/sinθ dθ => ln r = 2 ln sinθ + C => r = C sin^2 θ
+      const C = 1.0; // starting radius at θ=π/2
+      const steps = 200;
+      for(let j=0;j<=steps;j++){
+        const th = j/steps*Math.PI;
+        const r = C*Math.sin(th)*Math.sin(th);
+        if(r<0.05 || r>4) continue;
+        const x = r*Math.sin(th);
+        const y = r*Math.cos(th);
+        pts.push(new THREE.Vector3(x,y,0));
+      }
+      if(pts.length>2){
+        const line = glowLine(pts, 0x00eaff);
+        line.material.opacity = 0.7;
+        fieldGroup.add(line);
+        // Revolve around y axis
+        const nRev = 6;
+        for(let k=1;k<nRev;k++){
+          const clone = line.clone();
+          clone.geometry = line.geometry.clone();
+          const m = new THREE.Matrix4().makeRotationY(k/nRev*Math.PI*2);
+          clone.geometry.applyMatrix4(m);
+          fieldGroup.add(clone);
+        }
+      }
+    }
+    s.scene.add(fieldGroup);
+  }
+  rebuildField();
+
+  document.getElementById('m7N').addEventListener('input',e=>{
+    state.N = +e.target.value;
+    document.getElementById('m7Nv').textContent = e.target.value;
+    rebuildField();
+  });
+  document.getElementById('m7I').addEventListener('input',e=>{
+    state.I = +e.target.value;
+    document.getElementById('m7Iv').textContent = state.I.toFixed(1)+' A';
+  });
+
+  function loop(){
+    requestAnimationFrame(loop);
+    fieldGroup.rotation.y += 0.002;
+    s.controls.update();
+    s.renderer.render(s.scene, s.camera);
+  }
+  loop();
+  modules.m7 = {};
+})();
+
+/* =========================================================
+   M8: PARALLEL CONDUCTORS
+   ========================================================= */
+(function(){
+  const s = makeScene('m8Canvas',{camX:5,camY:3,camZ:6});
+  if(!s) return;
+  const state = {I1:10, I2:10, d:1};
+
+  let w1, w2, fArrow1, fArrow2;
+  function rebuild(){
+    if(w1) s.scene.remove(w1);
+    if(w2) s.scene.remove(w2);
+    if(fArrow1) s.scene.remove(fArrow1);
+    if(fArrow2) s.scene.remove(fArrow2);
+    w1 = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.1,0.1,8,16),
+      new THREE.MeshStandardMaterial({color: state.I1>=0?0xff5555:0x5555ff, emissive:0x331111})
+    );
+    w1.position.set(-state.d/2, 0, 0);
+    s.scene.add(w1);
+    w2 = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.1,0.1,8,16),
+      new THREE.MeshStandardMaterial({color: state.I2>=0?0xff5555:0x5555ff, emissive:0x331111})
+    );
+    w2.position.set(state.d/2, 0, 0);
+    s.scene.add(w2);
+
+    // Force arrows
+    const FperL = MU0*state.I1*state.I2/(2*Math.PI*state.d);
+    const attractive = (state.I1*state.I2) > 0;
+    const fLen = Math.min(2, Math.abs(FperL)*1e5);
+    const dir1 = attractive ? 1 : -1; // +1 means toward wire 2 (i.e. +x for wire1)
+    fArrow1 = arrow(
+      new THREE.Vector3(-state.d/2, 0, 0),
+      new THREE.Vector3(-state.d/2 + dir1*fLen, 0, 0),
+      0x00ff88, 0.2
+    );
+    fArrow2 = arrow(
+      new THREE.Vector3(state.d/2, 0, 0),
+      new THREE.Vector3(state.d/2 - dir1*fLen, 0, 0),
+      0x00ff88, 0.2
+    );
+    s.scene.add(fArrow1); s.scene.add(fArrow2);
+
+    document.getElementById('m8F').textContent = fmt(Math.abs(FperL),' N/m');
+    document.getElementById('m8Nat').textContent = attractive ? '🟢 Attraction' : '🔴 Repulsion';
+    typeset();
+  }
+  rebuild();
+
+  document.getElementById('m8I1').addEventListener('input',e=>{
+    state.I1 = +e.target.value;
+    document.getElementById('m8I1v').textContent = state.I1.toFixed(1)+' A';
+    rebuild();
+  });
+  document.getElementById('m8I2').addEventListener('input',e=>{
+    state.I2 = +e.target.value;
+    document.getElementById('m8I2v').textContent = state.I2.toFixed(1)+' A';
+    rebuild();
+  });
+  document.getElementById('m8D').addEventListener('input',e=>{
+    state.d = +e.target.value;
+    document.getElementById('m8Dv').textContent = state.d.toFixed(2)+' m';
+    rebuild();
+  });
+
+  function loop(){
+    requestAnimationFrame(loop);
+    s.controls.update();
+    s.renderer.render(s.scene, s.camera);
+  }
+  loop();
+  modules.m8 = {};
+})();
+
+/* =========================================================
+   M9: AMPERE'S LAW
+   ========================================================= */
+(function(){
+  const s = makeScene('m9Canvas',{camX:5,camY:4,camZ:5});
+  if(!s) return;
+  const state = {R:1.5, I1:8, I2:-3, p1:[0.5,0], p2:[-0.5,0]};
+
+  // Amperian loop
+  let loopLine = null;
+  function rebuildLoop(){
+    if(loopLine) s.scene.remove(loopLine);
+    const pts=[];
+    for(let i=0;i<=128;i++){
+      const a = i/128*Math.PI*2;
+      pts.push(new THREE.Vector3(Math.cos(a)*state.R, 0, Math.sin(a)*state.R));
+    }
+    loopLine = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints(pts),
+      new THREE.LineBasicMaterial({color:0x00eaff})
+    );
+    s.scene.add(loopLine);
+  }
+  rebuildLoop();
+
+  // Wires
+  let w1, w2;
+  function rebuildWires(){
+    if(w1) s.scene.remove(w1);
+    if(w2) s.scene.remove(w2);
+    w1 = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.1,0.1,6,16),
+      new THREE.MeshStandardMaterial({color:0xff5555, emissive:0x441111})
+    );
+    w1.position.set(state.p1[0], 0, state.p1[1]);
+    s.scene.add(w1);
+    w2 = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.1,0.1,6,16),
+      new THREE.MeshStandardMaterial({color:0x55ff55, emissive:0x114411})
+    );
+    w2.position.set(state.p2[0], 0, state.p2[1]);
+    s.scene.add(w2);
+  }
+  rebuildWires();
+
+  function update(){
+    const r1 = Math.hypot(state.p1[0], state.p1[1]);
+    const r2 = Math.hypot(state.p2[0], state.p2[1]);
+    const Ienc = (r1<state.R?state.I1:0) + (r2<state.R?state.I2:0);
+    const circ = MU0*Ienc;
+    document.getElementById('m9Ienc').textContent = Ienc.toFixed(2)+' A';
+    document.getElementById('m9Circ').textContent = fmt(circ,' T·m');
+    typeset();
+  }
+
+  document.getElementById('m9R').addEventListener('input',e=>{
+    state.R = +e.target.value;
+    document.getElementById('m9Rv').textContent = state.R.toFixed(2)+' m';
+    rebuildLoop(); update();
+  });
+  document.getElementById('m9I1').addEventListener('input',e=>{
+    state.I1 = +e.target.value;
+    document.getElementById('m9I1v').textContent = state.I1.toFixed(1)+' A';
+    update();
+  });
+  document.getElementById('m9I2').addEventListener('input',e=>{
+    state.I2 = +e.target.value;
+    document.getElementById('m9I2v').textContent = state.I2.toFixed(1)+' A';
+    update();
+  });
+
+  // Drag wires
+  const raycaster = new THREE.Raycaster();
+  const mouse = new THREE.Vector2();
+  let dragging = null;
+  s.canvas.addEventListener('mousedown',e=>{
+    const rect = s.canvas.getBoundingClientRect();
+    mouse.set(((e.clientX-rect.left)/rect.width)*2-1, -((e.clientY-rect.top)/rect.height)*2+1);
+    raycaster.setFromCamera(mouse, s.camera);
+    const hits = raycaster.intersectObjects([w1,w2]);
+    if(hits.length) dragging = hits[0].object===w1?'p1':'p2';
+    s.controls.enabled = !dragging;
+  });
+  s.canvas.addEventListener('mousemove',e=>{
+    if(!dragging) return;
+    const rect = s.canvas.getBoundingClientRect();
+    mouse.set(((e.clientX-rect.left)/rect.width)*2-1, -((e.clientY-rect.top)/rect.height)*2+1);
+    raycaster.setFromCamera(mouse, s.camera);
+    const plane = new THREE.Plane(new THREE.Vector3(0,1,0), 0);
+    const hit = new THREE.Vector3();
+    raycaster.ray.intersectPlane(plane, hit);
+    if(hit){
+      state[dragging] = [hit.x, hit.z];
+      if(dragging==='p1'){w1.position.x=hit.x; w1.position.z=hit.z;}
+      else {w2.position.x=hit.x; w2.position.z=hit.z;}
+      update();
+    }
+  });
+  window.addEventListener('mouseup',()=>{dragging=null; s.controls.enabled=true;});
+
+  update();
+  function loop(){
+    requestAnimationFrame(loop);
+    s.controls.update();
+    s.renderer.render(s.scene, s.camera);
+  }
+  loop();
+  modules.m9 = {};
+})();
+
+/* =========================================================
+   M10: INTEGRAL FORM
+   ========================================================= */
+(function(){
+  const s = makeScene('m10Canvas',{camX:5,camY:4,camZ:5});
+  if(!s) return;
+  const state = {N:32, I:10, R:1.5, progress:0};
+
+  // Wire
+  const wire = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.08,0.08,6,16),
+    new THREE.MeshStandardMaterial({color:0xffaa33, emissive:0x552200})
+  );
+  s.scene.add(wire);
+
+  // Amperian loop (base circle)
+  let loopBase = null;
+  function rebuildBase(){
+    if(loopBase) s.scene.remove(loopBase);
+    const pts=[];
+    for(let i=0;i<=128;i++){
+      const a = i/128*Math.PI*2;
+      pts.push(new THREE.Vector3(Math.cos(a)*state.R, 0, Math.sin(a)*state.R));
+    }
+    loopBase = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints(pts),
+      new THREE.LineBasicMaterial({color:0x446688, transparent:true, opacity:0.4})
+    );
+    s.scene.add(loopBase);
+  }
+  rebuildBase();
+
+  let segGroup = new THREE.Group(); s.scene.add(segGroup);
+
+  function rebuildSegs(){
+    s.scene.remove(segGroup);
+    segGroup = new THREE.Group();
+    const N = state.N;
+    const B = MU0*state.I/(2*Math.PI*state.R);
+    for(let i=0;i<N;i++){
+      const a1 = i/N*Math.PI*2;
+      const a2 = (i+1)/N*Math.PI*2;
+      const p1 = new THREE.Vector3(Math.cos(a1)*state.R, 0, Math.sin(a1)*state.R);
+      const p2 = new THREE.Vector3(Math.cos(a2)*state.R, 0, Math.sin(a2)*state.R);
+      const seg = new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints([p1,p2]),
+        new THREE.LineBasicMaterial({color:0x00eaff})
+      );
+      seg.userData.idx = i;
+      seg.material.opacity = 0.2;
+      seg.material.transparent = true;
+      segGroup.add(seg);
+      // Small B arrow at midpoint
+      const mid = p1.clone().add(p2).multiplyScalar(0.5);
+      const tang = new THREE.Vector3().subVectors(p2,p1).normalize();
+      const arr = arrow(mid, mid.clone().add(tang.multiplyScalar(0.3)), 0x00ff88, 0.1);
+      arr.userData.idx = i;
+      arr.material && (arr.traverse(o=>{if(o.material){o.material.opacity=0.2;o.material.transparent=true}}));
+      segGroup.add(arr);
+    }
+    s.scene.add(segGroup);
+    document.getElementById('m10Exp').textContent = fmt(MU0*state.I,' T·m');
+  }
+  rebuildSegs();
+
+  window.runM10 = ()=>{
+    let i = 0;
+    const N = state.N;
+    const dl = 2*Math.PI*state.R/N;
+    const B = MU0*state.I/(2*Math.PI*state.R);
+    let sum = 0;
+    const id = setInterval(()=>{
+      if(i>=N){clearInterval(id); return;}
+      sum += B*dl;
+      segGroup.children.forEach(c=>{
+        if(c.userData.idx<=i){
+          if(c.material){c.material.opacity=1;}
+          else c.traverse(o=>{if(o.material){o.material.opacity=1;}});
+        }
+      });
+      document.getElementById('m10Sum').textContent = fmt(sum,' T·m');
+      i++;
+    },80);
+  };
+
+  document.getElementById('m10N').addEventListener('input',e=>{
+    state.N = +e.target.value;
+    document.getElementById('m10Nv').textContent = e.target.value;
+    rebuildSegs();
+  });
+  document.getElementById('m10I').addEventListener('input',e=>{
+    state.I = +e.target.value;
+    document.getElementById('m10Iv').textContent = state.I.toFixed(1)+' A';
+    rebuildSegs();
+  });
+
+  function loop(){
+    requestAnimationFrame(loop);
+    s.controls.update();
+    s.renderer.render(s.scene, s.camera);
+  }
+  loop();
+  modules.m10 = {};
+})();
+
+/* =========================================================
+   M11: DIFFERENTIAL FORM
+   ========================================================= */
+(function(){
+  const s = makeScene('m11Canvas',{camX:5,camY:4,camZ:5});
+  if(!s) return;
+  const state = {J:1};
+
+  // Current density column (yellow arrows along z)
+  let jGroup = new THREE.Group(); s.scene.add(jGroup);
+  // Curl of B (cyan arrows circling around)
+  let curlGroup = new THREE.Group(); s.scene.add(curlGroup);
+
+  function rebuild(){
+    s.scene.remove(jGroup); s.scene.remove(curlGroup);
+    jGroup = new THREE.Group(); curlGroup = new THREE.Group();
+    const R = 1;
+    // J arrows inside cylinder
+    for(let x=-0.8;x<=0.8;x+=0.4){
+      for(let z=-0.8;z<=0.8;z+=0.4){
+        if(x*x+z*z > R*R) continue;
+        const arr = arrow(
+          new THREE.Vector3(x,-1,z),
+          new THREE.Vector3(x,1,z),
+          0xffdd44, 0.2
+        );
+        jGroup.add(arr);
+      }
+    }
+    // Cylinder outline
+    const cyl = new THREE.Mesh(
+      new THREE.CylinderGeometry(R,R,2.5,32,1,true),
+      new THREE.MeshBasicMaterial({color:0xffdd44, transparent:true, opacity:0.15, wireframe:true})
+    );
+    jGroup.add(cyl);
+
+    // Curl of B arrows (circling around z, in xy plane)
+    for(let rr=0.3;rr<=2;rr+=0.4){
+      const nA = Math.max(6, Math.floor(rr*8));
+      for(let i=0;i<nA;i++){
+        const a = i/nA*Math.PI*2;
+        const p = new THREE.Vector3(Math.cos(a)*rr, 0, Math.sin(a)*rr);
+        // tangent direction
+        const t = new THREE.Vector3(-Math.sin(a), 0, Math.cos(a));
+        const inside = rr<R;
+        const mag = inside ? state.J*rr*0.3 : state.J*R*R/(rr)*0.3;
+        const arr = arrow(p, p.clone().add(t.multiplyScalar(Math.min(0.6,mag))), inside?0x00eaff:0x4488aa, 0.1);
+        curlGroup.add(arr);
+      }
+    }
+
+    s.scene.add(jGroup); s.scene.add(curlGroup);
+  }
+  rebuild();
+
+  document.getElementById('m11J').addEventListener('input',e=>{
+    state.J = +e.target.value;
+    document.getElementById('m11Jv').textContent = state.J.toFixed(1);
+    rebuild();
+  });
+
+  let t=0;
+  function loop(){
+    requestAnimationFrame(loop);
+    t += 0.005;
+    curlGroup.rotation.y = t;
+    s.controls.update();
+    s.renderer.render(s.scene, s.camera);
+  }
+  loop();
+  modules.m11 = {};
+})();
+
+/* =========================================================
+   M12: SOLENOID
+   ========================================================= */
+(function(){
+  const s = makeScene('m12Canvas',{camX:6,camY:3,camZ:6});
+  if(!s) return;
+  const state = {N:40, L:2, I:5};
+
+  let coil = null;
+  function rebuild(){
+    if(coil) s.scene.remove(coil);
+    coil = new THREE.Group();
+    const R = 0.8;
+    // Helix
+    const pts = [];
+    const turns = state.N;
+    const segs = turns*32;
+    for(let i=0;i<=segs;i++){
+      const t = i/segs;
+      const a = t*turns*Math.PI*2;
+      const y = (t-0.5)*state.L;
+      pts.push(new THREE.Vector3(Math.cos(a)*R, y, Math.sin(a)*R));
+    }
+    const helix = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints(pts),
+      new THREE.LineBasicMaterial({color:0xffaa33})
+    );
+    coil.add(helix);
+
+    // Interior field arrows (uniform, along y)
+    const B = MU0*(state.N/state.L)*state.I;
+    const arrowLen = Math.min(1.5, B*1e5*0.3);
+    for(let y=-state.L/2+0.2;y<state.L/2;y+=0.4){
+      for(let a=0;a<4;a++){
+        const ang = a/4*Math.PI*2;
+        const r = 0.3;
+        const p = new THREE.Vector3(Math.cos(ang)*r, y, Math.sin(ang)*r);
+        const arr = arrow(p, p.clone().add(new THREE.Vector3(0,arrowLen,0)), 0x00ff88, 0.15);
+        coil.add(arr);
+      }
+    }
+    // External weak arrows (opposite direction, longer path)
+    for(let y=-state.L/2;y<=state.L/2;y+=state.L){
+      const p = new THREE.Vector3(R+0.5, y, 0);
+      const arr = arrow(p, p.clone().add(new THREE.Vector3(0,-arrowLen*0.1,0)), 0x4488aa, 0.1);
+      coil.add(arr);
+    }
+    s.scene.add(coil);
+  }
+  rebuild();
+
+  function update(){
+    const n = state.N/state.L;
+    const B = MU0*n*state.I;
+    document.getElementById('m12n').textContent = n.toFixed(1)+' /m';
+    document.getElementById('m12B').textContent = fmt(B,' T');
+    typeset();
+  }
+
+  document.getElementById('m12N').addEventListener('input',e=>{
+    state.N = +e.target.value;
+    document.getElementById('m12Nv').textContent = e.target.value;
+    rebuild(); update();
+  });
+  document.getElementById('m12L').addEventListener('input',e=>{
+    state.L = +e.target.value;
+    document.getElementById('m12Lv').textContent = state.L.toFixed(1)+' m';
+    rebuild(); update();
+  });
+  document.getElementById('m12I').addEventListener('input',e=>{
+    state.I = +e.target.value;
+    document.getElementById('m12Iv').textContent = state.I.toFixed(1)+' A';
+    update();
+  });
+
+  // Electron flow
+  const eN = 60, eGeo = new THREE.BufferGeometry();
+  const ePos = new Float32Array(eN*3);
+  const ePhase = new Float32Array(eN);
+  for(let i=0;i<eN;i++) ePhase[i] = i/eN;
+  eGeo.setAttribute('position', new THREE.BufferAttribute(ePos,3));
+  const electrons = new THREE.Points(eGeo, new THREE.PointsMaterial({color:0x66ddff,size:0.12}));
+  s.scene.add(electrons);
+
+  function loop(){
+    requestAnimationFrame(loop);
+    const R = 0.8, turns = state.N;
+    const p = electrons.geometry.attributes.position.array;
+    for(let i=0;i<eN;i++){
+      ePhase[i] += 0.003; if(ePhase[i]>1) ePhase[i]-=1;
+      const t = ePhase[i];
+      const a = t*turns*Math.PI*2;
+      const y = (t-0.5)*state.L;
+      p[3*i]=Math.cos(a)*R; p[3*i+1]=y; p[3*i+2]=Math.sin(a)*R;
+    }
+    electrons.geometry.attributes.position.needsUpdate = true;
+    s.controls.update();
+    s.renderer.render(s.scene, s.camera);
+  }
+  update();
+  loop();
+  modules.m12 = {};
+})();
+
+/* =========================================================
+   M13: TOROID
+   ========================================================= */
+(function(){
+  const s = makeScene('m13Canvas',{camX:5,camY:3,camZ:5});
+  if(!s) return;
+  const state = {N:60, I:3, r:1.5};
+  const Rmajor = 1.5, Rminor = 0.4;
+
+  // Torus body
+  const torus = new THREE.Mesh(
+    new THREE.TorusGeometry(Rmajor, Rminor, 24, 100),
+    new THREE.MeshStandardMaterial({color:0x334466, transparent:true, opacity:0.35, wireframe:false})
+  );
+  torus.rotation.x = Math.PI/2;
+  s.scene.add(torus);
+
+  // Coil windings
+  let windings = null;
+  function rebuildWindings(){
+    if(windings) s.scene.remove(windings);
+    windings = new THREE.Group();
+    for(let i=0;i<state.N;i++){
+      const a = i/state.N*Math.PI*2;
+      const cx = Math.cos(a)*Rmajor;
+      const cz = Math.sin(a)*Rmajor;
+      // small loop perpendicular to torus
+      const loopPts = [];
+      for(let j=0;j<=16;j++){
+        const t = j/16*Math.PI*2;
+        // local radial direction
+        const rx = Math.cos(a)*Math.cos(t)*Rminor;
+        const ry = Math.sin(t)*Rminor;
+        const rz = Math.sin(a)*Math.cos(t)*Rminor;
+        loopPts.push(new THREE.Vector3(cx+rx, ry, cz+rz));
+      }
+      const l = new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(loopPts),
+        new THREE.LineBasicMaterial({color:0xffaa33})
+      );
+      windings.add(l);
+    }
+    s.scene.add(windings);
+  }
+  rebuildWindings();
+
+  // Circular field line inside torus at radius r
+  let fieldLine = null;
+  function rebuildField(){
+    if(fieldLine) s.scene.remove(fieldLine);
+    const pts=[];
+    for(let i=0;i<=128;i++){
+      const a = i/128*Math.PI*2;
+      pts.push(new THREE.Vector3(Math.cos(a)*state.r, 0, Math.sin(a)*state.r));
+    }
+    fieldLine = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints(pts),
+      new THREE.LineBasicMaterial({color:0x00eaff})
+    );
+    s.scene.add(fieldLine);
+  }
+  rebuildField();
+
+  function update(){
+    const B = MU0*state.N*state.I/(2*Math.PI*state.r);
+    document.getElementById('m13B').textContent = fmt(B,' T');
+    typeset();
+  }
+
+  document.getElementById('m13N').addEventListener('input',e=>{
+    state.N = +e.target.value;
+    document.getElementById('m13Nv').textContent = e.target.value;
+    rebuildWindings(); update();
+  });
+  document.getElementById('m13I').addEventListener('input',e=>{
+    state.I = +e.target.value;
+    document.getElementById('m13Iv').textContent = state.I.toFixed(1)+' A';
+    update();
+  });
+  document.getElementById('m13R').addEventListener('input',e=>{
+    state.r = +e.target.value;
+    document.getElementById('m13Rv').textContent = state.r.toFixed(2)+' m';
+    rebuildField(); update();
+  });
+
+  update();
+  function loop(){
+    requestAnimationFrame(loop);
+    torus.rotation.z += 0.003;
+    if(windings) windings.rotation.y += 0.003;
+    if(fieldLine) fieldLine.rotation.y += 0.003;
+    s.controls.update();
+    s.renderer.render(s.scene, s.camera);
+  }
+  loop();
+  modules.m13 = {};
+})();
+
+/* =========================================================
+   M14: COMPARATIVE
+   ========================================================= */
+(function(){
+  const s = makeScene('m14Canvas',{camX:10,camY:5,camZ:10});
+  if(!s) return;
+  const state = {I:10};
+
+  const group = new THREE.Group(); s.scene.add(group);
+
+  function build(){
+    while(group.children.length) group.remove(group.children[0]);
+    const I = state.I;
+    // 1. Straight wire at (-4,0,-4)
+    const wire = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.08,0.08,4,16),
+      new THREE.MeshStandardMaterial({color:0xffaa33, emissive:0x552200})
+    );
+    wire.position.set(-4,0,-4);
+    group.add(wire);
+    // circles
+    for(let r=0.5;r<=2;r+=0.5){
+      const pts=[];
+      for(let i=0;i<=32;i++){const a=i/32*Math.PI*2;pts.push(new THREE.Vector3(Math.cos(a)*r-4,0,Math.sin(a)*r-4));}
+      group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({color:0x00eaff, transparent:true, opacity:0.5})));
+    }
+
+    // 2. Circular loop at (4,0,-4)
+    const loopPts=[];
+    for(let i=0;i<=64;i++){const a=i/64*Math.PI*2;loopPts.push(new THREE.Vector3(Math.cos(a)+4,0,Math.sin(a)-4));}
+    group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(loopPts), new THREE.LineBasicMaterial({color:0xffaa33})));
+
+    // 3. Solenoid at (-4,0,4)
+    const solPts=[];
+    for(let i=0;i<=200;i++){const t=i/200;const a=t*10*Math.PI*2;solPts.push(new THREE.Vector3(Math.cos(a)*0.5-4,(t-0.5)*3,Math.sin(a)*0.5+4));}
+    group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(solPts), new THREE.LineBasicMaterial({color:0xffaa33})));
+
+    // 4. Toroid at (4,0,4)
+    const tor = new THREE.Mesh(
+      new THREE.TorusGeometry(1,0.3,16,60),
+      new THREE.MeshStandardMaterial({color:0x334466, transparent:true, opacity:0.5})
+    );
+    tor.position.set(4,0,4);
+    tor.rotation.x = Math.PI/2;
+    group.add(tor);
+  }
+  build();
+
+  document.getElementById('m14I').addEventListener('input',e=>{
+    state.I = +e.target.value;
+    document.getElementById('m14Iv').textContent = state.I.toFixed(1)+' A';
+  });
+
+  function loop(){
+    requestAnimationFrame(loop);
+    group.rotation.y += 0.002;
+    s.controls.update();
+    s.renderer.render(s.scene, s.camera);
+  }
+  loop();
+  modules.m14 = {};
+})();
+
+/* =========================================================
+   M15: DERIVATION ENGINE
+   ========================================================= */
+const derivations = {
+  bs: {
+    title: 'Biot–Savart Law — from experiment to formula',
+    steps: [
+      {t:'Experimental facts', m:'Experiments (Biot & Savart, 1820) show that the magnetic field $d\\vec B$ at point $P$ due to a small current element $I\\,d\\vec l$ is:<br>• proportional to $I$<br>• proportional to $|d\\vec l|$<br>• proportional to $\\sin\\theta$ where $\\theta$ is the angle between $d\\vec l$ and $\\hat r$<br>• inversely proportional to $r^2$.'},
+      {t:'Vector form', m:'$$d\\vec B \\propto \\frac{I\\,d\\vec l \\times \\hat r}{r^2}$$'},
+      {t:'Introducing the constant', m:'The proportionality constant is $\\frac{\\mu_0}{4\\pi}$, where $\\mu_0 = 4\\pi \\times 10^{-7}\\,\\mathrm{T\\cdot m/A}$ is the permeability of free space.'},
+      {t:'Final formula', m:'$$d\\vec B = \\frac{\\mu_0}{4\\pi}\\,\\frac{I\\,d\\vec l \\times \\hat r}{r^2}$$'},
+      {t:'Superposition', m:'The total field is the integral over the entire current distribution:<br>$$\\vec B = \\frac{\\mu_0 I}{4\\pi}\\int \\frac{d\\vec l \\times \\hat r}{r^2}$$'}
+    ]
+  },
+  wire: {
+    title: 'Infinite Straight Wire',
+    steps: [
+      {t:'Setup', m:'Wire along $y$-axis, observation point at distance $r$ on the $x$-axis.'},
+      {t:'Contribution of element $dy$', m:'$$dB = \\frac{\\mu_0 I}{4\\pi}\\,\\frac{dy\\,\\cos\\theta}{r^2+y^2}$$ where $\\cos\\theta = \\frac{r}{\\sqrt{r^2+y^2}}$.'},
+      {t:'Integrate', m:'$$B = \\frac{\\mu_0 I}{4\\pi}\\int_{-\\infty}^{\\infty}\\frac{r\\,dy}{(r^2+y^2)^{3/2}}$$'},
+      {t:'Result', m:'Using $\\int \\frac{dy}{(r^2+y^2)^{3/2}} = \\frac{y}{r^2\\sqrt{r^2+y^2}}$, evaluate at $\\pm\\infty$ to get $$B = \\frac{\\mu_0 I}{2\\pi r}$$'}
+    ]
+  },
+  loop: {
+    title: 'Circular Loop — on-axis field',
+    steps: [
+      {t:'Setup', m:'Loop of radius $R$ in the $xy$-plane, observation point on the $z$-axis at distance $x$.'},
+      {t:'Element contribution', m:'Each element $d\\vec l$ produces $d\\vec B$ at angle $\\phi$ to the axis. By symmetry, only the axial components survive.'},
+      {t:'Axial component', m:'$$dB_{\\mathrm{axis}} = dB\\,\\sin\\phi = \\frac{\\mu_0 I}{4\\pi}\\,\\frac{dl}{R^2+x^2}\\,\\frac{R}{\\sqrt{R^2+x^2}}$$'},
+      {t:'Integrate around the loop', m:'$\\int dl = 2\\pi R$, so<br>$$B = \\frac{\\mu_0 I R^2}{2(R^2+x^2)^{3/2}}$$'},
+      {t:'Center of loop ($x=0$)', m:'$$B = \\frac{\\mu_0 I}{2R}$$'}
+    ]
+  },
+  amp: {
+    title: 'Ampère\'s Circuital Law',
+    steps: [
+      {t:'Statement', m:'For any closed loop $C$, $$\\oint_C \\vec B \\cdot d\\vec l = \\mu_0 I_{\\mathrm{enc}}$$ where $I_{\\mathrm{enc}}$ is the total current piercing any surface bounded by $C$.'},
+      {t:'Verification: straight wire', m:'Choose a circular Amperian loop of radius $r$ centered on the wire. By symmetry $B$ is constant and tangent to the loop.'},
+      {t:'Evaluate LHS', m:'$$\\oint \\vec B\\cdot d\\vec l = B\\,(2\\pi r)$$'},
+      {t:'Equate', m:'$$B\\,(2\\pi r) = \\mu_0 I \\quad\\Longrightarrow\\quad B = \\frac{\\mu_0 I}{2\\pi r}$$ — matching the Biot–Savart result.'},
+      {t:'Differential form (Stokes)', m:'Applying Stokes\' theorem: $$\\oint \\vec B\\cdot d\\vec l = \\int (\\nabla\\times\\vec B)\\cdot d\\vec A = \\mu_0 \\int \\vec J\\cdot d\\vec A$$ hence $$\\nabla\\times\\vec B = \\mu_0 \\vec J$$'}
+    ]
+  },
+  sol: {
+    title: 'Solenoid',
+    steps: [
+      {t:'Ideal solenoid', m:'Tightly wound, very long. Field inside is axial and uniform; field outside is ~0.'},
+      {t:'Amperian rectangle', m:'Choose a rectangular loop with one side inside (length $l$) and one outside.'},
+      {t:'Evaluate circulation', m:'Outside $B\\approx 0$, on the transverse sides $\\vec B\\perp d\\vec l$. So $\\oint \\vec B\\cdot d\\vec l = B\\,l$.'},
+      {t:'Enclosed current', m:'If $n$ is turns per unit length, the rectangle encloses $n\\,l$ turns, each carrying $I$: $I_{\\mathrm{enc}} = n\\,l\\,I$.'},
+      {t:'Result', m:'$$B\\,l = \\mu_0\\,n\\,l\\,I \\quad\\Longrightarrow\\quad B = \\mu_0 n I$$'}
+    ]
+  },
+  tor: {
+    title: 'Toroid',
+    steps: [
+      {t:'Geometry', m:'A solenoid bent into a circle of mean radius $r$, with $N$ total turns.'},
+      {t:'Amperian circle', m:'Choose a circular loop of radius $r$ inside the toroid, centered on the axis.'},
+      {t:'Circulation', m:'By symmetry $B$ is tangent and constant on the loop: $\\oint \\vec B\\cdot d\\vec l = B\\,(2\\pi r)$.'},
+      {t:'Enclosed current', m:'The loop links all $N$ turns: $I_{\\mathrm{enc}} = N\\,I$.'},
+      {t:'Result', m:'$$B\\,(2\\pi r) = \\mu_0 N I \\quad\\Longrightarrow\\quad B = \\frac{\\mu_0 N I}{2\\pi r}$$'},
+      {t:'Outside', m:'A loop outside encloses zero net current (equal inward and outward passes), so $B=0$.'}
+    ]
+  }
+};
+
+function showDeriv(key){
+  const d = derivations[key];
+  const body = document.getElementById('derivBody');
+  body.innerHTML = `<h3 style="color:#0af">${d.title}</h3>` + d.steps.map((s,i)=>`
+    <div class="quiz-q">
+      <div style="color:#7ac0ff;font-size:11px;letter-spacing:1px">STEP ${i+1} · ${s.t.toUpperCase()}</div>
+      <div class="math" style="margin-top:6px">${s.m}</div>
+    </div>
+  `).join('');
+  typeset();
+}
+document.querySelectorAll('#derivTabs .btn').forEach(b=>{
+  b.addEventListener('click',()=>{
+    document.querySelectorAll('#derivTabs .btn').forEach(x=>x.classList.remove('primary'));
+    b.classList.add('primary');
+    showDeriv(b.dataset.d);
+  });
+});
+showDeriv('bs');
+(function(){
+  const s = makeScene('m15Canvas',{camX:5,camY:3,camZ:5});
+  if(!s) return;
+  const tk = new THREE.Mesh(
+    new THREE.TorusKnotGeometry(1.2,0.3,200,32),
+    new THREE.MeshStandardMaterial({color:0x00aaff, emissive:0x003366, wireframe:true})
+  );
+  s.scene.add(tk);
+  function loop(){
+    requestAnimationFrame(loop);
+    tk.rotation.x += 0.004; tk.rotation.y += 0.006;
+    s.controls.update();
+    s.renderer.render(s.scene, s.camera);
+  }
+  loop();
+  modules.m15 = {};
+})();
+
+/* =========================================================
+   M16: VIRTUAL LAB
+   ========================================================= */
+const vlab = {objs:[], I:8};
+(function(){
+  const s = makeScene('m16Canvas',{camX:8,camY:5,camZ:8});
+  if(!s) return;
+
+  function rebuild(){
+    vlab.objs.forEach(o=>s.scene.remove(o.mesh));
+    vlab.objs.forEach(o=>{
+      const g = new THREE.Group();
+      if(o.type==='wire'){
+        const w = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.08,0.08,6,16),
+          new THREE.MeshStandardMaterial({color:0xffaa33, emissive:0x552200})
+        );
+        g.add(w);
+        for(let r=0.5;r<=2;r+=0.5){
+          const pts=[];
+          for(let i=0;i<=32;i++){const a=i/32*Math.PI*2;pts.push(new THREE.Vector3(Math.cos(a)*r,0,Math.sin(a)*r));}
+          g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({color:0x00eaff, transparent:true, opacity:0.4})));
+        }
+      } else if(o.type==='loop'){
+        const pts=[];
+        for(let i=0;i<=64;i++){const a=i/64*Math.PI*2;pts.push(new THREE.Vector3(Math.cos(a),0,Math.sin(a)));}
+        g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({color:0xffaa33})));
+      } else if(o.type==='sol'){
+        const pts=[];
+        for(let i=0;i<=200;i++){const t=i/200;const a=t*10*Math.PI*2;pts.push(new THREE.Vector3(Math.cos(a)*0.5,(t-0.5)*3,Math.sin(a)*0.5));}
+        g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({color:0xffaa33})));
+      } else if(o.type==='tor'){
+        const tor = new THREE.Mesh(
+          new THREE.TorusGeometry(1,0.3,16,60),
+          new THREE.MeshStandardMaterial({color:0x334466, transparent:true, opacity:0.5})
+        );
+        tor.rotation.x = Math.PI/2;
+        g.add(tor);
+      }
+      g.position.copy(o.pos);
+      o.mesh = g;
+      s.scene.add(g);
+    });
+    document.getElementById('m16N').textContent = vlab.objs.length;
+  }
+
+  window.addVlab = (type)=>{
+    const pos = new THREE.Vector3((Math.random()-0.5)*6, 0, (Math.random()-0.5)*6);
+    vlab.objs.push({type, pos, mesh:null});
+    rebuild();
+    toast('Added '+type);
+  };
+  window.clearVlab = ()=>{
+    vlab.objs.forEach(o=>s.scene.remove(o.mesh));
+    vlab.objs.length = 0;
+    document.getElementById('m16N').textContent = 0;
+  };
+
+  document.getElementById('m16I').addEventListener('input',e=>{
+    vlab.I = +e.target.value;
+    document.getElementById('m16Iv').textContent = vlab.I.toFixed(1)+' A';
+  });
+
+  function loop(){
+    requestAnimationFrame(loop);
+    vlab.objs.forEach(o=>{if(o.mesh) o.mesh.rotation.y += 0.003;});
+    s.controls.update();
+    s.renderer.render(s.scene, s.camera);
+  }
+  loop();
+  modules.m16 = {};
+})();
+
+/* =========================================================
+   QUIZ
+   ========================================================= */
+const quizBank = [
+  {q:'The Biot–Savart law gives the magnetic field of:', o:['A static charge','A steady current element','A changing electric field','A magnetic monopole'], a:1},
+  {q:'The magnetic field of an infinite straight wire at distance r is proportional to:', o:['$r$','$1/r$','$1/r^2$','$r^2$'], a:1},
+  {q:'At the center of a circular loop of radius R carrying current I, the field is:', o:['$\\mu_0 I / (2R)$','$\\mu_0 I / R$','$\\mu_0 I / (4R)$','$\\mu_0 I / (2\\pi R)$'], a:0},
+  {q:'Inside an ideal long solenoid, the magnetic field is:', o:['Zero','Radial','Uniform and axial','Proportional to r'], a:2},
+  {q:'Two parallel wires carrying currents in the same direction:', o:['Repel','Attract','Exert no force','Torque each other'], a:1},
+  {q:'Ampère\'s law $\\oint \\vec B\\cdot d\\vec l = \\mu_0 I_{\\mathrm{enc}}$ relates circulation of B to:', o:['The electric flux','The enclosed current','The magnetic flux','The charge density'], a:1},
+  {q:'The differential form of Ampère\'s law is:', o:['$\\nabla\\cdot\\vec B = 0$','$\\nabla\\times\\vec B = \\mu_0 \\vec J$','$\\nabla\\cdot\\vec E = \\rho/\\varepsilon_0$','$\\nabla\\times\\vec E = -\\partial\\vec B/\\partial t$'], a:1},
+  {q:'The magnetic field outside an ideal toroid is:', o:['Uniform','$\\mu_0 N I / (2\\pi r)$','Zero','Radial'], a:2},
+  {q:'The direction of $d\\vec B$ in the Biot–Savart law is given by:', o:['$d\\vec l + \\hat r$','$d\\vec l \\cdot \\hat r$','$d\\vec l \\times \\hat r$','$\\hat r \\times (d\\vec l \\times \\hat r)$'], a:2},
+  {q:'Far from a circular loop, the field falls off as:', o:['$1/x$','$1/x^2$','$1/x^3$','$1/x^4$'], a:2}
+];
+let quizIdx = 0, quizCorrect = 0, quizTotal = 0;
+function renderQuiz(){
+  const q = quizBank[quizIdx % quizBank.length];
+  const body = document.getElementById('quizBody');
+  body.innerHTML = `
+    <div class="quiz-q">
+      <div style="color:#7ac0ff;font-size:11px;letter-spacing:1px">QUESTION ${quizIdx+1}</div>
+      <div style="margin:8px 0;font-size:14px">${q.q}</div>
+      ${q.o.map((op,i)=>`<div class="quiz-opt" data-i="${i}">${op}</div>`).join('')}
+    </div>
+  `;
+  body.querySelectorAll('.quiz-opt').forEach(el=>{
+    el.addEventListener('click',()=>{
+      const i = +el.dataset.i;
+      body.querySelectorAll('.quiz-opt').forEach(x=>x.style.pointerEvents='none');
+      if(i===q.a){el.classList.add('correct');quizCorrect++;toast('✓ Correct!');}
+      else{el.classList.add('wrong');body.querySelectorAll('.quiz-opt')[q.a].classList.add('correct');toast('✗ The correct answer is highlighted.');}
+      quizTotal++;
+      document.getElementById('quizScore').textContent = `Score ${quizCorrect} / ${quizTotal}`;
+      typeset();
+    });
+  });
+  typeset();
+}
+window.nextQuiz = ()=>{quizIdx++;renderQuiz();};
+renderQuiz();
+
+(function(){
+  const s = makeScene('quizCanvas',{camX:5,camY:3,camZ:5});
+  if(!s) return;
+  const q = new THREE.Mesh(
+    new THREE.TorusKnotGeometry(1.2,0.3,200,32),
+    new THREE.MeshStandardMaterial({color:0x00eaff, emissive:0x004466})
+  );
+  s.scene.add(q);
+  function loop(){
+    requestAnimationFrame(loop);
+    q.rotation.x += 0.005; q.rotation.y += 0.007;
+    s.controls.update();
+    s.renderer.render(s.scene, s.camera);
+  }
+  loop();
+})();
+
+/* =========================================================
+   TUTOR
+   ========================================================= */
+const tutorKB = {
+  'solenoid': 'Inside an ideal long solenoid the field is uniform and axial because: (1) by symmetry the field must be axial, (2) applying Ampère\'s law to a rectangular loop with one side inside and one outside gives B·l = μ₀·(n·l)·I, so B = μ₀nI. Outside the field is ~0 because the Amperian loop encloses no net current if it lies entirely outside.',
+  'straight': 'To derive the field of an infinite straight wire, integrate the Biot–Savart law. Each element Idy at height y contributes dB = (μ₀I/4π)·(r dy)/(r²+y²)^(3/2). Integrating y from −∞ to +∞ gives B = μ₀I/(2πr). The field lines are concentric circles around the wire.',
+  'ampere': 'Ampère\'s circuital law states ∮B·dl = μ₀I_enc. It says the line integral of B around any closed loop equals μ₀ times the current passing through the loop. It is most useful when symmetry lets you pull B out of the integral (straight wire, solenoid, toroid).',
+  'right': 'The right-hand rule for the cross product dℓ × r̂: point your fingers along dℓ, curl them toward r̂. Your thumb points in the direction of dℓ × r̂, which is the direction of dB. For a straight wire with current up, the field circles counter-clockwise when viewed from above.',
+  'default': 'That\'s a great question. In magnetostatics, remember the three key ideas: (1) moving charges produce magnetic fields via the Biot–Savart law, (2) the total field is the superposition of contributions from all current elements, (3) Ampère\'s law relates the circulation of B to the enclosed current. Try asking about a specific geometry (wire, loop, solenoid, toroid) or concept (right-hand rule, Ampère\'s law, Biot–Savart).'
+};
+function answerTutor(q){
+  const s = q.toLowerCase();
+  if(s.includes('solenoid')) return tutorKB.solenoid;
+  if(s.includes('straight')||s.includes('wire')) return tutorKB.straight;
+  if(s.includes('ampere')||s.includes('ampère')||s.includes('circuital')) return tutorKB.ampere;
+  if(s.includes('right')||s.includes('hand')) return tutorKB.right;
+  return tutorKB.default;
+}
+window.askTutor = (q)=>{
+  if(!q || !q.trim()) return;
+  const chat = document.getElementById('tutorChat');
+  chat.innerHTML += `<div class="quiz-q" style="border-color:#7ac0ff"><div style="color:#7ac0ff;font-size:11px">YOU</div><div style="margin-top:4px">${q}</div></div>`;
+  setTimeout(()=>{
+    const a = answerTutor(q);
+    chat.innerHTML += `<div class="quiz-q" style="border-color:#0f8"><div style="color:#0f8;font-size:11px">🤖 TUTOR</div><div style="margin-top:4px">${a}</div></div>`;
+    chat.scrollTop = chat.scrollHeight;
+    typeset();
+  }, 400);
+  chat.scrollTop = chat.scrollHeight;
+};
+
+(function(){
+  const s = makeScene('tutorCanvas',{camX:5,camY:3,camZ:5});
+  if(!s) return;
+  const ico = new THREE.Mesh(
+    new THREE.IcosahedronGeometry(1.3, 1),
+    new THREE.MeshStandardMaterial({color:0x00eaff, emissive:0x004466, wireframe:true})
+  );
+  s.scene.add(ico);
+  function loop(){
+    requestAnimationFrame(loop);
+    ico.rotation.x += 0.004; ico.rotation.y += 0.006;
+    s.controls.update();
+    s.renderer.render(s.scene, s.camera);
+  }
+  loop();
+})();
+
+/* =========================================================
+   INIT
+   ========================================================= */
+window.addEventListener('load', ()=>{
+  setTimeout(typeset, 300);
+  setTimeout(typeset, 1500);
+  go('welcome');
+});
+</script>
+</body>
+</html>

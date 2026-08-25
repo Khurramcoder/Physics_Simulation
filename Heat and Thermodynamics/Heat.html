@@ -1,0 +1,1430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Chapter 26 · Entropy & the 2nd Law of Thermodynamics</title>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+<style>
+  :root{
+    --bg:#090D16; --panel:#0E1422; --panel-2:#121A2C; --border:#1E2740;
+    --text:#E5E7EB; --muted:#94A3B8;
+    --cyan:#06B6D4; --crimson:#EF4444; --amber:#F59E0B;
+    --green:#10B981; --violet:#8B5CF6;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);
+    font-family:'Inter','Segoe UI',system-ui,sans-serif;font-size:13px}
+  button,input,select{font-family:inherit}
+  ::-webkit-scrollbar{width:6px;height:6px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:#243049;border-radius:3px}
+
+  .app{
+    display:grid;
+    grid-template-columns: 290px 1fr 340px;
+    grid-template-rows: 56px 1fr;
+    grid-template-areas:
+      "header header header"
+      "sidebar stage datapanel";
+    height:100vh;
+  }
+  header{
+    grid-area:header;
+    background:linear-gradient(90deg,#0B1120 0%, #0E1422 100%);
+    border-bottom:1px solid var(--border);
+    display:flex;align-items:center;justify-content:space-between;
+    padding:0 20px;
+  }
+  header .brand{display:flex;align-items:center;gap:12px}
+  header .brand .logo{
+    width:32px;height:32px;border-radius:8px;
+    background:conic-gradient(from 0deg, var(--crimson), var(--amber), var(--cyan), var(--crimson));
+    box-shadow:0 0 20px rgba(6,182,212,.35);
+    animation:spin 14s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+  header h1{font-size:15px;font-weight:600;letter-spacing:.3px}
+  header .subtitle{color:var(--muted);font-size:11px;margin-top:2px}
+  header .meta{display:flex;gap:18px;align-items:center;color:var(--muted);font-size:11px}
+  header .meta .dot{width:8px;height:8px;border-radius:50%;background:var(--green);
+    box-shadow:0 0 8px var(--green);display:inline-block;margin-right:6px;
+    animation:pulse 1.5s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+  aside.sidebar{
+    grid-area:sidebar;background:var(--panel);
+    border-right:1px solid var(--border);overflow-y:auto;padding:14px;
+  }
+  .tabs{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+  .tab{
+    background:var(--panel-2);border:1px solid var(--border);
+    padding:10px 12px;border-radius:8px;cursor:pointer;
+    display:flex;align-items:center;gap:10px;
+    transition:all .2s;color:var(--muted);font-size:12px;
+  }
+  .tab:hover{border-color:#2a3858;color:var(--text)}
+  .tab.active{
+    background:linear-gradient(135deg, rgba(6,182,212,.15), rgba(139,92,246,.08));
+    border-color:var(--cyan);color:var(--text);
+    box-shadow:0 0 0 1px rgba(6,182,212,.15), 0 4px 14px rgba(6,182,212,.1);
+  }
+  .tab .num{
+    width:22px;height:22px;border-radius:6px;
+    background:#1a2440;color:var(--cyan);
+    display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:11px;
+  }
+  .tab.active .num{background:var(--cyan);color:#061018}
+
+  .section{
+    background:var(--panel-2);border:1px solid var(--border);
+    border-radius:10px;padding:12px;margin-bottom:10px;
+  }
+  .section h3{
+    font-size:11px;text-transform:uppercase;letter-spacing:1.2px;
+    color:var(--cyan);margin-bottom:10px;font-weight:600;
+  }
+  .slider-row{margin-bottom:10px}
+  .slider-row label{
+    display:flex;justify-content:space-between;
+    font-size:11px;color:var(--muted);margin-bottom:5px;
+  }
+  .slider-row label .val{color:var(--amber);font-weight:600;font-family:'JetBrains Mono',monospace}
+  input[type=range]{
+    width:100%;-webkit-appearance:none;appearance:none;
+    height:4px;background:#1a2440;border-radius:2px;outline:none;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;appearance:none;
+    width:14px;height:14px;border-radius:50%;
+    background:var(--cyan);cursor:pointer;
+    box-shadow:0 0 8px rgba(6,182,212,.6);
+    border:2px solid #090D16;
+  }
+  input[type=range]::-moz-range-thumb{
+    width:14px;height:14px;border-radius:50%;
+    background:var(--cyan);cursor:pointer;border:2px solid #090D16;
+  }
+
+  .btn-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+  .btn{
+    flex:1;min-width:0;
+    background:#1a2440;border:1px solid var(--border);
+    color:var(--text);padding:8px 10px;border-radius:6px;
+    cursor:pointer;font-size:11px;font-weight:500;
+    transition:all .15s;white-space:nowrap;
+  }
+  .btn:hover{background:#243049;border-color:#334155}
+  .btn.primary{background:var(--cyan);color:#061018;border-color:var(--cyan);font-weight:600}
+  .btn.primary:hover{background:#22d3ee;box-shadow:0 0 14px rgba(6,182,212,.5)}
+  .btn.danger{background:rgba(239,68,68,.15);border-color:rgba(239,68,68,.4);color:#fca5a5}
+  .btn.warn{background:rgba(245,158,11,.15);border-color:rgba(245,158,11,.4);color:#fcd34d}
+  .btn.warn:hover{background:rgba(245,158,11,.25)}
+
+  .readout{
+    background:#0a1020;border:1px solid var(--border);
+    border-radius:6px;padding:8px 10px;
+    font-family:'JetBrains Mono',monospace;font-size:11px;
+    margin-bottom:6px;display:flex;justify-content:space-between;
+  }
+  .readout .k{color:var(--muted)}
+  .readout .v{color:var(--amber);font-weight:600}
+
+  .formula{
+    background:#0a1020;border:1px solid var(--border);
+    border-left:3px solid var(--cyan);
+    border-radius:6px;padding:10px 12px;margin-bottom:6px;overflow-x:auto;
+  }
+
+  main.stage{
+    grid-area:stage;position:relative;
+    background:radial-gradient(ellipse at center, #0d1424 0%, #090D16 70%);
+    overflow:hidden;
+  }
+  #three-canvas{display:block;width:100%;height:100%}
+  .stage-overlay{
+    position:absolute;top:14px;left:14px;
+    background:rgba(10,16,32,.85);backdrop-filter:blur(10px);
+    border:1px solid var(--border);border-radius:10px;
+    padding:10px 14px;max-width:320px;pointer-events:none;
+  }
+  .stage-overlay h2{font-size:13px;color:var(--cyan);margin-bottom:4px;font-weight:600}
+  .stage-overlay p{font-size:11px;color:var(--muted);line-height:1.5}
+  .stage-badge{
+    position:absolute;top:14px;right:14px;
+    background:rgba(10,16,32,.85);backdrop-filter:blur(10px);
+    border:1px solid var(--border);border-radius:8px;
+    padding:8px 12px;font-size:11px;
+    display:flex;align-items:center;gap:8px;
+  }
+  .stage-indicator{
+    position:absolute;bottom:14px;left:50%;transform:translateX(-50%);
+    background:rgba(10,16,32,.9);backdrop-filter:blur(10px);
+    border:1px solid var(--border);border-radius:10px;
+    padding:10px 16px;display:flex;gap:10px;align-items:center;
+  }
+  .stage-dot{
+    width:30px;height:30px;border-radius:50%;
+    background:#1a2440;border:2px solid var(--border);
+    display:flex;align-items:center;justify-content:center;
+    font-size:11px;font-weight:700;color:var(--muted);
+    transition:all .3s;
+  }
+  .stage-dot.active{
+    background:var(--cyan);border-color:var(--cyan);color:#061018;
+    box-shadow:0 0 14px rgba(6,182,212,.6);
+  }
+  .stage-dot.done{background:rgba(6,182,212,.2);border-color:var(--cyan);color:var(--cyan)}
+  .stage-line{width:20px;height:2px;background:var(--border)}
+  .stage-line.done{background:var(--cyan)}
+
+  .toggle-group{display:flex;gap:6px;margin-bottom:10px}
+  .toggle-group .btn{flex:1}
+
+  .info-note{
+    background:rgba(6,182,212,.08);border:1px solid rgba(6,182,212,.25);
+    border-radius:6px;padding:8px 10px;font-size:11px;color:#7dd3fc;
+    margin-bottom:8px;line-height:1.5;
+  }
+  .info-note.warn{background:rgba(245,158,11,.08);border-color:rgba(245,158,11,.25);color:#fcd34d}
+
+  aside.datapanel{
+    grid-area:datapanel;background:var(--panel);
+    border-left:1px solid var(--border);overflow-y:auto;padding:14px;
+  }
+  .chart-card{
+    background:var(--panel-2);border:1px solid var(--border);
+    border-radius:10px;padding:12px;margin-bottom:10px;
+  }
+  .chart-card h4{
+    font-size:11px;text-transform:uppercase;letter-spacing:1.2px;
+    color:var(--amber);margin-bottom:10px;font-weight:600;
+    display:flex;justify-content:space-between;align-items:center;
+  }
+  .chart-card h4 .tag{
+    background:rgba(245,158,11,.15);color:var(--amber);
+    padding:2px 8px;border-radius:10px;font-size:10px;
+    text-transform:none;letter-spacing:0;
+  }
+  .chart-wrap{position:relative;height:200px}
+  .chart-wrap.tall{height:240px}
+  .legend-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;font-size:10px;color:var(--muted)}
+  .legend-row span{display:flex;align-items:center;gap:4px}
+  .legend-row .sw{width:10px;height:10px;border-radius:2px;display:inline-block}
+
+  .module{display:none}
+  .module.active{display:block}
+  .katex{font-size:13px!important}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="logo"></div>
+      <div>
+        <h1>Chapter 26 · Entropy & the 2nd Law</h1>
+        <div class="subtitle">Halliday · Resnick · Walker — Interactive Thermodynamics Lab</div>
+      </div>
+    </div>
+    <div class="meta">
+      <span><span class="dot"></span>Simulation Live</span>
+      <span id="fps-display">60 FPS</span>
+      <span id="clock"></span>
+    </div>
+  </header>
+
+  <aside class="sidebar">
+    <div class="tabs">
+      <div class="tab active" data-mod="1"><span class="num">1</span>Carnot Engine & Heat Pump</div>
+      <div class="tab" data-mod="2"><span class="num">2</span>Free Expansion · ΔS</div>
+      <div class="tab" data-mod="3"><span class="num">3</span>Irreversible Heat Transfer</div>
+    </div>
+
+    <div class="module active" data-mod="1">
+      <div class="section">
+        <h3>Operating Mode</h3>
+        <div class="toggle-group">
+          <button class="btn primary" id="mode-engine">Heat Engine</button>
+          <button class="btn" id="mode-pump">Heat Pump</button>
+        </div>
+        <div class="info-note">Engine: heat flows hot→cold producing work. Pump: work drives heat cold→hot.</div>
+      </div>
+      <div class="section">
+        <h3>Reservoir Temperatures</h3>
+        <div class="slider-row">
+          <label>Hot T<sub>h</sub> <span class="val" id="Th-val">600 K</span></label>
+          <input type="range" id="Th" min="350" max="900" value="600" step="10">
+        </div>
+        <div class="slider-row">
+          <label>Cold T<sub>c</sub> <span class="val" id="Tc-val">300 K</span></label>
+          <input type="range" id="Tc" min="150" max="500" value="300" step="10">
+        </div>
+      </div>
+      <div class="section">
+        <h3>Cycle Control</h3>
+        <div class="btn-row">
+          <button class="btn primary" id="play-cycle">▶ Auto-Play</button>
+          <button class="btn" id="reset-cycle">⟲ Reset</button>
+        </div>
+        <div class="btn-row" style="margin-top:6px">
+          <button class="btn" data-step="0">A→B Iso-T</button>
+          <button class="btn" data-step="1">B→C Adi</button>
+          <button class="btn" data-step="2">C→D Iso-T</button>
+          <button class="btn" data-step="3">D→A Adi</button>
+        </div>
+      </div>
+      <div class="section">
+        <h3>Live Readouts</h3>
+        <div class="readout"><span class="k">Efficiency e</span><span class="v" id="eff-val">50.0%</span></div>
+        <div class="readout"><span class="k">Q<sub>h</sub> (in)</span><span class="v" id="Qh-val">0.00 kJ</span></div>
+        <div class="readout"><span class="k">Q<sub>c</sub> (out)</span><span class="v" id="Qc-val">0.00 kJ</span></div>
+        <div class="readout"><span class="k">Work W</span><span class="v" id="W-val">0.00 kJ</span></div>
+        <div class="readout"><span class="k">COP (pump)</span><span class="v" id="cop-val">—</span></div>
+      </div>
+      <div class="section">
+        <h3>Governing Equations</h3>
+        <div class="formula" data-formula="e = 1 - \frac{T_c}{T_h}"></div>
+        <div class="formula" data-formula="W = Q_h - Q_c"></div>
+        <div class="formula" data-formula="K = \frac{Q_c}{W} = \frac{T_c}{T_h - T_c}"></div>
+      </div>
+    </div>
+
+    <div class="module" data-mod="2">
+      <div class="section">
+        <h3>Gas Parameters</h3>
+        <div class="slider-row">
+          <label>Particles N <span class="val" id="N-val">120</span></label>
+          <input type="range" id="N" min="40" max="250" value="120" step="5">
+        </div>
+        <div class="slider-row">
+          <label>Expansion V<sub>f</sub>/V<sub>i</sub> <span class="val" id="Vr-val">2.00</span></label>
+          <input type="range" id="Vr" min="1.2" max="4.0" value="2.0" step="0.1">
+        </div>
+        <div class="slider-row">
+          <label>Moles n <span class="val" id="n-val">1.00 mol</span></label>
+          <input type="range" id="n" min="0.5" max="3.0" value="1.0" step="0.1">
+        </div>
+      </div>
+      <div class="section">
+        <h3>Experiment</h3>
+        <div class="btn-row">
+          <button class="btn primary" id="remove-barrier">Remove Barrier</button>
+          <button class="btn" id="reset-free">⟲ Reset</button>
+        </div>
+        <div class="btn-row" style="margin-top:6px">
+          <button class="btn warn" id="attempt-compress">⚠ Attempt Free Compression</button>
+        </div>
+        <div class="info-note warn" id="compress-note" style="display:none">Spontaneous re-compression violates the 2nd Law (ΔS &lt; 0).</div>
+      </div>
+      <div class="section">
+        <h3>Live Readouts</h3>
+        <div class="readout"><span class="k">ΔS = nR ln(V<sub>f</sub>/V<sub>i</sub>)</span><span class="v" id="dS-free">0.00 J/K</span></div>
+        <div class="readout"><span class="k">Ω<sub>f</sub>/Ω<sub>i</sub></span><span class="v" id="omega-ratio">1.00</span></div>
+        <div class="readout"><span class="k">Left particles</span><span class="v" id="left-count">0</span></div>
+        <div class="readout"><span class="k">Right particles</span><span class="v" id="right-count">0</span></div>
+      </div>
+      <div class="section">
+        <h3>Governing Equations</h3>
+        <div class="formula" data-formula="\Delta S = nR\ln\frac{V_f}{V_i}"></div>
+        <div class="formula" data-formula="\Delta S = k_B \ln\frac{\Omega_f}{\Omega_i}"></div>
+        <div class="formula" data-formula="\Delta S_{univ} \geq 0"></div>
+      </div>
+    </div>
+
+    <div class="module" data-mod="3">
+      <div class="section">
+        <h3>Block Temperatures</h3>
+        <div class="slider-row">
+          <label>Block 1 · T<sub>1</sub> <span class="val" id="T1-val">500 K</span></label>
+          <input type="range" id="T1" min="250" max="700" value="500" step="10">
+        </div>
+        <div class="slider-row">
+          <label>Block 2 · T<sub>2</sub> <span class="val" id="T2-val">300 K</span></label>
+          <input type="range" id="T2" min="150" max="500" value="300" step="10">
+        </div>
+        <div class="slider-row">
+          <label>Mass m (each) <span class="val" id="m-val">1.00 kg</span></label>
+          <input type="range" id="m" min="0.5" max="3.0" value="1.0" step="0.1">
+        </div>
+        <div class="slider-row">
+          <label>Specific heat C <span class="val" id="C-val">900 J/kg·K</span></label>
+          <input type="range" id="C" min="200" max="2000" value="900" step="50">
+        </div>
+      </div>
+      <div class="section">
+        <h3>Experiment</h3>
+        <div class="btn-row">
+          <button class="btn primary" id="contact-blocks">Bring into Contact</button>
+          <button class="btn" id="reset-blocks">⟲ Reset</button>
+        </div>
+      </div>
+      <div class="section">
+        <h3>Live Readouts</h3>
+        <div class="readout"><span class="k">Equilibrium T<sub>e</sub></span><span class="v" id="Te-val">— K</span></div>
+        <div class="readout"><span class="k">ΔS<sub>1</sub></span><span class="v" id="dS1-val">0.00 J/K</span></div>
+        <div class="readout"><span class="k">ΔS<sub>2</sub></span><span class="v" id="dS2-val">0.00 J/K</span></div>
+        <div class="readout"><span class="k">ΔS<sub>total</sub></span><span class="v" id="dSt-val">0.00 J/K</span></div>
+      </div>
+      <div class="section">
+        <h3>Clausius Theorem</h3>
+        <div class="formula" data-formula="\Delta S = \int \frac{dQ_{rev}}{T}"></div>
+        <div class="formula" data-formula="\oint \frac{dQ}{T} \leq 0"></div>
+        <div class="formula" data-formula="\Delta S_{total} = C m \ln\frac{T_e^2}{T_1 T_2} > 0"></div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="stage">
+    <canvas id="three-canvas"></canvas>
+    <div class="stage-overlay" id="stage-overlay">
+      <h2 id="overlay-title">Carnot Engine</h2>
+      <p id="overlay-desc">A reversible heat engine operating between two thermal reservoirs.</p>
+    </div>
+    <div class="stage-badge">
+      <div class="dot" style="width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green)"></div>
+      <span id="stage-mode-label">HEAT ENGINE MODE</span>
+    </div>
+    <div class="stage-indicator" id="stage-indicator">
+      <div class="stage-dot active" data-idx="0">A</div>
+      <div class="stage-line"></div>
+      <div class="stage-dot" data-idx="1">B</div>
+      <div class="stage-line"></div>
+      <div class="stage-dot" data-idx="2">C</div>
+      <div class="stage-line"></div>
+      <div class="stage-dot" data-idx="3">D</div>
+    </div>
+  </main>
+
+  <aside class="datapanel">
+    <div class="chart-card">
+      <h4>P–V Diagram <span class="tag" id="pv-tag">Carnot Cycle</span></h4>
+      <div class="chart-wrap tall"><canvas id="pv-chart"></canvas></div>
+      <div class="legend-row" id="pv-legend">
+        <span><span class="sw" style="background:#EF4444"></span>Isothermal Expansion</span>
+        <span><span class="sw" style="background:#F59E0B"></span>Adiabatic Expansion</span>
+        <span><span class="sw" style="background:#06B6D4"></span>Isothermal Compression</span>
+        <span><span class="sw" style="background:#8B5CF6"></span>Adiabatic Compression</span>
+      </div>
+    </div>
+    <div class="chart-card">
+      <h4>Entropy Evolution <span class="tag" id="ent-tag">ΔS(t)</span></h4>
+      <div class="chart-wrap"><canvas id="entropy-chart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h4>Efficiency vs T<sub>c</sub>/T<sub>h</sub> <span class="tag">Parametric</span></h4>
+      <div class="chart-wrap"><canvas id="eff-chart"></canvas></div>
+    </div>
+  </aside>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const state = {
+  activeModule: 1,
+  mode: 'engine',
+  Th: 600, Tc: 300,
+  cycleT: 0, cyclePlaying: false,
+  N: 120, Vr: 2.0, n: 1.0,
+  barrierRemoved: false, attemptingCompress: false,
+  T1: 500, T2: 300, m: 1.0, C: 900,
+  blocksInContact: false,
+  currentT1: 500, currentT2: 300,
+};
+
+/* ============================================================
+   THREE.JS
+   ============================================================ */
+const canvas = document.getElementById('three-canvas');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setClearColor(0x000000, 0);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x090D16, 18, 40);
+
+const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+camera.position.set(6, 5, 9);
+
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.minDistance = 4;
+controls.maxDistance = 22;
+
+scene.add(new THREE.AmbientLight(0x4a5a80, 0.55));
+const dir = new THREE.DirectionalLight(0xffffff, 0.9);
+dir.position.set(8, 12, 6);
+scene.add(dir);
+const rim = new THREE.PointLight(0x06B6D4, 0.6, 20);
+rim.position.set(-5, 3, -5);
+scene.add(rim);
+
+const grid = new THREE.GridHelper(30, 30, 0x1a2440, 0x111827);
+grid.position.y = -2.5;
+scene.add(grid);
+
+function resize(){
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  if(w === 0 || h === 0) return;
+  renderer.setSize(w, h, false);
+  camera.aspect = w/h;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+
+/* ============================================================
+   LABEL HELPER
+   ============================================================ */
+function makeLabel(text, color){
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 64;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = 'rgba(10,16,32,0.85)';
+  ctx.fillRect(0,0,256,64);
+  ctx.strokeStyle = color; ctx.lineWidth = 2;
+  ctx.strokeRect(2,2,252,60);
+  ctx.fillStyle = color;
+  ctx.font = 'bold 28px Inter, sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, 128, 32);
+  const tex = new THREE.CanvasTexture(c);
+  const mat = new THREE.SpriteMaterial({map:tex, transparent:true});
+  const s = new THREE.Sprite(mat);
+  s.scale.set(1.8, 0.45, 1);
+  return s;
+}
+
+/* ============================================================
+   MODULE 1: CARNOT
+   ============================================================ */
+const carnotGroup = new THREE.Group();
+scene.add(carnotGroup);
+
+const cylGeom = new THREE.CylinderGeometry(1.1, 1.1, 3.2, 32, 1, true);
+const cylMat = new THREE.MeshPhysicalMaterial({
+  color: 0x06B6D4, transparent:true, opacity:0.18,
+  roughness:0.1, side:THREE.DoubleSide,
+  emissive:0x06B6D4, emissiveIntensity:0.15
+});
+carnotGroup.add(new THREE.Mesh(cylGeom, cylMat));
+
+const ringGeom = new THREE.TorusGeometry(1.1, 0.06, 16, 48);
+const ringMat = new THREE.MeshStandardMaterial({color:0x334155, metalness:0.8, roughness:0.3});
+const topRing = new THREE.Mesh(ringGeom, ringMat);
+topRing.rotation.x = Math.PI/2; topRing.position.y = 1.6;
+carnotGroup.add(topRing);
+const botRing = topRing.clone(); botRing.position.y = -1.6;
+carnotGroup.add(botRing);
+
+const pistonGeom = new THREE.CylinderGeometry(1.05, 1.05, 0.3, 32);
+const pistonMat = new THREE.MeshStandardMaterial({
+  color:0x94A3B8, metalness:0.85, roughness:0.25,
+  emissive:0x06B6D4, emissiveIntensity:0.05
+});
+const piston = new THREE.Mesh(pistonGeom, pistonMat);
+piston.position.y = -0.8;
+carnotGroup.add(piston);
+
+const rodGeom = new THREE.CylinderGeometry(0.08, 0.08, 2.5, 16);
+const rod = new THREE.Mesh(rodGeom, new THREE.MeshStandardMaterial({color:0x64748b, metalness:0.9, roughness:0.2}));
+rod.position.y = 1.1;
+piston.add(rod);
+
+const weight = new THREE.Mesh(
+  new THREE.BoxGeometry(1.4, 0.5, 1.4),
+  new THREE.MeshStandardMaterial({color:0xF59E0B, metalness:0.5, roughness:0.4, emissive:0xF59E0B, emissiveIntensity:0.2})
+);
+weight.position.y = 2.5;
+piston.add(weight);
+
+const hotGeom = new THREE.BoxGeometry(3.2, 0.6, 2.2);
+const hotMat = new THREE.MeshStandardMaterial({
+  color:0xEF4444, emissive:0xEF4444, emissiveIntensity:0.6,
+  metalness:0.3, roughness:0.5
+});
+const hotReservoir = new THREE.Mesh(hotGeom, hotMat);
+hotReservoir.position.y = 3.2;
+carnotGroup.add(hotReservoir);
+
+const coldMat = new THREE.MeshStandardMaterial({
+  color:0x06B6D4, emissive:0x06B6D4, emissiveIntensity:0.5,
+  metalness:0.3, roughness:0.5
+});
+const coldReservoir = new THREE.Mesh(hotGeom.clone(), coldMat);
+coldReservoir.position.y = -3.2;
+carnotGroup.add(coldReservoir);
+
+const lblHot = makeLabel('T_H HOT', '#EF4444');
+lblHot.position.set(2.8, 3.2, 0);
+carnotGroup.add(lblHot);
+const lblCold = makeLabel('T_C COLD', '#06B6D4');
+lblCold.position.set(2.8, -3.2, 0);
+carnotGroup.add(lblCold);
+const lblWork = makeLabel('W', '#F59E0B');
+lblWork.position.set(-2.2, 2.8, 0);
+carnotGroup.add(lblWork);
+
+// Heat flux particles
+const HEAT_PARTICLES = 120;
+const heatGeom = new THREE.SphereGeometry(0.05, 8, 8);
+const hotHeatParticles = new THREE.InstancedMesh(heatGeom,
+  new THREE.MeshBasicMaterial({color:0xEF4444, transparent:true, opacity:0.9}), HEAT_PARTICLES);
+const coldHeatParticles = new THREE.InstancedMesh(heatGeom,
+  new THREE.MeshBasicMaterial({color:0x06B6D4, transparent:true, opacity:0.9}), HEAT_PARTICLES);
+carnotGroup.add(hotHeatParticles);
+carnotGroup.add(coldHeatParticles);
+
+const heatData = [];
+for(let i=0;i<HEAT_PARTICLES;i++){
+  heatData.push({
+    t: Math.random(),
+    speed: 0.3 + Math.random()*0.4,
+    offset: new THREE.Vector2((Math.random()-0.5)*1.6, (Math.random()-0.5)*1.0)
+  });
+}
+
+// Gas particles
+const GAS_COUNT = 80;
+const gasParticles = new THREE.InstancedMesh(
+  new THREE.SphereGeometry(0.04, 6, 6),
+  new THREE.MeshBasicMaterial({color:0xF59E0B}), GAS_COUNT
+);
+carnotGroup.add(gasParticles);
+
+const gasData = [];
+for(let i=0;i<GAS_COUNT;i++){
+  const a = Math.random()*Math.PI*2;
+  const r = Math.random()*0.9;
+  gasData.push({
+    pos: new THREE.Vector3(Math.cos(a)*r, -1.4 + Math.random()*0.5, Math.sin(a)*r),
+    vel: new THREE.Vector3((Math.random()-0.5)*0.04, (Math.random()-0.5)*0.04, (Math.random()-0.5)*0.04)
+  });
+}
+
+/* ============================================================
+   MODULE 2: FREE EXPANSION
+   ============================================================ */
+const freeGroup = new THREE.Group();
+freeGroup.visible = false;
+scene.add(freeGroup);
+
+const containerGeom = new THREE.BoxGeometry(6, 3, 3);
+freeGroup.add(new THREE.Mesh(containerGeom, new THREE.MeshPhysicalMaterial({
+  color:0x06B6D4, transparent:true, opacity:0.12,
+  roughness:0.1, side:THREE.DoubleSide
+})));
+freeGroup.add(new THREE.LineSegments(
+  new THREE.EdgesGeometry(containerGeom),
+  new THREE.LineBasicMaterial({color:0x06B6D4, transparent:true, opacity:0.7})
+));
+
+const barrierMat = new THREE.MeshStandardMaterial({
+  color:0xF59E0B, emissive:0xF59E0B, emissiveIntensity:0.4,
+  metalness:0.6, roughness:0.3, transparent:true, opacity:1
+});
+const barrier = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.9, 2.9), barrierMat);
+freeGroup.add(barrier);
+
+const lblVi = makeLabel('V_i (gas)', '#F59E0B');
+lblVi.position.set(-1.5, 2.2, 0);
+freeGroup.add(lblVi);
+const lblVac = makeLabel('VACUUM', '#06B6D4');
+lblVac.position.set(1.5, 2.2, 0);
+freeGroup.add(lblVac);
+
+const FREE_COUNT = 250;
+const freeGasParticles = new THREE.InstancedMesh(
+  new THREE.SphereGeometry(0.07, 8, 8),
+  new THREE.MeshBasicMaterial({color:0xF59E0B}), FREE_COUNT
+);
+freeGroup.add(freeGasParticles);
+
+const freeGasData = [];
+function initFreeGas(){
+  freeGasData.length = 0;
+  for(let i=0;i<FREE_COUNT;i++){
+    freeGasData.push({
+      pos: new THREE.Vector3(
+        -2.8 + Math.random()*2.6,
+        -1.3 + Math.random()*2.6,
+        -1.3 + Math.random()*2.6
+      ),
+      vel: new THREE.Vector3(
+        (Math.random()-0.5)*0.08,
+        (Math.random()-0.5)*0.08,
+        (Math.random()-0.5)*0.08
+      ),
+      active: i < state.N
+    });
+  }
+}
+initFreeGas();
+
+/* ============================================================
+   MODULE 3: HEAT BLOCKS
+   ============================================================ */
+const heatGroup = new THREE.Group();
+heatGroup.visible = false;
+scene.add(heatGroup);
+
+function makeBlock(color, x){
+  const m = new THREE.MeshStandardMaterial({
+    color, emissive:color, emissiveIntensity:0.4,
+    metalness:0.4, roughness:0.5
+  });
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.2, 2.2), m);
+  mesh.position.x = x;
+  return mesh;
+}
+const block1 = makeBlock(0xEF4444, -1.8);
+const block2 = makeBlock(0x06B6D4, 1.8);
+heatGroup.add(block1); heatGroup.add(block2);
+
+const b1Lbl = makeLabel('T_1', '#EF4444');
+b1Lbl.position.set(-1.8, 2.0, 0);
+heatGroup.add(b1Lbl);
+const b2Lbl = makeLabel('T_2', '#06B6D4');
+b2Lbl.position.set(1.8, 2.0, 0);
+heatGroup.add(b2Lbl);
+
+const BLOCK_PARTICLES = 100;
+const blockHeatParticles = new THREE.InstancedMesh(
+  new THREE.SphereGeometry(0.06, 6, 6),
+  new THREE.MeshBasicMaterial({color:0xF59E0B, transparent:true, opacity:0.85}),
+  BLOCK_PARTICLES
+);
+heatGroup.add(blockHeatParticles);
+
+const blockHeatData = [];
+for(let i=0;i<BLOCK_PARTICLES;i++){
+  blockHeatData.push({
+    t: Math.random(),
+    speed: 0.3 + Math.random()*0.4,
+    offset: new THREE.Vector2((Math.random()-0.5)*1.4, (Math.random()-0.5)*1.4)
+  });
+}
+
+function makeInternalParticles(block){
+  const count = 50;
+  const inst = new THREE.InstancedMesh(
+    new THREE.SphereGeometry(0.04, 6, 6),
+    new THREE.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:0.7}),
+    count
+  );
+  block.add(inst);
+  const data = [];
+  for(let i=0;i<count;i++){
+    data.push({
+      pos: new THREE.Vector3((Math.random()-0.5)*1.8,(Math.random()-0.5)*1.8,(Math.random()-0.5)*1.8),
+      vel: new THREE.Vector3((Math.random()-0.5)*0.03,(Math.random()-0.5)*0.03,(Math.random()-0.5)*0.03)
+    });
+  }
+  return {inst, data};
+}
+const b1Int = makeInternalParticles(block1);
+const b2Int = makeInternalParticles(block2);
+
+/* ============================================================
+   CHARTS
+   ============================================================ */
+const axisStyle = {
+  grid:{color:'#1a2440'},
+  ticks:{color:'#64748b', font:{size:10}}
+};
+
+const pvChart = new Chart(document.getElementById('pv-chart').getContext('2d'), {
+  type:'line',
+  data:{
+    datasets:[
+      {label:'A→B', data:[], borderColor:'#EF4444', borderWidth:2, pointRadius:0, tension:0.3},
+      {label:'B→C', data:[], borderColor:'#F59E0B', borderWidth:2, pointRadius:0, tension:0.3},
+      {label:'C→D', data:[], borderColor:'#06B6D4', borderWidth:2, pointRadius:0, tension:0.3},
+      {label:'D→A', data:[], borderColor:'#8B5CF6', borderWidth:2, pointRadius:0, tension:0.3},
+      {label:'Current', data:[], borderColor:'#ffffff', backgroundColor:'#ffffff', pointRadius:6, showLine:false}
+    ]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    animation:false,
+    plugins:{legend:{display:false}},
+    scales:{
+      x:{...axisStyle, title:{display:true, text:'Volume V', color:'#94A3B8'}},
+      y:{...axisStyle, title:{display:true, text:'Pressure P', color:'#94A3B8'}}
+    }
+  }
+});
+
+const entropyChart = new Chart(document.getElementById('entropy-chart').getContext('2d'), {
+  type:'line',
+  data:{
+    labels:[],
+    datasets:[
+      {label:'ΔS₁', data:[], borderColor:'#EF4444', borderWidth:2, pointRadius:0, tension:0.3},
+      {label:'ΔS₂', data:[], borderColor:'#06B6D4', borderWidth:2, pointRadius:0, tension:0.3},
+      {label:'ΔS_total', data:[], borderColor:'#F59E0B', borderWidth:3, pointRadius:0, tension:0.3}
+    ]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    animation:false,
+    plugins:{legend:{labels:{color:'#94A3B8', font:{size:10}}}},
+    scales:{
+      x:{...axisStyle, title:{display:true, text:'Time', color:'#94A3B8'}},
+      y:{...axisStyle, title:{display:true, text:'ΔS (J/K)', color:'#94A3B8'}}
+    }
+  }
+});
+
+const effChart = new Chart(document.getElementById('eff-chart').getContext('2d'), {
+  type:'line',
+  data:{
+    datasets:[
+      {label:'e = 1 - Tc/Th', data:[], borderColor:'#06B6D4', borderWidth:2, pointRadius:0},
+      {label:'Current', data:[], borderColor:'#F59E0B', backgroundColor:'#F59E0B', pointRadius:7, showLine:false}
+    ]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    animation:false,
+    plugins:{legend:{labels:{color:'#94A3B8', font:{size:10}}}},
+    scales:{
+      x:{...axisStyle, title:{display:true, text:'Tc / Th', color:'#94A3B8'}, min:0, max:1},
+      y:{...axisStyle, title:{display:true, text:'Efficiency e', color:'#94A3B8'}, min:0, max:1}
+    }
+  }
+});
+
+function updateEffChart(){
+  const data = [];
+  for(let r=0; r<=1; r+=0.02) data.push({x:r, y:1-r});
+  effChart.data.datasets[0].data = data;
+  const ratio = state.Tc/state.Th;
+  effChart.data.datasets[1].data = [{x:ratio, y:1-ratio}];
+  effChart.update();
+}
+updateEffChart();
+
+/* ============================================================
+   CARNOT MATH
+   ============================================================ */
+const V1 = 1.0, V2 = 2.2, V3 = 3.8, V4 = 1.7;
+const GAMMA = 1.4;
+
+function carnotPoint(T, stage, t){
+  let V, P;
+  if(stage === 0){ V = V1 + (V2-V1)*t; P = T/V; }
+  else if(stage === 1){
+    V = V2 + (V3-V2)*t;
+    P = (T/Math.pow(V2,GAMMA)) / Math.pow(V,GAMMA);
+  } else if(stage === 2){ V = V3 + (V4-V3)*t; P = T/V; }
+  else {
+    V = V4 + (V1-V4)*t;
+    P = (T/Math.pow(V4,GAMMA)) / Math.pow(V,GAMMA);
+  }
+  return {V, P};
+}
+
+function updatePVChart(){
+  const Th = state.Th, Tc = state.Tc;
+  const N = 40;
+  for(let s=0; s<4; s++){
+    const T = (s===0||s===1)?Th:Tc;
+    const arr = [];
+    for(let i=0;i<=N;i++){
+      const pt = carnotPoint(T, s, i/N);
+      arr.push({x:pt.V, y:pt.P});
+    }
+    pvChart.data.datasets[s].data = arr;
+  }
+  const ct = state.cycleT;
+  const stageIdx = Math.min(3, Math.floor(ct));
+  const tInStage = ct - stageIdx;
+  const T = (stageIdx===0||stageIdx===1)?Th:Tc;
+  const pt = carnotPoint(T, stageIdx, Math.min(1,tInStage));
+  pvChart.data.datasets[4].data = [{x:pt.V, y:pt.P}];
+  pvChart.update();
+}
+
+/* ============================================================
+   UI
+   ============================================================ */
+document.querySelectorAll('.tab').forEach(tab=>{
+  tab.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    tab.classList.add('active');
+    const mod = parseInt(tab.dataset.mod);
+    state.activeModule = mod;
+    document.querySelectorAll('.module').forEach(m=>m.classList.remove('active'));
+    document.querySelector(`.module[data-mod="${mod}"]`).classList.add('active');
+    carnotGroup.visible = mod===1;
+    freeGroup.visible = mod===2;
+    heatGroup.visible = mod===3;
+    document.getElementById('stage-indicator').style.display = mod===1 ? 'flex' : 'none';
+    updateStageOverlay();
+    if(mod===1){ camera.position.set(6,5,9); updatePVChart(); }
+    if(mod===2){ camera.position.set(0,3,8); updateFreeChart(); }
+    if(mod===3){ camera.position.set(0,3,7); }
+    controls.target.set(0,0,0);
+  });
+});
+
+function updateStageOverlay(){
+  const t = document.getElementById('overlay-title');
+  const d = document.getElementById('overlay-desc');
+  const m = document.getElementById('stage-mode-label');
+  if(state.activeModule===1){
+    t.textContent = state.mode==='engine' ? 'Carnot Heat Engine' : 'Carnot Heat Pump';
+    d.textContent = state.mode==='engine'
+      ? 'Heat flows hot → gas → cold, producing work W.'
+      : 'Work W drives heat cold → gas → hot (refrigeration).';
+    m.textContent = state.mode==='engine' ? 'HEAT ENGINE MODE' : 'HEAT PUMP MODE';
+  } else if(state.activeModule===2){
+    t.textContent = 'Irreversible Free Expansion';
+    d.textContent = 'Gas expands into vacuum. Q=0, W=0, ΔU=0, but ΔS>0 — irreversible.';
+    m.textContent = 'FREE EXPANSION';
+  } else {
+    t.textContent = 'Irreversible Heat Transfer';
+    d.textContent = 'Two blocks reach equilibrium. ΔS_universe > 0 always.';
+    m.textContent = 'CLAUSIUS THEOREM';
+  }
+}
+
+document.getElementById('mode-engine').addEventListener('click', ()=>{
+  state.mode = 'engine';
+  document.getElementById('mode-engine').classList.add('primary');
+  document.getElementById('mode-pump').classList.remove('primary');
+  updateStageOverlay();
+});
+document.getElementById('mode-pump').addEventListener('click', ()=>{
+  state.mode = 'pump';
+  document.getElementById('mode-pump').classList.add('primary');
+  document.getElementById('mode-engine').classList.remove('primary');
+  updateStageOverlay();
+});
+
+document.getElementById('Th').addEventListener('input', e=>{
+  state.Th = +e.target.value;
+  document.getElementById('Th-val').textContent = state.Th+' K';
+  updateEffChart(); updateReadouts();
+});
+document.getElementById('Tc').addEventListener('input', e=>{
+  state.Tc = +e.target.value;
+  document.getElementById('Tc-val').textContent = state.Tc+' K';
+  updateEffChart(); updateReadouts();
+});
+
+document.getElementById('play-cycle').addEventListener('click', ()=>{
+  state.cyclePlaying = !state.cyclePlaying;
+  document.getElementById('play-cycle').textContent = state.cyclePlaying ? '❚❚ Pause' : '▶ Auto-Play';
+});
+document.getElementById('reset-cycle').addEventListener('click', ()=>{
+  state.cycleT = 0; state.cyclePlaying = false;
+  document.getElementById('play-cycle').textContent = '▶ Auto-Play';
+});
+document.querySelectorAll('[data-step]').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    state.cycleT = +b.dataset.step;
+    state.cyclePlaying = false;
+    document.getElementById('play-cycle').textContent = '▶ Auto-Play';
+  });
+});
+
+document.getElementById('N').addEventListener('input', e=>{
+  state.N = +e.target.value;
+  document.getElementById('N-val').textContent = state.N;
+  for(let i=0;i<FREE_COUNT;i++) freeGasData[i].active = i<state.N;
+});
+document.getElementById('Vr').addEventListener('input', e=>{
+  state.Vr = +e.target.value;
+  document.getElementById('Vr-val').textContent = state.Vr.toFixed(2);
+  updateFreeReadouts(); updateFreeChart();
+});
+document.getElementById('n').addEventListener('input', e=>{
+  state.n = +e.target.value;
+  document.getElementById('n-val').textContent = state.n.toFixed(2)+' mol';
+  updateFreeReadouts(); updateFreeChart();
+});
+document.getElementById('remove-barrier').addEventListener('click', ()=>{
+  state.barrierRemoved = true;
+  state.attemptingCompress = false;
+  document.getElementById('compress-note').style.display='none';
+});
+document.getElementById('reset-free').addEventListener('click', ()=>{
+  state.barrierRemoved = false;
+  state.attemptingCompress = false;
+  document.getElementById('compress-note').style.display='none';
+  initFreeGas();
+});
+document.getElementById('attempt-compress').addEventListener('click', ()=>{
+  if(!state.barrierRemoved) return;
+  state.attemptingCompress = true;
+  document.getElementById('compress-note').style.display='block';
+});
+
+document.getElementById('T1').addEventListener('input', e=>{
+  state.T1 = +e.target.value;
+  document.getElementById('T1-val').textContent = state.T1+' K';
+  if(!state.blocksInContact) state.currentT1 = state.T1;
+});
+document.getElementById('T2').addEventListener('input', e=>{
+  state.T2 = +e.target.value;
+  document.getElementById('T2-val').textContent = state.T2+' K';
+  if(!state.blocksInContact) state.currentT2 = state.T2;
+});
+document.getElementById('m').addEventListener('input', e=>{
+  state.m = +e.target.value;
+  document.getElementById('m-val').textContent = state.m.toFixed(2)+' kg';
+});
+document.getElementById('C').addEventListener('input', e=>{
+  state.C = +e.target.value;
+  document.getElementById('C-val').textContent = state.C+' J/kg·K';
+});
+document.getElementById('contact-blocks').addEventListener('click', ()=>{
+  if(!state.blocksInContact){
+    state.blocksInContact = true;
+    state.currentT1 = state.T1;
+    state.currentT2 = state.T2;
+    entropyChart.data.labels = [];
+    entropyChart.data.datasets.forEach(ds=>ds.data=[]);
+  }
+});
+document.getElementById('reset-blocks').addEventListener('click', ()=>{
+  state.blocksInContact = false;
+  state.currentT1 = state.T1;
+  state.currentT2 = state.T2;
+  entropyChart.data.labels = [];
+  entropyChart.data.datasets.forEach(ds=>ds.data=[]);
+  entropyChart.update();
+  updateBlocksReadouts();
+});
+
+/* ============================================================
+   READOUTS
+   ============================================================ */
+function updateReadouts(){
+  const e = 1 - state.Tc/state.Th;
+  document.getElementById('eff-val').textContent = (e*100).toFixed(1)+'%';
+  const Qh = state.Th * 0.01;
+  const Qc = state.Tc * 0.01;
+  const W = Qh - Qc;
+  document.getElementById('Qh-val').textContent = Qh.toFixed(2)+' kJ';
+  document.getElementById('Qc-val').textContent = Qc.toFixed(2)+' kJ';
+  document.getElementById('W-val').textContent = W.toFixed(2)+' kJ';
+  if(state.mode==='pump'){
+    const cop = state.Tc/(state.Th-state.Tc);
+    document.getElementById('cop-val').textContent = cop.toFixed(2);
+  } else {
+    document.getElementById('cop-val').textContent = '—';
+  }
+}
+updateReadouts();
+
+function updateFreeReadouts(){
+  const dS = state.n * 8.314 * Math.log(state.Vr);
+  document.getElementById('dS-free').textContent = dS.toFixed(2)+' J/K';
+  const omega = Math.pow(state.Vr, state.N);
+  document.getElementById('omega-ratio').textContent = omega>1e100 ? omega.toExponential(2) : omega.toFixed(2);
+}
+updateFreeReadouts();
+
+function updateBlocksReadouts(){
+  const Te = (state.T1 + state.T2)/2;
+  document.getElementById('Te-val').textContent = state.blocksInContact ? Te.toFixed(1)+' K' : '— K';
+  if(state.blocksInContact){
+    const dS1 = state.C * state.m * Math.log(state.currentT1/state.T1);
+    const dS2 = state.C * state.m * Math.log(state.currentT2/state.T2);
+    document.getElementById('dS1-val').textContent = dS1.toFixed(2)+' J/K';
+    document.getElementById('dS2-val').textContent = dS2.toFixed(2)+' J/K';
+    document.getElementById('dSt-val').textContent = (dS1+dS2).toFixed(2)+' J/K';
+  } else {
+    document.getElementById('dS1-val').textContent = '0.00 J/K';
+    document.getElementById('dS2-val').textContent = '0.00 J/K';
+    document.getElementById('dSt-val').textContent = '0.00 J/K';
+  }
+}
+updateBlocksReadouts();
+
+function updateFreeChart(){
+  if(state.activeModule !== 2) return;
+  const data = [];
+  for(let r=1; r<=state.Vr; r+=0.05){
+    data.push({x:r, y: state.n * 8.314 * Math.log(r)});
+  }
+  pvChart.data.datasets[0].data = data;
+  pvChart.data.datasets[0].borderColor = '#F59E0B';
+  for(let i=1;i<5;i++) pvChart.data.datasets[i].data = [];
+  pvChart.options.scales.x.title.text = 'V_f / V_i';
+  pvChart.options.scales.y.title.text = 'ΔS (J/K)';
+  document.getElementById('pv-tag').textContent = 'ΔS vs V_f/V_i';
+  pvChart.update();
+}
+
+/* ============================================================
+   ANIMATION
+   ============================================================ */
+const dummy = new THREE.Object3D();
+const tmpColor = new THREE.Color();
+let lastTime = performance.now();
+let frameCount = 0, fpsTime = 0;
+
+function animate(){
+  requestAnimationFrame(animate);
+  const now = performance.now();
+  const dt = Math.min(0.05, (now-lastTime)/1000);
+  lastTime = now;
+
+  frameCount++;
+  fpsTime += dt;
+  if(fpsTime >= 0.5){
+    document.getElementById('fps-display').textContent = Math.round(frameCount/fpsTime)+' FPS';
+    frameCount = 0; fpsTime = 0;
+  }
+
+  controls.update();
+
+  if(state.activeModule===1) updateCarnot(dt, now);
+  if(state.activeModule===2) updateFree(dt);
+  if(state.activeModule===3) updateBlocks(dt, now);
+
+  renderer.render(scene, camera);
+}
+
+function updateCarnot(dt, now){
+  if(state.cyclePlaying){
+    state.cycleT += dt * 0.35;
+    if(state.cycleT >= 4) state.cycleT = 0;
+  }
+
+  const stageIdx = Math.min(3, Math.floor(state.cycleT));
+  const tInStage = state.cycleT - stageIdx;
+
+  document.querySelectorAll('.stage-dot').forEach((d,i)=>{
+    d.classList.remove('active','done');
+    if(i < stageIdx) d.classList.add('done');
+    else if(i === stageIdx) d.classList.add('active');
+  });
+  document.querySelectorAll('.stage-line').forEach((l,i)=>{
+    l.classList.toggle('done', i < stageIdx);
+  });
+
+  const Th = state.Th, Tc = state.Tc;
+  const {V} = carnotPoint(stageIdx<2?Th:Tc, stageIdx, tInStage);
+  const pistonY = -1.4 + (V-1.0)/(3.8-1.0) * 2.6;
+  piston.position.y = pistonY;
+
+  const minY = -1.5, maxY = pistonY - 0.15;
+  for(let i=0;i<GAS_COUNT;i++){
+    const g = gasData[i];
+    g.pos.add(g.vel);
+    const r = 0.95;
+    const xz = Math.sqrt(g.pos.x*g.pos.x + g.pos.z*g.pos.z);
+    if(xz > r){
+      const n = new THREE.Vector3(g.pos.x, 0, g.pos.z).normalize();
+      g.vel.reflect(n);
+      g.pos.set(n.x*r*0.99, g.pos.y, n.z*r*0.99);
+    }
+    if(g.pos.y < minY){ g.pos.y = minY; g.vel.y = Math.abs(g.vel.y); }
+    if(g.pos.y > maxY){ g.pos.y = maxY; g.vel.y = -Math.abs(g.vel.y); }
+
+    const T = (stageIdx===0||stageIdx===1)?Th:Tc;
+    const speedScale = 0.02 + (T/900)*0.06;
+    const vl = g.vel.length();
+    if(vl > 0.001) g.vel.multiplyScalar(speedScale/vl);
+    g.vel.x += (Math.random()-0.5)*0.005;
+    g.vel.y += (Math.random()-0.5)*0.005;
+    g.vel.z += (Math.random()-0.5)*0.005;
+
+    dummy.position.copy(g.pos);
+    dummy.updateMatrix();
+    gasParticles.setMatrixAt(i, dummy.matrix);
+
+    const tNorm = (T-150)/(900-150);
+    tmpColor.setRGB(tNorm, 0.3+0.4*(1-tNorm), 1-tNorm);
+    gasParticles.setColorAt(i, tmpColor);
+  }
+  gasParticles.instanceMatrix.needsUpdate = true;
+  if(gasParticles.instanceColor) gasParticles.instanceColor.needsUpdate = true;
+
+  const engineMode = state.mode === 'engine';
+  const qhActive = (engineMode && stageIdx===0) || (!engineMode && stageIdx===2);
+  const qcActive = (engineMode && stageIdx===2) || (!engineMode && stageIdx===0);
+
+  for(let i=0;i<HEAT_PARTICLES;i++){
+    const h = heatData[i];
+    if(qhActive){
+      h.t += h.speed * dt * 1.5;
+      if(h.t > 1) h.t = 0;
+      const y = 2.9 - h.t * 4.4;
+      dummy.position.set(h.offset.x, y, h.offset.y);
+      dummy.scale.setScalar(0.8 + 0.4*Math.sin(h.t*Math.PI));
+    } else {
+      dummy.position.set(0,-100,0);
+      dummy.scale.setScalar(0);
+    }
+    dummy.updateMatrix();
+    hotHeatParticles.setMatrixAt(i, dummy.matrix);
+
+    if(qcActive){
+      h.t += h.speed * dt * 1.5;
+      if(h.t > 1) h.t = 0;
+      const y = -0.5 - h.t * 2.4;
+      dummy.position.set(h.offset.x, y, h.offset.y);
+      dummy.scale.setScalar(0.8 + 0.4*Math.sin(h.t*Math.PI));
+    } else {
+      dummy.position.set(0,-100,0);
+      dummy.scale.setScalar(0);
+    }
+    dummy.updateMatrix();
+    coldHeatParticles.setMatrixAt(i, dummy.matrix);
+  }
+  hotHeatParticles.instanceMatrix.needsUpdate = true;
+  coldHeatParticles.instanceMatrix.needsUpdate = true;
+
+  hotMat.emissiveIntensity = qhActive ? 0.9 : 0.4;
+  coldMat.emissiveIntensity = qcActive ? 0.8 : 0.4;
+
+  updatePVChart();
+  updateReadouts();
+}
+
+function updateFree(dt){
+  const containerHalf = {x:2.95, y:1.45, z:1.45};
+
+  if(state.barrierRemoved){
+    barrier.position.y += (5 - barrier.position.y) * dt * 3;
+    barrierMat.opacity = Math.max(0, 1 - (barrier.position.y+1)/5);
+  } else {
+    barrier.position.y += (0 - barrier.position.y) * dt * 5;
+    barrierMat.opacity = 1;
+  }
+
+  if(state.attemptingCompress){
+    for(let i=0;i<FREE_COUNT;i++){
+      if(!freeGasData[i].active) continue;
+      const g = freeGasData[i];
+      if(g.pos.x > 0) g.vel.x -= 0.003;
+    }
+  }
+
+  let leftCount = 0, rightCount = 0;
+  for(let i=0;i<FREE_COUNT;i++){
+    const g = freeGasData[i];
+    if(!g.active){
+      dummy.position.set(0,-100,0);
+      dummy.scale.setScalar(0);
+      dummy.updateMatrix();
+      freeGasParticles.setMatrixAt(i, dummy.matrix);
+      continue;
+    }
+    g.pos.add(g.vel);
+
+    if(g.pos.x < -containerHalf.x){ g.pos.x = -containerHalf.x; g.vel.x = Math.abs(g.vel.x); }
+    if(g.pos.x > containerHalf.x){
+      if(!state.barrierRemoved || barrier.position.y < 1){
+        g.pos.x = containerHalf.x; g.vel.x = -Math.abs(g.vel.x);
+      }
+    }
+    if(g.pos.y < -containerHalf.y){ g.pos.y = -containerHalf.y; g.vel.y = Math.abs(g.vel.y); }
+    if(g.pos.y > containerHalf.y){ g.pos.y = containerHalf.y; g.vel.y = -Math.abs(g.vel.y); }
+    if(g.pos.z < -containerHalf.z){ g.pos.z = -containerHalf.z; g.vel.z = Math.abs(g.vel.z); }
+    if(g.pos.z > containerHalf.z){ g.pos.z = containerHalf.z; g.vel.z = -Math.abs(g.vel.z); }
+
+    g.vel.x += (Math.random()-0.5)*0.004;
+    g.vel.y += (Math.random()-0.5)*0.004;
+    g.vel.z += (Math.random()-0.5)*0.004;
+    g.vel.multiplyScalar(0.995);
+    const sp = g.vel.length();
+    if(sp < 0.02) g.vel.multiplyScalar(0.02/Math.max(0.001,sp));
+
+    dummy.position.copy(g.pos);
+    dummy.scale.setScalar(1);
+    dummy.updateMatrix();
+    freeGasParticles.setMatrixAt(i, dummy.matrix);
+
+    if(g.pos.x < 0){
+      leftCount++;
+      tmpColor.setHex(0xF59E0B);
+    } else {
+      rightCount++;
+      tmpColor.setHex(0x06B6D4);
+    }
+    freeGasParticles.setColorAt(i, tmpColor);
+  }
+  freeGasParticles.instanceMatrix.needsUpdate = true;
+  if(freeGasParticles.instanceColor) freeGasParticles.instanceColor.needsUpdate = true;
+
+  document.getElementById('left-count').textContent = leftCount;
+  document.getElementById('right-count').textContent = rightCount;
+
+  if(state.barrierRemoved){
+    const labels = entropyChart.data.labels;
+    const target = state.n * 8.314 * Math.log(state.Vr);
+    const last = entropyChart.data.datasets[2].data;
+    const lastVal = last.length ? last[last.length-1] : 0;
+    const newVal = lastVal + (target-lastVal)*0.03;
+    labels.push(labels.length);
+    entropyChart.data.datasets[0].data.push(0);
+    entropyChart.data.datasets[1].data.push(0);
+    entropyChart.data.datasets[2].data.push(newVal);
+    if(labels.length > 60){
+      labels.shift();
+      entropyChart.data.datasets.forEach(ds=>ds.data.shift());
+    }
+    entropyChart.update();
+  }
+}
+
+function updateBlocks(dt, now){
+  const t1n = (state.currentT1 - 200)/(700-200);
+  const t2n = (state.currentT2 - 200)/(700-200);
+
+  block1.material.color.setRGB(0.9, 0.2+0.3*(1-t1n), 0.2*(1-t1n));
+  block1.material.emissive.setRGB(0.9*t1n, 0.1, 0.1);
+  block1.material.emissiveIntensity = 0.3 + t1n*0.5;
+  block2.material.color.setRGB(0.2*(1-t2n), 0.3+0.4*t2n, 0.9);
+  block2.material.emissive.setRGB(0.1, 0.3*t2n, 0.9*t2n);
+  block2.material.emissiveIntensity = 0.3 + t2n*0.5;
+
+  if(state.blocksInContact){
+    const Te = (state.T1 + state.T2)/2;
+    const rate = 0.5;
+    state.currentT1 += (Te - state.currentT1) * rate * dt;
+    state.currentT2 += (Te - state.currentT2) * rate * dt;
+
+    const fluxActive = Math.abs(state.currentT1 - state.currentT2) > 1;
+    for(let i=0;i<BLOCK_PARTICLES;i++){
+      const h = blockHeatData[i];
+      if(fluxActive){
+        h.t += h.speed * dt * 2;
+        if(h.t > 1) h.t = 0;
+        const x = -0.7 + h.t * 1.4;
+        dummy.position.set(x, h.offset.x, h.offset.y);
+        dummy.scale.setScalar(0.8 + 0.4*Math.sin(h.t*Math.PI));
+        const fromHot = state.currentT1 > state.currentT2;
+        tmpColor.setHex(fromHot ? 0xEF4444 : 0x06B6D4);
+        blockHeatParticles.setColorAt(i, tmpColor);
+      } else {
+        dummy.position.set(0,-100,0);
+        dummy.scale.setScalar(0);
+      }
+      dummy.updateMatrix();
+      blockHeatParticles.setMatrixAt(i, dummy.matrix);
+    }
+    blockHeatParticles.instanceMatrix.needsUpdate = true;
+    if(blockHeatParticles.instanceColor) blockHeatParticles.instanceColor.needsUpdate = true;
+
+    updateInternal(b1Int, 0.01 + t1n * 0.06);
+    updateInternal(b2Int, 0.01 + t2n * 0.06);
+
+    const labels = entropyChart.data.labels;
+    const dS1 = state.C * state.m * Math.log(state.currentT1/state.T1);
+    const dS2 = state.C * state.m * Math.log(state.currentT2/state.T2);
+    labels.push(labels.length);
+    entropyChart.data.datasets[0].data.push(dS1);
+    entropyChart.data.datasets[1].data.push(dS2);
+    entropyChart.data.datasets[2].data.push(dS1+dS2);
+    if(labels.length > 80){
+      labels.shift();
+      entropyChart.data.datasets.forEach(ds=>ds.data.shift());
+    }
+    entropyChart.update();
+
+    updateBlocksReadouts();
+  } else {
+    for(let i=0;i<BLOCK_PARTICLES;i++){
+      dummy.position.set(0,-100,0);
+      dummy.scale.setScalar(0);
+      dummy.updateMatrix();
+      blockHeatParticles.setMatrixAt(i, dummy.matrix);
+    }
+    blockHeatParticles.instanceMatrix.needsUpdate = true;
+
+    updateInternal(b1Int, 0.01 + t1n*0.05);
+    updateInternal(b2Int, 0.01 + t2n*0.05);
+  }
+}
+
+function updateInternal(sys, speed){
+  for(let i=0;i<sys.data.length;i++){
+    const p = sys.data[i];
+    p.pos.add(p.vel);
+    if(Math.abs(p.pos.x)>0.9){ p.pos.x = Math.sign(p.pos.x)*0.9; p.vel.x*=-1; }
+    if(Math.abs(p.pos.y)>0.9){ p.pos.y = Math.sign(p.pos.y)*0.9; p.vel.y*=-1; }
+    if(Math.abs(p.pos.z)>0.9){ p.pos.z = Math.sign(p.pos.z)*0.9; p.vel.z*=-1; }
+    p.vel.x += (Math.random()-0.5)*0.005;
+    p.vel.y += (Math.random()-0.5)*0.005;
+    p.vel.z += (Math.random()-0.5)*0.005;
+    const sp = p.vel.length();
+    if(sp > 0.001) p.vel.multiplyScalar(speed/Math.max(0.001,sp));
+    dummy.position.copy(p.pos);
+    dummy.scale.setScalar(1);
+    dummy.updateMatrix();
+    sys.inst.setMatrixAt(i, dummy.matrix);
+  }
+  sys.inst.instanceMatrix.needsUpdate = true;
+}
+
+/* ============================================================
+   KATEX
+   ============================================================ */
+function renderFormulas(){
+  if(!window.katex) return;
+  document.querySelectorAll('.formula').forEach(el=>{
+    const tex = el.dataset.formula;
+    if(tex){
+      try{ katex.render(tex, el, {displayMode:true, throwOnError:false}); }
+      catch(e){ el.textContent = tex; }
+    }
+  });
+}
+const katexCheck = setInterval(()=>{
+  if(window.katex){
+    renderFormulas();
+    clearInterval(katexCheck);
+  }
+}, 100);
+
+/* ============================================================
+   CLOCK
+   ============================================================ */
+function updateClock(){
+  const d = new Date();
+  const hh = String(d.getHours()).padStart(2,'0');
+  const mm = String(d.getMinutes()).padStart(2,'0');
+  const ss = String(d.getSeconds()).padStart(2,'0');
+  document.getElementById('clock').textContent = `${hh}:${mm}:${ss}`;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+/* ============================================================
+   START
+   ============================================================ */
+resize();
+updatePVChart();
+animate();
+
+</script>
+</body>
+</html>

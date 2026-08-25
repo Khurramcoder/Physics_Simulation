@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vector Lab · Chapter 02 — Physical Quantities: Vectors &amp; Equilibrium</title>
+
+<!-- ============ FONTS ============ -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<!-- ============ TAILWIND (CDN) — slate-950 dashboard theme ============ -->
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    darkMode:'class',
+    theme:{ extend:{
+      fontFamily:{
+        disp:['"Space Grotesk"','sans-serif'],
+        body:['"IBM Plex Sans"','sans-serif'],
+        mono:['"IBM Plex Mono"','monospace'],
+      }
+    }}
+  };
+</script>
+
+<!-- ============ KaTeX ============ -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+
+<!-- ============ COMPONENT CSS ============ -->
+<style>
+  /* ---- range sliders ---- */
+  input[type=range]{ -webkit-appearance:none; appearance:none; width:100%; height:4px; border-radius:4px; background:#1e293b; outline:none; cursor:pointer; }
+  input[type=range]::-webkit-slider-thumb{ -webkit-appearance:none; width:14px; height:14px; border-radius:50%; background:#f59e0b; border:2px solid #020617; box-shadow:0 0 0 1px rgba(245,158,11,.55); transition:transform .15s; }
+  input[type=range]::-webkit-slider-thumb:hover{ transform:scale(1.25); }
+  input[type=range]::-moz-range-thumb{ width:12px; height:12px; border-radius:50%; background:#f59e0b; border:2px solid #020617; }
+  input[type=range].rA::-webkit-slider-thumb{ background:#ef4444; box-shadow:0 0 0 1px rgba(239,68,68,.55); }
+  input[type=range].rA::-moz-range-thumb{ background:#ef4444; }
+  input[type=range].rB::-webkit-slider-thumb{ background:#06b6d4; box-shadow:0 0 0 1px rgba(6,182,212,.55); }
+  input[type=range].rB::-moz-range-thumb{ background:#06b6d4; }
+  /* ---- number inputs ---- */
+  .numinp{ width:60px; background:#020617; border:1px solid #1e293b; border-radius:6px; color:#e2e8f0;
+           font-family:'IBM Plex Mono',monospace; font-size:11.5px; padding:3px 6px; text-align:right; transition:border-color .2s; }
+  .numinp:focus{ outline:none; border-color:#f59e0b; }
+  select.numinp{ width:100%; text-align:left; padding:9px 11px; font-size:13px; }
+  /* ---- stat cards ---- */
+  .stat{ background:#020617; border:1px solid #1e293b; border-radius:8px; padding:8px 10px; transition:border-color .25s, transform .25s; }
+  .stat:hover{ border-color:#334155; transform:translateY(-1px); }
+  .stat .k{ font-family:'IBM Plex Mono',monospace; font-size:9.5px; letter-spacing:.13em; text-transform:uppercase; color:#64748b; }
+  .stat .v{ font-family:'IBM Plex Mono',monospace; font-size:14px; font-weight:600; margin-top:2px; word-break:break-word; }
+  /* ---- theory cards ---- */
+  .theory-card{ background:#020617; border:1px solid #1e293b; border-radius:10px; padding:14px 16px; overflow-x:auto; }
+  .theory-card h4{ font-family:'IBM Plex Mono',monospace; font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; color:#f59e0b; margin-bottom:8px; }
+  .theory-card p{ font-size:12.5px; color:#94a3b8; margin-top:8px; line-height:1.55; }
+  /* ---- misc ---- */
+  .lg-chip{ display:inline-flex; align-items:center; gap:6px; font-family:'IBM Plex Mono',monospace; font-size:10.5px;
+            color:#94a3b8; border:1px solid #1e293b; border-radius:999px; padding:4px 10px; background:#020617; }
+  .lg-dot{ width:9px; height:9px; border-radius:2px; }
+  .btn{ font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:12.5px; border-radius:8px; padding:8px 12px;
+        border:1px solid #1e293b; background:#0f172a; color:#e2e8f0; cursor:pointer; transition:all .2s; }
+  .btn:hover{ border-color:#f59e0b; color:#f59e0b; transform:translateY(-1px); }
+  .pchip{ font-family:'IBM Plex Mono',monospace; font-size:10.5px; padding:5px 9px; border-radius:7px;
+          border:1px solid #1e293b; background:#020617; color:#94a3b8; cursor:pointer; transition:all .2s; }
+  .pchip:hover{ color:#10b981; border-color:#10b981; transform:translateY(-1px); }
+  .chk{ display:flex; align-items:center; gap:8px; font-size:12px; color:#94a3b8; cursor:pointer; user-select:none; }
+  .chk input{ accent-color:#f59e0b; width:14px; height:14px; }
+  ::-webkit-scrollbar{ width:9px; height:9px; } ::-webkit-scrollbar-thumb{ background:#1e293b; border-radius:6px; }
+</style>
+</head>
+
+<body class="bg-slate-950 text-slate-200 font-body antialiased flex flex-col min-h-screen lg:h-screen lg:overflow-hidden">
+
+<!-- ================================================================
+     HEADER — title · chapter tag · colour legend
+     ================================================================ -->
+<header class="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-slate-800 bg-slate-900/70 backdrop-blur px-5 py-3 shrink-0">
+  <div class="flex items-center gap-3">
+    <div class="h-10 w-10 grid place-items-center rounded-lg bg-emerald-500/15 border border-emerald-500/40 font-disp text-emerald-400 text-xl font-bold select-none">⨯</div>
+    <div>
+      <h1 class="font-disp text-lg font-bold tracking-tight leading-none">VECTOR <span class="text-amber-400">LAB</span></h1>
+      <p class="text-[11px] text-slate-500 font-mono mt-0.5">resolution · products · torque &amp; equilibrium</p>
+    </div>
+  </div>
+  <span class="font-mono text-[10.5px] tracking-[.18em] text-amber-400 border border-amber-400/40 bg-amber-400/10 rounded-full px-3 py-1.5">CH·02 · PHYSICAL QUANTITIES — VECTORS &amp; EQUILIBRIUM</span>
+  <div class="ml-auto flex flex-wrap gap-2">
+    <span class="lg-chip"><span class="lg-dot" style="background:#ef4444"></span>Vector A (or r)</span>
+    <span class="lg-chip"><span class="lg-dot" style="background:#06b6d4"></span>Vector B (or F)</span>
+    <span class="lg-chip"><span class="lg-dot" style="background:#10b981"></span>R · C · τ result</span>
+    <span class="lg-chip"><span class="lg-dot" style="background:#f59e0b"></span>components / arm d</span>
+  </div>
+</header>
+
+<!-- ================================================================
+     MIDDLE — control sidebar + 3D viewport
+     ================================================================ -->
+<div class="flex-1 min-h-0 flex flex-col lg:flex-row">
+
+  <!-- ============ CONTROL SIDEBAR ============ -->
+  <aside class="w-full lg:w-[368px] shrink-0 border-b lg:border-b-0 lg:border-r border-slate-800 bg-slate-900/50 overflow-y-auto">
+    <div class="p-4 space-y-5">
+
+      <!-- module selector -->
+      <section>
+        <label class="block text-[10px] font-mono tracking-[.16em] text-slate-500 uppercase mb-1.5">Module</label>
+        <select id="modeSel" class="numinp">
+          <option value="res">① Vector Resolution — components &amp; direction cosines</option>
+          <option value="add">② Vector Addition — head-to-tail rule</option>
+          <option value="dot">③ Scalar (Dot) Product — A · B</option>
+          <option value="cross">④ Vector (Cross) Product — A × B</option>
+          <option value="torque">⑤ Torque &amp; Rotational Equilibrium — τ = r × F</option>
+        </select>
+      </section>
+
+      <!-- VECTOR A -->
+      <section class="rounded-xl border border-red-500/25 bg-red-500/[.04] p-3">
+        <div class="flex items-center justify-between mb-2.5">
+          <span id="tA" class="font-disp font-semibold text-[12.5px] text-red-400">VECTOR A</span>
+          <span class="font-mono text-[10px] text-slate-500" id="magA">|A| = —</span>
+        </div>
+        <div class="space-y-2.5">
+          <div class="flex items-center gap-2"><span class="w-8 font-mono text-[11px] text-red-300" data-lab="ax">Aₓ</span><input type="range" class="rA" data-bind="ax" min="-5" max="5" step="0.1"><input type="number" class="numinp" data-bind="ax" step="0.1"></div>
+          <div class="flex items-center gap-2"><span class="w-8 font-mono text-[11px] text-red-300" data-lab="ay">Aᵧ</span><input type="range" class="rA" data-bind="ay" min="-5" max="5" step="0.1"><input type="number" class="numinp" data-bind="ay" step="0.1"></div>
+          <div class="flex items-center gap-2"><span class="w-8 font-mono text-[11px] text-red-300" data-lab="az">A_z</span><input type="range" class="rA" data-bind="az" min="-5" max="5" step="0.1"><input type="number" class="numinp" data-bind="az" step="0.1"></div>
+        </div>
+      </section>
+
+      <!-- VECTOR B -->
+      <section id="cardB" class="rounded-xl border border-cyan-500/25 bg-cyan-500/[.04] p-3">
+        <div class="flex items-center justify-between mb-2.5">
+          <span id="tB" class="font-disp font-semibold text-[12.5px] text-cyan-400">VECTOR B</span>
+          <span class="font-mono text-[10px] text-slate-500" id="magB">|B| = —</span>
+        </div>
+        <div class="space-y-2.5">
+          <div class="flex items-center gap-2"><span class="w-8 font-mono text-[11px] text-cyan-300" data-lab="bx">Bₓ</span><input type="range" class="rB" data-bind="bx" min="-5" max="5" step="0.1"><input type="number" class="numinp" data-bind="bx" step="0.1"></div>
+          <div class="flex items-center gap-2"><span class="w-8 font-mono text-[11px] text-cyan-300" data-lab="by">Bᵧ</span><input type="range" class="rB" data-bind="by" min="-5" max="5" step="0.1"><input type="number" class="numinp" data-bind="by" step="0.1"></div>
+          <div class="flex items-center gap-2"><span class="w-8 font-mono text-[11px] text-cyan-300" data-lab="bz">B_z</span><input type="range" class="rB" data-bind="bz" min="-5" max="5" step="0.1"><input type="number" class="numinp" data-bind="bz" step="0.1"></div>
+        </div>
+      </section>
+
+      <!-- module options -->
+      <section class="space-y-2">
+        <div data-opt="res"><label class="chk"><input type="checkbox" id="optBox" checked> Show construction (projection) lines</label></div>
+        <div data-opt="torque" class="space-y-2">
+          <label class="chk"><input type="checkbox" id="optBal"> Apply balancing torque −τ (equilibrium)</label>
+          <label class="chk"><input type="checkbox" id="optSpin" checked> Animate rotation (right-hand rule)</label>
+        </div>
+        <div id="presetRow" class="flex flex-wrap gap-1.5"></div>
+      </section>
+
+      <!-- LIVE ANALYTICAL DISPLAY -->
+      <section class="pt-1 border-t border-slate-800">
+        <label class="block text-[10px] font-mono tracking-[.16em] text-slate-500 uppercase mb-2 pt-3">Live analytical display</label>
+        <div id="formulaChip" class="mb-2 px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-center overflow-x-auto"></div>
+        <div id="readouts" class="grid grid-cols-2 gap-2"></div>
+      </section>
+
+      <div class="flex gap-2 pt-1">
+        <button id="btnFit" class="btn flex-1">⛶ Reset camera</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ============ 3D VIEWPORT ============ -->
+  <main class="relative flex-1 min-h-[340px] lg:min-h-0 bg-slate-950">
+    <div id="viewport" class="absolute inset-0"></div>
+    <div id="modeBadge" class="absolute top-3 left-3 px-3 py-2 rounded-lg border border-slate-800 bg-slate-900/85 backdrop-blur font-mono text-[11px] text-slate-300 pointer-events-none select-none max-w-[300px]"></div>
+    <div class="absolute bottom-3 right-3 font-mono text-[10px] text-slate-600 pointer-events-none select-none">
+      drag · orbit&nbsp;&nbsp;|&nbsp;&nbsp;right-drag · pan&nbsp;&nbsp;|&nbsp;&nbsp;scroll · zoom
+    </div>
+    <div id="glFail" class="hidden absolute inset-0 grid place-items-center text-center text-slate-500 text-sm p-8">
+      ⚠ Three.js could not be loaded (offline?). Analytical readouts still work.
+    </div>
+  </main>
+</div>
+
+<!-- ================================================================
+     BOTTOM DRAWER — theory & derivations (KaTeX)
+     ================================================================ -->
+<section class="border-t border-slate-800 bg-slate-900/80 backdrop-blur shrink-0">
+  <button id="drawerToggle" class="w-full flex items-center justify-between px-5 py-2.5 hover:bg-white/[.02] transition-colors">
+    <span class="font-disp font-semibold text-[13px] tracking-wide"><span id="drawerMode" class="text-amber-400">VECTOR RESOLUTION</span> <span class="text-slate-500">· THEORY &amp; DERIVATION</span></span>
+    <span id="drawerChev" class="text-slate-500 transition-transform duration-300">▾</span>
+  </button>
+  <div id="drawerBody" class="px-5 overflow-y-auto transition-all duration-300" style="max-height:250px">
+    <div id="theoryContent" class="grid gap-3 md:grid-cols-2 xl:grid-cols-4 pb-5"></div>
+  </div>
+</section>
+
+<!-- ============ THREE.JS + ORBITCONTROLS ============ -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+<script>
+/* ================================================================================
+   VECTOR LAB — F.Sc Physics, Chapter 02: Vectors & Equilibrium
+   State → analytic engine → Three.js scene update → animation loop
+   ================================================================================ */
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+
+/* ---------------- 0 · STATE ---------------- */
+const P={ ax:3, ay:4, az:0,  bx:-2, by:3, bz:0 };
+let MODE='res';
+const MODE_NAMES={ res:'VECTOR RESOLUTION', add:'VECTOR ADDITION — HEAD-TO-TAIL',
+                   dot:'SCALAR (DOT) PRODUCT', cross:'VECTOR (CROSS) PRODUCT',
+                   torque:'TORQUE & ROTATIONAL EQUILIBRIUM' };
+const MODE_DESC={ res:'A vector split into three rectangular components', add:'R = A + B by the head-to-tail rule',
+                  dot:'A · B = |A||B| cos θ — a scalar', cross:'C = A × B — perpendicular to both',
+                  torque:'τ = r × F about the pivot at the origin' };
+const FORMULA={
+  res:'\\vec{A}=A_x\\hat{\\imath}+A_y\\hat{\\jmath}+A_z\\hat{k},\\qquad |\\vec{A}|=\\sqrt{A_x^{2}+A_y^{2}+A_z^{2}}',
+  add:'\\vec{R}=\\vec{A}+\\vec{B}=(A_x{+}B_x)\\hat{\\imath}+(A_y{+}B_y)\\hat{\\jmath}+(A_z{+}B_z)\\hat{k}',
+  dot:'\\vec{A}\\cdot\\vec{B}=|A||B|\\cos\\theta=A_xB_x+A_yB_y+A_zB_z',
+  cross:'\\vec{C}=\\vec{A}\\times\\vec{B}=|A||B|\\sin\\theta\\;\\hat{n}',
+  torque:'\\vec{\\tau}=\\vec{r}\\times\\vec{F},\\qquad \\tau=rF\\sin\\theta=F\\,d'
+};
+const f2=x=>(Math.abs(x)<5e-4?0:x).toFixed(2);
+const v3=v=>`(${f2(v.x)}, ${f2(v.y)}, ${f2(v.z)})`;
+const Av=()=>new THREE.Vector3(P.ax,P.ay,P.az);
+const Bv=()=>new THREE.Vector3(P.bx,P.by,P.bz);
+const capLen=(v,max=7.5)=>{ const l=v.length(); return l<=max||l<1e-6? v.clone() : v.clone().multiplyScalar(max/l); };
+
+/* ---------------- 1 · THREE.JS SCENE ---------------- */
+const vp=$('viewport');
+let scene,camera,renderer,controls,clock;
+let arrowA,arrowB,arrowR,arrowC,arrowTau,arrowTauNeg,compX,compY,compZ;
+let construct,ghostB0,ghostA2,arc,arcHead,projDash,projArrow,planeMesh;
+let wheel,pivot,armDash,loaDash,lblD;
+let lblA,lblB,lblR,lblC,lblTau,thetaSpr;
+let wheelBase=new THREE.Quaternion(), spinAngle=0, spinVel=0, tauMagNow=0, tauDirNow=new THREE.Vector3(0,1,0);
+
+function mat(color,opts={}){ return new THREE.MeshStandardMaterial(Object.assign({color,roughness:.4,metalness:.15,emissive:color,emissiveIntensity:.22},opts)); }
+function dashMat(color,op=.8){ return new THREE.LineDashedMaterial({color,dashSize:.22,gapSize:.16,transparent:true,opacity:op}); }
+
+/* arrow = cylinder shaft (pivot at base) + cone head; setArrow aims +Y along vector */
+function makeArrow(color,op=1){
+  const g=new THREE.Group();
+  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,1,12), mat(color,{transparent:op<1,opacity:op}));
+  shaft.geometry.translate(0,.5,0); shaft.castShadow=true;
+  const head=new THREE.Mesh(new THREE.ConeGeometry(.14,.34,16), mat(color,{transparent:op<1,opacity:op}));
+  head.castShadow=true;
+  g.add(shaft,head); g.visible=false; scene.add(g); return g;
+}
+const UP=new THREE.Vector3(0,1,0);
+function setArrow(g,from,vec){
+  const len=vec.length();
+  if(len<.02){ g.visible=false; return; }
+  g.visible=true;
+  g.position.copy(from);
+  g.quaternion.setFromUnitVectors(UP, vec.clone().normalize());
+  const sl=Math.max(.01,len-.34);
+  g.children[0].scale.set(1,sl,1);
+  g.children[1].position.y=sl+.17;
+}
+function makeDashLine(color,op){ const l=new THREE.Line(new THREE.BufferGeometry(),dashMat(color,op)); l.visible=false; scene.add(l); return l; }
+function makeDashSegs(color,op){ const l=new THREE.LineSegments(new THREE.BufferGeometry(),dashMat(color,op)); l.visible=false; scene.add(l); return l; }
+function setDash(line,pts){
+  line.geometry.dispose();
+  if(!pts||pts.length<2){ line.visible=false; line.geometry=new THREE.BufferGeometry(); return; }
+  line.geometry=new THREE.BufferGeometry().setFromPoints(pts);
+  line.computeLineDistances(); line.visible=true;
+}
+function setDashSegs(line,pts){
+  line.geometry.dispose();
+  if(!pts||pts.length<2){ line.visible=false; line.geometry=new THREE.BufferGeometry(); return; }
+  line.geometry=new THREE.BufferGeometry().setFromPoints(pts);
+  line.computeLineDistances(); line.visible=true;
+}
+/* canvas text sprite (labels, θ readout) */
+function makeSprite(text,color,scale=1){
+  const c=document.createElement('canvas'); c.width=256; c.height=96;
+  const tex=new THREE.CanvasTexture(c);
+  const spr=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
+  spr.scale.set(2.2*scale,.82*scale,1); spr.visible=false; scene.add(spr);
+  spr.userData={c,tex}; setSprText(spr,text,color); return spr;
+}
+function setSprText(spr,text,color='#e2e8f0'){
+  const g=spr.userData.c.getContext('2d');
+  g.clearRect(0,0,256,96);
+  g.font='bold 42px "IBM Plex Mono",monospace'; g.fillStyle=color;
+  g.textAlign='center'; g.textBaseline='middle'; g.fillText(text,128,48);
+  spr.userData.tex.needsUpdate=true;
+}
+function setLabel(spr,from,vec,off){
+  if(!spr||vec.length()<.05){ if(spr) spr.visible=false; return; }
+  spr.visible=true;
+  spr.position.copy(from).addScaledVector(vec,.52).add(off);
+}
+
+function initGL(){
+  if(!window.THREE){ $('glFail').classList.remove('hidden'); return false; }
+  scene=new THREE.Scene();
+  scene.background=new THREE.Color(0x020617);
+  scene.fog=new THREE.Fog(0x020617,26,72);
+
+  camera=new THREE.PerspectiveCamera(52,1,.1,200);
+  camera.position.set(9,6.5,11.5);
+
+  renderer=new THREE.WebGLRenderer({antialias:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+  renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.outputEncoding=THREE.sRGBEncoding;
+  vp.appendChild(renderer.domElement);
+
+  controls=new THREE.OrbitControls(camera,renderer.domElement);
+  controls.enableDamping=true; controls.dampingFactor=.08;
+  controls.target.set(0,0,0);
+
+  /* lights */
+  scene.add(new THREE.HemisphereLight(0x94b8dd,0x05070c,.6));
+  const sun=new THREE.DirectionalLight(0xfff6e0,1.0);
+  sun.position.set(8,14,6); sun.castShadow=true;
+  sun.shadow.mapSize.set(1024,1024);
+  Object.assign(sun.shadow.camera,{left:-9,right:9,top:9,bottom:-9,near:1,far:40});
+  scene.add(sun);
+
+  /* grid + shadow catcher */
+  scene.add(new THREE.GridHelper(12,12,0x334155,0x1e293b));
+  const catcher=new THREE.Mesh(new THREE.PlaneGeometry(40,40),new THREE.ShadowMaterial({opacity:.22}));
+  catcher.rotation.x=-Math.PI/2; catcher.position.y=-.001; catcher.receiveShadow=true; scene.add(catcher);
+
+  /* coordinate axes + labels */
+  const axMat=mat(0x475569,{emissiveIntensity:.05});
+  [[new THREE.Vector3(1,0,0),'x'],[new THREE.Vector3(0,1,0),'y'],[new THREE.Vector3(0,0,1),'z']].forEach(([d,l])=>{
+    const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,6.4,8),axMat);
+    shaft.geometry.translate(0,3.2,0);
+    const g=new THREE.Group(); g.add(shaft);
+    const head=new THREE.Mesh(new THREE.ConeGeometry(.09,.3,12),axMat); head.position.y=6.55; g.add(head);
+    g.quaternion.setFromUnitVectors(UP,d); scene.add(g);
+    const s=makeSprite(l,'#94a3b8',.8); s.visible=true; s.position.copy(d).multiplyScalar(7.2);
+  });
+  /* origin + pivot */
+  const origin=new THREE.Mesh(new THREE.SphereGeometry(.09,14,10),new THREE.MeshBasicMaterial({color:0xcbd5e1}));
+  scene.add(origin);
+  pivot=new THREE.Mesh(new THREE.SphereGeometry(.17,18,12),mat(0xcbd5e1,{emissiveIntensity:.1}));
+  pivot.visible=false; scene.add(pivot);
+
+  /* primary arrows */
+  arrowA=makeArrow(0xef4444); arrowB=makeArrow(0x06b6d4);
+  arrowR=makeArrow(0x10b981); arrowC=makeArrow(0x10b981);
+  arrowTau=makeArrow(0x10b981); arrowTauNeg=makeArrow(0x10b981,.5);
+  compX=makeArrow(0xf59e0b); compY=makeArrow(0xf59e0b); compZ=makeArrow(0xf59e0b);
+  projArrow=makeArrow(0xf59e0b);
+
+  /* dashed helpers */
+  construct=setDashSegs ? makeDashSegs(0x64748b,.55) : null;
+  ghostB0=makeDashLine(0x06b6d4,.5); ghostA2=makeDashLine(0xef4444,.5);
+  arc=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0xf59e0b,transparent:true,opacity:.9}));
+  arc.visible=false; scene.add(arc);
+  arcHead=new THREE.Mesh(new THREE.ConeGeometry(.09,.26,12),new THREE.MeshBasicMaterial({color:0xf59e0b}));
+  arcHead.visible=false; scene.add(arcHead);
+  projDash=makeDashLine(0x94a3b8,.6);
+  armDash=makeDashLine(0xf59e0b,.85);
+  loaDash=makeDashLine(0x06b6d4,.35);
+
+  /* plane spanned by A,B (cross module) */
+  const pg=new THREE.BufferGeometry();
+  pg.setAttribute('position',new THREE.BufferAttribute(new Float32Array(9),3));
+  planeMesh=new THREE.Mesh(pg,new THREE.MeshBasicMaterial({color:0xe2e8f0,transparent:true,opacity:.06,side:THREE.DoubleSide,depthWrite:false}));
+  planeMesh.visible=false; scene.add(planeMesh);
+
+  /* torque wheel (rotation indicator) */
+  wheel=new THREE.Group();
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.6,.045,10,60),mat(0x10b981,{transparent:true,opacity:.8}));
+  ring.rotation.x=Math.PI/2;
+  const disc=new THREE.Mesh(new THREE.CircleGeometry(1.6,48),new THREE.MeshBasicMaterial({color:0x10b981,transparent:true,opacity:.07,side:THREE.DoubleSide,depthWrite:false}));
+  disc.rotation.x=-Math.PI/2;
+  const marker=new THREE.Mesh(new THREE.SphereGeometry(.1,12,10),new THREE.MeshBasicMaterial({color:0xf8fafc}));
+  marker.position.set(1.6,0,0);
+  wheel.add(ring,disc,marker); wheel.visible=false; scene.add(wheel);
+
+  /* labels */
+  lblA=makeSprite('A','#ef4444'); lblB=makeSprite('B','#06b6d4'); lblR=makeSprite('R','#10b981');
+  lblC=makeSprite('C','#10b981'); lblTau=makeSprite('τ','#10b981'); lblD=makeSprite('d','#f59e0b',.85);
+  thetaSpr=makeSprite('θ','#f59e0b',.9);
+
+  clock=new THREE.Clock();
+  new ResizeObserver(()=>{ const w=vp.clientWidth,h=vp.clientHeight; if(!w||!h)return;
+    camera.aspect=w/h; camera.updateProjectionMatrix(); renderer.setSize(w,h); }).observe(vp);
+  return true;
+}
+
+/* ---------------- 2 · GEOMETRY BUILDERS ---------------- */
+function buildArc(A,B,origin){
+  const la=A.length(),lb=B.length();
+  if(la<.05||lb<.05){ arc.visible=false; arcHead.visible=false; thetaSpr.visible=false; return 0; }
+  const uA=A.clone().normalize(),uB=B.clone().normalize();
+  const dot=THREE.MathUtils.clamp(uA.dot(uB),-1,1), ang=Math.acos(dot);
+  if(ang<.02){ arc.visible=false; arcHead.visible=false; thetaSpr.visible=false; return ang; }
+  const r=THREE.MathUtils.clamp(Math.min(la,lb)*.42,.8,2.2), pts=[];
+  for(let i=0;i<=32;i++) pts.push(new THREE.Vector3().copy(uA).lerp(uB,i/32).normalize().multiplyScalar(r).add(origin));
+  arc.geometry.dispose(); arc.geometry=new THREE.BufferGeometry().setFromPoints(pts); arc.visible=true;
+  /* arrowhead at arc end showing rotation sense A→B */
+  const tang=pts[32].clone().sub(pts[30]).normalize();
+  arcHead.position.copy(pts[32]); arcHead.quaternion.setFromUnitVectors(UP,tang); arcHead.visible=true;
+  /* θ label at arc midpoint */
+  const mid=new THREE.Vector3().copy(uA).lerp(uB,.5).normalize().multiplyScalar(r*1.28).add(origin);
+  thetaSpr.position.copy(mid); setSprText(thetaSpr,'θ = '+(ang*180/Math.PI).toFixed(1)+'°','#f59e0b'); thetaSpr.visible=true;
+  return ang;
+}
+
+/* ---------------- 3 · ANALYTIC ENGINE + READOUTS ---------------- */
+function stat(label,val,color='text-slate-200',wide=false){
+  return `<div class="stat ${wide?'col-span-2':''}"><div class="k">${label}</div><div class="v ${color}">${val}</div></div>`;
+}
+function angleClass(t){ return t<89.5?['acute — positive','#10b981']: t<=90.5?['right angle — zero','#f59e0b']:['obtuse — negative','#f87171']; }
+
+function refresh(){
+  const A=Av(),B=Bv(),la=A.length(),lb=B.length();
+  $('magA').textContent='|A| = '+f2(la); $('magB').textContent=(MODE==='torque'?'|F| = ':'|B| = ')+f2(lb);
+
+  /* hide all dynamics */
+  [arrowA,arrowB,arrowR,arrowC,arrowTau,arrowTauNeg,compX,compY,compZ,construct,ghostB0,ghostA2,
+   arc,arcHead,projDash,projArrow,planeMesh,wheel,pivot,armDash,loaDash,lblA,lblB,lblR,lblC,lblTau,lblD,thetaSpr]
+   .forEach(o=>{ if(o) o.visible=false; });
+
+  const O=new THREE.Vector3();
+  let html='';
+
+  /* ---------- MODULE 1 · RESOLUTION ---------- */
+  if(MODE==='res'){
+    setArrow(arrowA,O,A);
+    setLabel(lblA,O,A,new THREE.Vector3(.25,.3,.25));
+    setArrow(compX,O,new THREE.Vector3(P.ax,0,0));
+    setArrow(compY,O,new THREE.Vector3(0,P.ay,0));
+    setArrow(compZ,O,new THREE.Vector3(0,0,P.az));
+    if($('optBox').checked && la>.02){
+      const T=A, Fx=new THREE.Vector3(P.ax,0,P.az);
+      setDashSegs(construct,[ T,Fx, Fx,new THREE.Vector3(P.ax,0,0), Fx,new THREE.Vector3(0,0,P.az) ]);
+    }
+    if(la>.02){
+      const l=P.ax/la,m=P.ay/la,n=P.az/la;
+      const d=x=>(Math.acos(THREE.MathUtils.clamp(x,-1,1))*180/Math.PI);
+      html+= stat('|A| = √(Aₓ²+Aᵧ²+A_z²)', f2(la),'text-emerald-400');
+      html+= stat('unit vector Â', v3(new THREE.Vector3(l,m,n)).replace(/,/g,' ,'),'text-slate-200');
+      html+= stat('cos α = Aₓ/|A|', f2(l)+'  →  α = '+f2(d(l))+'°','text-amber-400');
+      html+= stat('cos β = Aᵧ/|A|', f2(m)+'  →  β = '+f2(d(m))+'°','text-amber-400');
+      html+= stat('cos γ = A_z/|A|', f2(n)+'  →  γ = '+f2(d(n))+'°','text-amber-400');
+      html+= stat('l² + m² + n²', f2(l*l+m*m+n*n)+'  ✓','text-emerald-400');
+    } else html+= stat('vector A','zero — direction undefined','text-slate-500',true);
+  }
+
+  /* ---------- MODULE 2 · ADDITION ---------- */
+  else if(MODE==='add'){
+    const R=A.clone().add(B);
+    setArrow(arrowA,O,A);                          /* A from origin            */
+    setArrow(arrowB,A,B);                          /* B from head of A         */
+    setArrow(arrowR,O,R);                          /* resultant O → head of B  */
+    setDash(ghostB0,[O,B]);                        /* free-vector ghosts       */
+    setDash(ghostA2,[B,R]);
+    setLabel(lblA,O,A,new THREE.Vector3(.25,.3,.25));
+    setLabel(lblB,A,B,new THREE.Vector3(.25,.3,.25));
+    setLabel(lblR,O,R,new THREE.Vector3(-.2,-.35,.25));
+    const lr=R.length();
+    html+= stat('R = A + B (components)', v3(R),'text-emerald-400',true);
+    html+= stat('|R|', f2(lr),'text-emerald-400');
+    html+= stat('|A| + |B|', f2(la+lb),'text-slate-400');
+    if(lr>.02){
+      html+= stat('direction cosines of R', `( ${f2(R.x/lr)} , ${f2(R.y/lr)} , ${f2(R.z/lr)} )`,'text-amber-400',true);
+    }
+    html+= stat('triangle inequality', `|R| ≤ |A|+|B| → ${f2(lr)} ≤ ${f2(la+lb)} ✓`,'text-slate-300',true);
+  }
+
+  /* ---------- MODULE 3 · DOT PRODUCT ---------- */
+  else if(MODE==='dot'){
+    setArrow(arrowA,O,A); setArrow(arrowB,O,B);
+    setLabel(lblA,O,A,new THREE.Vector3(.25,.3,.25));
+    setLabel(lblB,O,B,new THREE.Vector3(.25,.3,.25));
+    const ang=buildArc(A,B,O);
+    const dot=la>.02&&lb>.02?A.dot(B):0;
+    const cos=la>.02&&lb>.02?dot/(la*lb):0;
+    /* projection of B on A */
+    if(la>.02){
+      const foot=A.clone().normalize().multiplyScalar(B.dot(A.clone().normalize()));
+      setArrow(projArrow,O,foot);
+      setDash(projDash,[B,foot]);
+    }
+    const deg=ang*180/Math.PI, cls=angleClass(deg);
+    html+= stat('angle θ between A & B', la>.02&&lb>.02? f2(deg)+'° — <span style="color:'+cls[1]+'">'+cls[0]+'</span>':'—', 'text-amber-400',true);
+    html+= stat('cos θ', f2(cos),'text-slate-200');
+    html+= stat('A · B = |A||B| cos θ', `<span class="text-lg">${f2(dot)}</span>`,'text-emerald-400');
+    html+= stat('component form', `${f2(P.ax)}·${f2(P.bx)} + ${f2(P.ay)}·${f2(P.by)} + ${f2(P.az)}·${f2(P.bz)}`,'text-slate-400');
+    html+= stat('scalar projection of B on A', f2(lb*cos)+'  (= |B| cos θ)','text-amber-400',true);
+  }
+
+  /* ---------- MODULE 4 · CROSS PRODUCT ---------- */
+  else if(MODE==='cross'){
+    setArrow(arrowA,O,A); setArrow(arrowB,O,B);
+    setLabel(lblA,O,A,new THREE.Vector3(.25,.3,.25));
+    setLabel(lblB,O,B,new THREE.Vector3(.25,.3,.25));
+    const ang=buildArc(A,B,O);
+    /* spanned plane */
+    if(la>.02&&lb>.02){
+      const pos=planeMesh.geometry.attributes.position;
+      pos.setXYZ(0,0,0,0); pos.setXYZ(1,A.x,A.y,A.z); pos.setXYZ(2,B.x,B.y,B.z);
+      pos.needsUpdate=true; planeMesh.visible=true;
+    }
+    const C=new THREE.Vector3().crossVectors(A,B);
+    setArrow(arrowC,O,capLen(C));
+    setLabel(lblC,O,capLen(C),new THREE.Vector3(.3,.25,.3));
+    const lc=C.length(), sin=la>.02&&lb>.02?lc/(la*lb):0;
+    html+= stat('C = A × B (determinant form)', v3(C),'text-emerald-400',true);
+    html+= stat('|C| = |A||B| sin θ', `<span class="text-lg">${f2(lc)}</span>`,'text-emerald-400');
+    html+= stat('θ , sin θ', la>.02&&lb>.02? f2(ang*180/Math.PI)+'° , '+f2(sin):'—','text-amber-400');
+    html+= stat('area of parallelogram', f2(lc)+'  unit²','text-slate-200');
+    if(lc>.02) html+= stat('unit vector Ĉ (right-hand rule)', v3(C.clone().normalize()),'text-slate-200',true);
+    else html+= stat('warning','A ∥ B (or zero vector) → C = 0','text-red-400',true);
+    html+= stat('orthogonality check', `C·A = ${f2(C.dot(A))} ,  C·B = ${f2(C.dot(B))}  ✓`,'text-emerald-400',true);
+  }
+
+  /* ---------- MODULE 5 · TORQUE ---------- */
+  else if(MODE==='torque'){
+    const r=A,F=B;
+    pivot.visible=true;
+    setArrow(arrowA,O,r);                          /* position vector r        */
+    setArrow(arrowB,r,F);                          /* force applied at r       */
+    setLabel(lblA,O,r,new THREE.Vector3(.25,.3,.25));
+    setLabel(lblB,r,F,new THREE.Vector3(.25,.3,.25));
+    const tau=new THREE.Vector3().crossVectors(r,F);
+    tauMagNow=tau.length();
+    setArrow(arrowTau,O,capLen(tau));
+    setLabel(lblTau,O,capLen(tau),new THREE.Vector3(.3,.25,.3));
+    buildArc(r,F,O);
+    /* line of action of F + moment arm d */
+    const lF=F.length();
+    if(lF>.02){
+      const Fh=F.clone().normalize();
+      setDash(loaDash,[ r.clone().addScaledVector(Fh,-3.2), r.clone().addScaledVector(Fh,3.8) ]);
+      const foot=r.clone().addScaledVector(Fh,-r.dot(Fh));
+      if(foot.length()>.02){
+        setDash(armDash,[O,foot]);
+        lblD.visible=true; lblD.position.copy(foot).multiplyScalar(.5).add(new THREE.Vector3(.2,.25,.2));
+      }
+    }
+    /* balancing torque & equilibrium */
+    const bal=$('optBal').checked;
+    if(bal){ setArrow(arrowTauNeg,O,capLen(tau.clone().negate())); }
+    /* rotation wheel oriented ⊥ to τ */
+    if(tauMagNow>.02){
+      tauDirNow=tau.clone().normalize();
+      wheelBase.setFromUnitVectors(UP,tauDirNow);
+      wheel.visible=true;
+    }
+    const lr=r.length(), ang=lr>.02&&lF>.02?Math.acos(THREE.MathUtils.clamp(r.clone().normalize().dot(F.clone().normalize()),-1,1)):0;
+    const d=lr*Math.sin(ang);
+    html+= stat('τ = r × F', v3(tau),'text-emerald-400',true);
+    html+= stat('|τ| = rF sin θ', `<span class="text-lg">${f2(tauMagNow)}</span> N·m`,'text-emerald-400');
+    html+= stat('θ between r and F', lr>.02&&lF>.02? f2(ang*180/Math.PI)+'°':'—','text-amber-400');
+    html+= stat('moment arm d = r sin θ', f2(d)+' m','text-amber-400');
+    html+= stat('τ = F · d (check)', `${f2(lF)} × ${f2(d)} = ${f2(lF*d)}`,'text-slate-400');
+    html+= bal
+      ? stat('net torque Στ','τ + (−τ) = 0 → <b>rotational equilibrium ✓</b>','text-emerald-400',true)
+      : stat('net torque Στ', `= τ ≠ 0 → body angularly accelerates`,'text-red-400',true);
+    html+= stat('full static equilibrium needs','ΣF = 0 <i>and</i> Στ = 0','text-slate-400',true);
+  }
+
+  $('readouts').innerHTML=html;
+}
+
+/* ---------------- 4 · ANIMATION LOOP ---------------- */
+const qTmp=new THREE.Quaternion(), YAXIS=new THREE.Vector3(0,1,0);
+function animate(){
+  requestAnimationFrame(animate);
+  if(!renderer) return;
+  const dt=Math.min(clock.getDelta(),.05);
+  /* torque wheel spin — rate ∝ net torque, sense = right-hand rule about τ̂ */
+  if(MODE==='torque'&&wheel.visible){
+    const net=$('optBal').checked?0:tauMagNow;
+    const target=$('optSpin').checked? Math.min(2.6,net*.12):0;
+    spinVel+=(target-spinVel)*Math.min(1,dt*4);
+    spinAngle+=spinVel*dt;
+    wheel.quaternion.copy(wheelBase).multiply(qTmp.setFromAxisAngle(YAXIS,spinAngle));
+  }
+  controls.update();
+  renderer.render(scene,camera);
+}
+
+/* ---------------- 5 · UI BINDING ---------------- */
+['ax','ay','az','bx','by','bz'].forEach(k=>{
+  const els=document.querySelectorAll(`[data-bind="${k}"]`);
+  els.forEach(el=>el.addEventListener('input',()=>{
+    const v=parseFloat(el.value); if(isNaN(v))return;
+    P[k]=v; els.forEach(o=>{ if(o!==el)o.value=v; });
+    refresh();
+  }));
+});
+function syncAll(){ ['ax','ay','az','bx','by','bz'].forEach(k=>{
+  document.querySelectorAll(`[data-bind="${k}"]`).forEach(el=>el.value=P[k]); }); }
+['optBox','optBal','optSpin'].forEach(id=>$(id).addEventListener('change',refresh));
+$('btnFit').addEventListener('click',()=>{ camera.position.set(9,6.5,11.5); controls.target.set(0,0,0); controls.update(); });
+
+/* presets (per module) */
+function perpTo(v){
+  const axes=[new THREE.Vector3(1,0,0),new THREE.Vector3(0,1,0),new THREE.Vector3(0,0,1)];
+  let best=null,bl=-1;
+  axes.forEach(a=>{ const c=Math.abs(v.dot(a)); if(c<bl||bl<0){ /* pick least-aligned */ } });
+  /* choose axis most perpendicular to v */
+  axes.forEach(a=>{ const d=Math.abs(v.dot(a)); if(best===null||d<bl){ best=a; bl=d; } });
+  const p=new THREE.Vector3().crossVectors(v,best);
+  if(p.length()<.05) p.set(1,0,0);
+  return p.normalize().multiplyScalar(3);
+}
+const round1=v=>Math.round(v*10)/10;
+function setB(v){ P.bx=round1(v.x); P.by=round1(v.y); P.bz=round1(v.z); syncAll(); refresh(); }
+const PRESETS={
+  dot:[ ['A ⟂ B',()=>{const A=Av();setB(A.length()<.05?new THREE.Vector3(0,3,0):perpTo(A));}],
+        ['A ∥ B',()=>{const A=Av();setB((A.length()<.05?new THREE.Vector3(3,0,0):A).multiplyScalar(.8));}],
+        ['anti-parallel',()=>{const A=Av();setB((A.length()<.05?new THREE.Vector3(3,0,0):A).multiplyScalar(-.8));}] ],
+  cross:[['A ⟂ B',()=>{const A=Av();setB(A.length()<.05?new THREE.Vector3(0,3,0):perpTo(A));}],
+        ['A ∥ B → C=0',()=>{const A=Av();setB((A.length()<.05?new THREE.Vector3(3,0,0):A).multiplyScalar(.8));}] ],
+  torque:[['F ⟂ r (max τ)',()=>{const A=Av();setB(A.length()<.05?new THREE.Vector3(0,3,0):perpTo(A));}],
+        ['F ∥ r → τ=0',()=>{const A=Av();setB((A.length()<.05?new THREE.Vector3(3,0,0):A).multiplyScalar(.8));}] ]
+};
+function buildPresets(){
+  const row=$('presetRow'); row.innerHTML='';
+  (PRESETS[MODE]||[]).forEach(([name,fn])=>{
+    const b=document.createElement('button'); b.className='pchip'; b.textContent=name;
+    b.addEventListener('click',fn); row.appendChild(b);
+  });
+}
+
+/* ---------------- 6 · KaTeX (formula chip + theory drawer) ---------------- */
+let katexReady=false;
+const K_OPTS={delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false},{left:'\\(',right:'\\)',display:false}],throwOnError:false};
+
+function renderFormula(){
+  if(!katexReady) return;
+  try{ $('formulaChip').innerHTML=katex.renderToString(FORMULA[MODE],{displayMode:false,throwOnError:false}); }
+  catch(e){ $('formulaChip').textContent=FORMULA[MODE]; }
+}
+const THEORY={
+res:`
+<div class="theory-card"><h4>Rectangular components</h4>
+$$\\vec{A}=A_x\\hat{\\imath}+A_y\\hat{\\jmath}+A_z\\hat{k}$$
+<p>Every vector in 3-D space splits uniquely into three mutually perpendicular parts. The amber arrows are the components; the dashed lines are their projections.</p></div>
+<div class="theory-card"><h4>Magnitude</h4>
+$$|\\vec{A}|=\\sqrt{A_x^{2}+A_y^{2}+A_z^{2}}$$
+<p>Apply Pythagoras twice: first in the base plane $\\sqrt{A_x^2+A_z^2}$, then with the vertical component.</p></div>
+<div class="theory-card"><h4>Direction cosines</h4>
+$$l=\\cos\\alpha=\\frac{A_x}{|A|},\\quad m=\\cos\\beta=\\frac{A_y}{|A|},\\quad n=\\cos\\gamma=\\frac{A_z}{|A|}$$
+<p>The angles α, β, γ that $\\vec A$ makes with the x, y, z axes. They always obey $l^2+m^2+n^2=1$ — verify it live.</p></div>
+<div class="theory-card"><h4>Unit vector</h4>
+$$\\hat{A}=\\frac{\\vec{A}}{|\\vec{A}|}=l\\hat{\\imath}+m\\hat{\\jmath}+n\\hat{k}$$
+<p>Dividing a vector by its magnitude keeps only direction — the building block of every product below.</p></div>`,
+add:`
+<div class="theory-card"><h4>Head-to-tail rule</h4>
+<p>Draw $\\vec A$ from the origin, then draw $\\vec B$ starting from the <b>head</b> of $\\vec A$. The resultant $\\vec R$ joins the tail of the first to the head of the last.</p></div>
+<div class="theory-card"><h4>Component form</h4>
+$$\\vec{R}=\\vec{A}+\\vec{B}=(A_x+B_x)\\hat{\\imath}+(A_y+B_y)\\hat{\\jmath}+(A_z+B_z)\\hat{k}$$
+<p>Vectors add component-by-component — this is why resolving vectors is so powerful.</p></div>
+<div class="theory-card"><h4>Laws of addition</h4>
+$$\\vec{A}+\\vec{B}=\\vec{B}+\\vec{A}\\qquad (\\vec{A}+\\vec{B})+\\vec{C}=\\vec{A}+(\\vec{B}+\\vec{C})$$
+<p>Addition is commutative and associative. For many vectors the rule extends to the <b>polygon rule</b>.</p></div>
+<div class="theory-card"><h4>Triangle inequality</h4>
+$$|\\vec{A}+\\vec{B}|\\le |\\vec{A}|+|\\vec{B}|$$
+<p>Equality holds only when the vectors are parallel. Watch the readout as you rotate $\\vec B$.</p></div>`,
+dot:`
+<div class="theory-card"><h4>Definition</h4>
+$$\\vec{A}\\cdot\\vec{B}=|A||B|\\cos\\theta$$
+<p>The dot product of two vectors is a <b>scalar</b>: magnitude of one times the projection of the other.</p></div>
+<div class="theory-card"><h4>Component form</h4>
+$$\\vec{A}\\cdot\\vec{B}=A_xB_x+A_yB_y+A_zB_z$$
+<p>Because $\\hat{\\imath}\\cdot\\hat{\\imath}=1$ while $\\hat{\\imath}\\cdot\\hat{\\jmath}=0$ for perpendicular unit vectors.</p></div>
+<div class="theory-card"><h4>Reading the sign</h4>
+<p>$\\theta<90^{\\circ}\\Rightarrow \\vec A\\cdot\\vec B>0$ (acute) · $\\theta=90^{\\circ}\\Rightarrow 0$ · $\\theta>90^{\\circ}\\Rightarrow <0$ (obtuse). Work done by a force is the classic example: $W=\\vec{F}\\cdot\\vec{s}$.</p></div>
+<div class="theory-card"><h4>Projection</h4>
+$$\\text{proj}_{A}\\,\\vec{B}=\\left(\\frac{\\vec{B}\\cdot\\vec{A}}{|A|}\\right)\\hat{A}$$
+<p>The amber arrow in the scene is exactly this projection — the “shadow” of $\\vec B$ cast onto $\\vec A$.</p></div>`,
+cross:`
+<div class="theory-card"><h4>Definition</h4>
+$$\\vec{C}=\\vec{A}\\times\\vec{B}=|A||B|\\sin\\theta\\;\\hat{n}$$
+<p>$\\hat n$ is perpendicular to the plane of $\\vec A$ and $\\vec B$, given by the <b>right-hand rule</b>: curl fingers from A toward B — the thumb points along C.</p></div>
+<div class="theory-card"><h4>Determinant form</h4>
+$$\\vec{A}\\times\\vec{B}=\\begin{vmatrix}\\hat{\\imath}&\\hat{\\jmath}&\\hat{k}\\\\ A_x&A_y&A_z\\\\ B_x&B_y&B_z\\end{vmatrix}$$
+$$=(A_yB_z-A_zB_y)\\hat{\\imath}+(A_zB_x-A_xB_z)\\hat{\\jmath}+(A_xB_y-A_yB_x)\\hat{k}$$</div>
+<div class="theory-card"><h4>Properties</h4>
+$$\\vec{A}\\times\\vec{B}=-(\\vec{B}\\times\\vec{A}),\\qquad \\vec{A}\\times\\vec{A}=0$$
+<p>Anti-commutative, and zero for parallel vectors. Cyclic unit-vector rule: $\\hat{\\imath}\\times\\hat{\\jmath}=\\hat{k}$.</p></div>
+<div class="theory-card"><h4>Physical meaning</h4>
+$$\\text{Area of parallelogram}=|\\vec{A}\\times\\vec{B}|$$
+<p>The magnitude equals the area spanned by the two vectors. Torque and angular momentum $\\vec{L}=\\vec{r}\\times\\vec{p}$ are cross products.</p></div>`,
+torque:`
+<div class="theory-card"><h4>Definition of torque</h4>
+$$\\vec{\\tau}=\\vec{r}\\times\\vec{F}$$
+<p>Torque is the turning effect of a force about the pivot (origin). Its direction — the emerald arrow — is the rotation axis given by the right-hand rule.</p></div>
+<div class="theory-card"><h4>Magnitude &amp; moment arm</h4>
+$$\\tau=rF\\sin\\theta=F\\,d$$
+<p>$d=r\\sin\\theta$ is the <b>moment arm</b>: the perpendicular distance from the pivot to the line of action of $\\vec F$ (amber dashed segment). Unit: N·m.</p></div>
+<div class="theory-card"><h4>Equilibrium conditions</h4>
+$$\\sum\\vec{F}=0 \\quad\\text{(translational)}\\qquad \\sum\\vec{\\tau}=0 \\quad\\text{(rotational)}$$
+<p>A rigid body is in complete static equilibrium only when <b>both</b> sums vanish. Tick “balancing torque −τ” to see Στ become zero and the wheel stop.</p></div>
+<div class="theory-card"><h4>Stability insight</h4>
+<p>A force through the pivot ($\\vec F\\parallel\\vec r$) produces <b>zero torque</b> — try the “F ∥ r” preset. Only the perpendicular component of $\\vec F$ turns the body.</p></div>`
+};
+function renderTheory(){
+  if(!katexReady) return;
+  const el=$('theoryContent');
+  el.innerHTML=THEORY[MODE];
+  if(window.renderMathInElement) renderMathInElement(el,K_OPTS);
+}
+/* wait for deferred KaTeX scripts */
+(function(){ let n=0; const iv=setInterval(()=>{
+  if(window.katex&&window.renderMathInElement){ katexReady=true; clearInterval(iv); renderFormula(); renderTheory(); }
+  else if(++n>60) clearInterval(iv); /* give up after ~6 s, raw TeX remains readable */
+},100); })();
+
+/* ---------------- 7 · MODE SWITCHING ---------------- */
+function applyVisibility(){
+  $('cardB').style.display = MODE==='res'?'none':'';
+  document.querySelectorAll('[data-opt]').forEach(el=>el.style.display='none');
+  const map={res:'res',torque:'torque'};
+  if(map[MODE]) document.querySelectorAll(`[data-opt="${map[MODE]}"]`).forEach(el=>el.style.display='');
+  $('presetRow').style.display = (MODE==='dot'||MODE==='cross'||MODE==='torque')?'flex':'none';
+  const t=MODE==='torque';
+  $('tA').textContent=t?'POSITION VECTOR r':'VECTOR A';
+  $('tB').textContent=t?'FORCE F (applied at r)':'VECTOR B';
+  const subs=t?['rₓ','rᵧ','r_z','Fₓ','Fᵧ','F_z']:['Aₓ','Aᵧ','A_z','Bₓ','Bᵧ','B_z'];
+  ['ax','ay','az','bx','by','bz'].forEach((k,i)=>{
+    const el=document.querySelector(`[data-lab="${k}"]`); if(el) el.textContent=subs[i];
+  });
+}
+function setMode(m){
+  MODE=m; $('modeSel').value=m;
+  applyVisibility(); buildPresets();
+  $('modeBadge').innerHTML=`<span class="text-amber-400 font-semibold">${MODE_NAMES[m]}</span><br><span class="text-slate-500">${MODE_DESC[m]}</span>`;
+  $('drawerMode').textContent=MODE_NAMES[m];
+  spinAngle=0; spinVel=0;
+  renderFormula(); renderTheory();
+  refresh();
+}
+$('modeSel').addEventListener('change',e=>setMode(e.target.value));
+
+/* ---------------- 8 · DRAWER ---------------- */
+let drawerOpen=true;
+$('drawerToggle').addEventListener('click',()=>{
+  drawerOpen=!drawerOpen;
+  $('drawerBody').style.maxHeight=drawerOpen?'250px':'0px';
+  $('drawerChev').style.transform=drawerOpen?'rotate(0deg)':'rotate(-90deg)';
+});
+
+/* ---------------- 9 · BOOT ---------------- */
+if(initGL()){
+  setMode('res');
+  animate();
+}
+})();
+</script>
+</body>
+</html>

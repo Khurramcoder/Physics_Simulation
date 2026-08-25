@@ -1,0 +1,6 @@
+{
+  "name": "Sound Waves, Beats & Doppler Effect Laboratory",
+  "description": "Interactive WebGL 3D and Web Audio physics simulation for wave superposition, beat frequency, and relativistic acoustic Doppler effect with live oscilloscope and workbench problem solver.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Nuclear Physics Interactive Lab",
+  "description": "Interactive visual learning module for Chapter 54: Nuclear Physics (Halliday, Resnick, Krane) featuring 3D Rutherford scattering, binding energy curve analysis, decay kinetics, quantum tunneling in alpha decay, beta continuous spectra, and step-by-step mathematical proofs.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

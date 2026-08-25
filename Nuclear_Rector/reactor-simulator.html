@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>M310 压水堆教学模拟器 · PWR Control Room Simulator</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@500;600;700&display=swap');
+
+  :root{
+    --bg:#05070b;
+    --bg-grid: rgba(255,255,255,0.025);
+    --panel:#0d131c;
+    --panel2:#121a26;
+    --panel3:#0a0f17;
+    --border:#212b3a;
+    --text:#dbe4ee;
+    --muted:#748199;
+    --muted-dim:#4c5568;
+    --hot:#ff6a3d;
+    --cold:#2fb8ff;
+    --steam:#6fe3d8;
+    --tertiary:#4a90d9;
+    --power:#ffd23f;
+    --danger:#ff3b3b;
+    --ok:#35e08a;
+    --warn:#ffb020;
+    --metal: linear-gradient(180deg,#3a4457 0%,#232b38 45%,#171d28 100%);
+    font-size:15px;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(ellipse at 20% -10%, rgba(47,184,255,0.06), transparent 45%),
+      radial-gradient(ellipse at 90% 110%, rgba(255,106,61,0.05), transparent 45%),
+      repeating-linear-gradient(0deg, var(--bg-grid) 0px, var(--bg-grid) 1px, transparent 1px, transparent 28px),
+      repeating-linear-gradient(90deg, var(--bg-grid) 0px, var(--bg-grid) 1px, transparent 1px, transparent 28px),
+      var(--bg);
+    color:var(--text);
+    font-family:'Rajdhani',sans-serif;
+    min-height:100vh;
+  }
+  .mono{font-family:'Share Tech Mono',monospace;}
+
+  /* ---------- App shell ---------- */
+  .app{max-width:1500px;margin:0 auto;padding:18px 20px 40px;}
+
+  header.top{
+    display:flex;align-items:center;justify-content:space-between;
+    gap:16px;padding:14px 20px;margin-bottom:16px;
+    background:linear-gradient(180deg,var(--panel2),var(--panel3));
+    border:1px solid var(--border);border-radius:10px;
+    box-shadow:0 10px 30px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.03);
+  }
+  header.top .title-block{display:flex;align-items:baseline;gap:12px;}
+  header.top h1{
+    margin:0;font-size:22px;font-weight:700;letter-spacing:0.5px;
+    color:#f0f4f9;
+  }
+  header.top .zh{font-size:13px;color:var(--muted);letter-spacing:1px;}
+  header.top .sub{font-size:12px;color:var(--muted-dim);letter-spacing:0.5px;margin-top:2px;}
+
+  .status-cluster{display:flex;align-items:center;gap:14px;}
+  .status-pill{
+    display:flex;align-items:center;gap:8px;
+    padding:7px 14px;border-radius:20px;border:1px solid var(--border);
+    background:var(--panel3);font-size:13px;font-weight:600;letter-spacing:0.5px;
+  }
+  .status-dot{width:9px;height:9px;border-radius:50%;background:var(--muted-dim);box-shadow:0 0 6px rgba(0,0,0,0);}
+  .status-pill.ok .status-dot{background:var(--ok);box-shadow:0 0 8px var(--ok);}
+  .status-pill.warn .status-dot{background:var(--warn);box-shadow:0 0 8px var(--warn);}
+  .status-pill.danger .status-dot{background:var(--danger);box-shadow:0 0 10px var(--danger);animation:blinkdot 1s infinite;}
+  @keyframes blinkdot{50%{opacity:0.25;}}
+  .clock{font-size:15px;color:var(--steam);min-width:96px;text-align:right;}
+
+  /* ---------- Main layout ---------- */
+  .main{display:grid;grid-template-columns:1fr 360px;gap:16px;align-items:start;}
+  @media (max-width:1100px){.main{grid-template-columns:1fr;}}
+
+  .schematic-wrap{
+    background:radial-gradient(ellipse at 50% 0%, rgba(255,255,255,0.03), transparent 60%), var(--panel);
+    border:1px solid var(--border);border-radius:10px;padding:8px;
+    box-shadow:0 10px 30px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.03);
+    position:relative;overflow:hidden;
+  }
+  .schematic-wrap .legend{
+    position:absolute;left:20px;bottom:14px;display:flex;gap:16px;
+    font-size:11px;color:var(--muted);z-index:5;flex-wrap:wrap;max-width:70%;
+  }
+  .legend .li{display:flex;align-items:center;gap:6px;}
+  .legend .sw{width:14px;height:4px;border-radius:2px;display:inline-block;}
+
+  svg.plant{width:100%;height:auto;display:block;filter:drop-shadow(0 6px 18px rgba(0,0,0,0.5));}
+
+  /* ---------- Side panel ---------- */
+  .panel{
+    background:var(--panel);border:1px solid var(--border);border-radius:10px;
+    box-shadow:0 10px 30px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.03);
+    overflow:hidden;
+  }
+  .panel-section{padding:16px 18px;border-bottom:1px solid var(--border);}
+  .panel-section:last-child{border-bottom:none;}
+  .panel-section h2{
+    margin:0 0 12px;font-size:13px;letter-spacing:1.6px;text-transform:uppercase;
+    color:var(--muted);display:flex;align-items:center;gap:8px;font-weight:600;
+  }
+  .panel-section h2::before{content:'';width:6px;height:6px;background:var(--steam);border-radius:1px;transform:rotate(45deg);display:inline-block;}
+
+  .control-row{margin-bottom:14px;}
+  .control-row:last-child{margin-bottom:0;}
+  .control-row label{
+    display:flex;justify-content:space-between;font-size:13px;color:var(--text);
+    margin-bottom:6px;font-weight:600;
+  }
+  .control-row label .val{font-family:'Share Tech Mono',monospace;color:var(--power);font-weight:400;}
+
+  input[type=range]{
+    -webkit-appearance:none;width:100%;height:6px;border-radius:4px;
+    background:linear-gradient(90deg,var(--cold),var(--power),var(--hot));
+    outline:none;cursor:pointer;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:16px;height:16px;border-radius:50%;
+    background:#eef3fa;border:3px solid #1a2130;box-shadow:0 0 8px rgba(0,0,0,0.6);cursor:pointer;
+  }
+  input[type=range]::-moz-range-thumb{
+    width:16px;height:16px;border-radius:50%;background:#eef3fa;border:3px solid #1a2130;cursor:pointer;
+  }
+
+  .toggle-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+  .toggle-row:last-child{margin-bottom:0;}
+  .toggle-row span{font-size:13px;font-weight:600;}
+  .switch{
+    position:relative;width:46px;height:24px;border-radius:14px;background:#1a2230;
+    border:1px solid var(--border);cursor:pointer;flex-shrink:0;transition:background .2s;
+  }
+  .switch::after{
+    content:'';position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;
+    background:linear-gradient(180deg,#8a94a8,#4d5566);transition:transform .2s;
+  }
+  .switch.on{background:#0f3d2a;border-color:#1c6b46;}
+  .switch.on::after{transform:translateX(22px);background:linear-gradient(180deg,#7dffc0,var(--ok));}
+
+  button.btn{
+    width:100%;padding:10px 12px;border-radius:6px;border:1px solid var(--border);
+    background:linear-gradient(180deg,#1b2432,#131a25);color:var(--text);
+    font-family:'Rajdhani',sans-serif;font-weight:700;letter-spacing:1px;font-size:13px;
+    cursor:pointer;text-transform:uppercase;transition:filter .15s, transform .05s;
+  }
+  button.btn:hover{filter:brightness(1.2);}
+  button.btn:active{transform:translateY(1px);}
+  button.btn.scram{
+    background:linear-gradient(180deg,#5a1414,#340a0a);border-color:#8a2222;color:#ffdcdc;
+    box-shadow:0 0 0 rgba(255,59,59,0);
+  }
+  button.btn.scram:hover{box-shadow:0 0 16px rgba(255,59,59,0.5);}
+  button.btn.reset{margin-top:8px;background:linear-gradient(180deg,#1b2432,#131a25);}
+
+  .btn-row{display:flex;gap:8px;}
+
+  /* ---------- Gauges ---------- */
+  .gauge-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .gauge{
+    background:var(--panel3);border:1px solid var(--border);border-radius:8px;padding:10px 12px;
+    position:relative;overflow:hidden;
+  }
+  .gauge .g-label{font-size:10.5px;color:var(--muted);letter-spacing:0.8px;text-transform:uppercase;}
+  .gauge .g-val{font-family:'Share Tech Mono',monospace;font-size:20px;color:#eef3fa;margin-top:2px;}
+  .gauge .g-unit{font-size:11px;color:var(--muted-dim);margin-left:3px;}
+  .gauge .g-bar{height:4px;border-radius:2px;background:#1a2230;margin-top:8px;overflow:hidden;}
+  .gauge .g-bar i{display:block;height:100%;border-radius:2px;transition:width .3s;}
+  .gauge.alarm{border-color:var(--danger);}
+  .gauge.alarm .g-val{color:var(--danger);}
+
+  .alarm-log{
+    max-height:120px;overflow-y:auto;font-family:'Share Tech Mono',monospace;font-size:11.5px;
+    background:var(--panel3);border:1px solid var(--border);border-radius:6px;padding:8px 10px;
+    color:var(--muted);
+  }
+  .alarm-log div{padding:2px 0;}
+  .alarm-log div.a-danger{color:var(--danger);}
+  .alarm-log div.a-warn{color:var(--warn);}
+  .alarm-log div.a-ok{color:var(--ok);}
+  .alarm-log::-webkit-scrollbar{width:6px;}
+  .alarm-log::-webkit-scrollbar-thumb{background:#2a3446;border-radius:3px;}
+
+  .colorbar{
+    height:14px;border-radius:4px;margin-top:8px;
+    background:linear-gradient(90deg,#1f6fd6 0%, #2fb8ff 18%, #6fe3d8 34%, #ffd23f 58%, #ff9a3d 78%, #ff3b3b 100%);
+    position:relative;
+  }
+  .colorbar-labels{display:flex;justify-content:space-between;font-size:10px;color:var(--muted-dim);margin-top:3px;font-family:'Share Tech Mono',monospace;}
+
+  footer.disclaimer{
+    margin-top:16px;padding:12px 16px;border:1px dashed var(--border);border-radius:8px;
+    color:var(--muted-dim);font-size:11.5px;line-height:1.6;text-align:center;
+  }
+
+  /* ---------- SVG plant styling ---------- */
+  .pipe{fill:none;stroke-linecap:round;stroke-linejoin:round;}
+  .pipe-casing{stroke:#0a0e14;stroke-width:14;}
+  .pipe-hot{stroke:url(#gradHot);stroke-width:9;stroke-dasharray:2 14;animation:flow 1s linear infinite;}
+  .pipe-cold{stroke:url(#gradCold);stroke-width:9;stroke-dasharray:2 14;animation:flow 1.2s linear infinite reverse;}
+  .pipe-steam{stroke:url(#gradSteam);stroke-width:8;stroke-dasharray:2 13;animation:flow .9s linear infinite;}
+  .pipe-fw{stroke:#3a6ea5;stroke-width:7;stroke-dasharray:2 12;animation:flow 1.4s linear infinite reverse;}
+  .pipe-tert{stroke:url(#gradTert);stroke-width:8;stroke-dasharray:2 13;animation:flow 1.3s linear infinite;}
+  @keyframes flow{to{stroke-dashoffset:-32;}}
+  .pipe.stopped{animation-play-state:paused;opacity:0.35;}
+
+  .vessel-body{filter:drop-shadow(0 4px 10px rgba(0,0,0,0.6));}
+  .core-glow{transition:opacity .4s, filter .4s;}
+  .rod{transition:transform .6s cubic-bezier(.4,0,.2,1);}
+  .label-zh{fill:#8fa0b8;font-size:11px;font-family:'Rajdhani',sans-serif;font-weight:600;letter-spacing:0.5px;}
+  .label-en{fill:#4c5568;font-size:9px;font-family:'Share Tech Mono',monospace;letter-spacing:0.5px;}
+  .readout{fill:#eef3fa;font-size:13px;font-family:'Share Tech Mono',monospace;font-weight:400;}
+  .readout-sm{fill:#9fb0c6;font-size:10px;font-family:'Share Tech Mono',monospace;}
+
+  .pump-fan{transform-origin:center;transform-box:fill-box;animation:spin 2s linear infinite;}
+  .pump-fan.slow{animation-duration:6s;}
+  .pump-fan.stopped{animation-play-state:paused;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  .turbine-rotor{transform-origin:center;transform-box:fill-box;animation:spin 1.4s linear infinite;}
+
+  .plume-drop{animation:rise 5s ease-in infinite;opacity:0;}
+  @keyframes rise{
+    0%{transform:translateY(0) scale(0.5);opacity:0;}
+    12%{opacity:0.55;}
+    80%{opacity:0.15;}
+    100%{transform:translateY(-140px) scale(2.1);opacity:0;}
+  }
+
+  .scram-flash{animation:flashred 0.6s ease-in-out 3;}
+  @keyframes flashred{50%{filter:brightness(2) saturate(2);}}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="top">
+    <div class="title-block">
+      <div>
+        <h1>M310 PWR SIMULATOR</h1>
+        <div class="zh">大亚湾 M310 压水堆教学模拟器</div>
+        <div class="sub">Educational visualization &middot; not for real reactor operation</div>
+      </div>
+    </div>
+    <div class="status-cluster">
+      <div class="clock mono" id="clock">T+00:00:00</div>
+      <div class="status-pill ok" id="statusPill">
+        <span class="status-dot"></span><span id="statusText">STANDBY</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="main">
+    <!-- ============ SCHEMATIC ============ -->
+    <div class="schematic-wrap">
+      <svg class="plant" viewBox="0 0 1300 760" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="gradHot" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#ff9a3d"/><stop offset="100%" stop-color="#ff3b1a"/>
+          </linearGradient>
+          <linearGradient id="gradCold" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#2fb8ff"/><stop offset="100%" stop-color="#1f6fd6"/>
+          </linearGradient>
+          <linearGradient id="gradSteam" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#c8fff5"/><stop offset="100%" stop-color="#6fe3d8"/>
+          </linearGradient>
+          <linearGradient id="gradTert" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#7fb8ec"/><stop offset="100%" stop-color="#3a6ea5"/>
+          </linearGradient>
+          <linearGradient id="metalV" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#4a5568"/><stop offset="12%" stop-color="#232b38"/>
+            <stop offset="50%" stop-color="#3a4457"/><stop offset="88%" stop-color="#1a2130"/>
+            <stop offset="100%" stop-color="#4a5568"/>
+          </linearGradient>
+          <linearGradient id="metalVLight" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#5a6478"/><stop offset="20%" stop-color="#333d4d"/>
+            <stop offset="50%" stop-color="#4a5568"/><stop offset="80%" stop-color="#242c3a"/>
+            <stop offset="100%" stop-color="#5a6478"/>
+          </linearGradient>
+          <radialGradient id="coreGlow" cx="50%" cy="50%" r="55%">
+            <stop offset="0%" stop-color="#fff6cf" stop-opacity="0.95"/>
+            <stop offset="35%" stop-color="#ffd23f" stop-opacity="0.85"/>
+            <stop offset="70%" stop-color="#ff7a3d" stop-opacity="0.55"/>
+            <stop offset="100%" stop-color="#ff3b1a" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="towerBody" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#2a3242"/><stop offset="15%" stop-color="#4a5568"/>
+            <stop offset="45%" stop-color="#5c6880"/><stop offset="85%" stop-color="#333d4d"/>
+            <stop offset="100%" stop-color="#1a2130"/>
+          </linearGradient>
+          <radialGradient id="plumeGrad" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.9"/>
+            <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+
+        <!-- ===== PRIMARY LOOP PIPES ===== -->
+        <path class="pipe pipe-casing" d="M 240 200 L 460 200 L 500 240"/>
+        <path id="pipeHot" class="pipe pipe-hot" d="M 240 200 L 460 200 L 500 240"/>
+
+        <path class="pipe pipe-casing" d="M 500 560 L 460 600 L 330 600 L 240 560"/>
+        <path id="pipeCold" class="pipe pipe-cold" d="M 500 560 L 460 600 L 330 600 L 240 560"/>
+
+        <path class="pipe pipe-casing" d="M 210 200 L 210 140 L 300 140"/>
+        <path id="pipePzr" class="pipe pipe-hot" d="M 210 200 L 210 140 L 300 140" stroke-width="6"/>
+
+        <!-- ===== SECONDARY LOOP PIPES ===== -->
+        <path class="pipe pipe-casing" d="M 560 200 L 620 200 L 660 235"/>
+        <path id="pipeSteam" class="pipe pipe-steam" d="M 560 200 L 620 200 L 660 235"/>
+
+        <path class="pipe pipe-casing" d="M 760 320 L 760 400"/>
+        <path id="pipeExhaust" class="pipe pipe-steam" d="M 760 320 L 760 400"/>
+
+        <path class="pipe pipe-casing" d="M 700 470 L 640 500 L 610 540 L 610 600 L 560 620"/>
+        <path id="pipeFW" class="pipe pipe-fw" d="M 700 470 L 640 500 L 610 540 L 610 600 L 560 620"/>
+
+        <!-- ===== TERTIARY LOOP PIPES ===== -->
+        <path class="pipe pipe-casing" d="M 880 460 L 950 500 L 1000 500"/>
+        <path id="pipeTert1" class="pipe pipe-tert" d="M 880 460 L 950 500 L 1000 500"/>
+
+        <path class="pipe pipe-casing" d="M 1000 560 L 950 590 L 880 500"/>
+        <path id="pipeTert2" class="pipe pipe-tert" d="M 1000 560 L 950 590 L 880 500"/>
+
+        <!-- ===== REACTOR VESSEL ===== -->
+        <g id="vesselGroup">
+          <rect x="150" y="190" width="100" height="380" rx="26" fill="url(#metalV)" stroke="#0a0e14" stroke-width="2" class="vessel-body"/>
+          <rect x="158" y="198" width="18" height="364" rx="9" fill="rgba(255,255,255,0.06)"/>
+          <!-- core glow -->
+          <ellipse id="coreGlow" class="core-glow" cx="200" cy="470" rx="46" ry="70" fill="url(#coreGlow)"/>
+          <rect x="150" y="190" width="100" height="380" rx="26" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+          <!-- control rods -->
+          <g id="rodsGroup">
+            <rect class="rod" x="172" y="210" width="7" height="120" fill="#8fa0b8" rx="2"/>
+            <rect class="rod" x="186" y="210" width="7" height="120" fill="#8fa0b8" rx="2"/>
+            <rect class="rod" x="200" y="210" width="7" height="120" fill="#8fa0b8" rx="2"/>
+            <rect class="rod" x="214" y="210" width="7" height="120" fill="#8fa0b8" rx="2"/>
+          </g>
+          <text x="200" y="605" text-anchor="middle" class="label-zh">反应堆压力容器</text>
+          <text x="200" y="620" text-anchor="middle" class="label-en">REACTOR VESSEL</text>
+          <text id="powerReadoutSvg" x="200" y="480" text-anchor="middle" class="readout" font-size="15" fill="#1a1005">0%</text>
+        </g>
+
+        <!-- ===== PRESSURIZER ===== -->
+        <g id="pzrGroup">
+          <rect x="278" y="60" width="52" height="160" rx="16" fill="url(#metalVLight)" stroke="#0a0e14" stroke-width="2"/>
+          <rect id="pzrWater" x="282" y="140" width="44" height="76" rx="8" fill="#ff9a3d" opacity="0.65"/>
+          <text x="304" y="45" text-anchor="middle" class="label-zh">稳压器</text>
+          <text x="304" y="235" text-anchor="middle" class="label-en">PRESSURIZER</text>
+        </g>
+
+        <!-- ===== STEAM GENERATOR ===== -->
+        <g id="sgGroup">
+          <rect x="480" y="140" width="100" height="420" rx="34" fill="url(#metalV)" stroke="#0a0e14" stroke-width="2"/>
+          <rect x="488" y="148" width="16" height="404" rx="8" fill="rgba(255,255,255,0.06)"/>
+          <rect id="sgFill" x="486" y="330" width="88" height="224" rx="20" fill="#2fb8ff" opacity="0.3"/>
+          <text x="530" y="595" text-anchor="middle" class="label-zh">蒸汽发生器</text>
+          <text x="530" y="610" text-anchor="middle" class="label-en">STEAM GENERATOR</text>
+        </g>
+
+        <!-- ===== RCP PUMP (cold leg) ===== -->
+        <g id="rcpGroup" transform="translate(330,600)">
+          <circle r="20" fill="#161d27" stroke="#334" stroke-width="2"/>
+          <g class="pump-fan" id="rcpFan">
+            <path d="M0,-14 L4,-2 L14,0 L4,2 L0,14 L-4,2 L-14,0 L-4,-2 Z" fill="#5b9bd5"/>
+          </g>
+          <text x="0" y="36" text-anchor="middle" class="label-en">RCP</text>
+        </g>
+
+        <!-- ===== TURBINE / GENERATOR ===== -->
+        <g id="turbineGroup">
+          <rect x="660" y="215" width="200" height="90" rx="10" fill="url(#metalVLight)" stroke="#0a0e14" stroke-width="2"/>
+          <circle cx="720" cy="260" r="26" fill="#161d27" stroke="#334" stroke-width="2"/>
+          <g class="turbine-rotor" id="turbineFan" transform="translate(720,260)">
+            <path d="M0,-20 L5,-3 L20,0 L5,3 L0,20 L-5,3 L-20,0 L-5,-3 Z" fill="#ffd23f"/>
+          </g>
+          <circle cx="800" cy="260" r="22" fill="#0f1620" stroke="#3a4457" stroke-width="2"/>
+          <text x="800" y="264" text-anchor="middle" font-size="9" class="label-en" fill="#ffd23f">GEN</text>
+          <text x="760" y="200" text-anchor="middle" class="label-zh">汽轮发电机</text>
+          <text id="mweReadoutSvg" x="760" y="330" text-anchor="middle" class="readout" font-size="16">0 MWe</text>
+        </g>
+
+        <!-- ===== CONDENSER ===== -->
+        <g id="condGroup">
+          <rect x="680" y="400" width="220" height="90" rx="10" fill="url(#metalV)" stroke="#0a0e14" stroke-width="2"/>
+          <text x="790" y="510" text-anchor="middle" class="label-zh">冷凝器</text>
+          <text x="790" y="525" text-anchor="middle" class="label-en">CONDENSER</text>
+        </g>
+
+        <!-- ===== FWP PUMP ===== -->
+        <g id="fwpGroup" transform="translate(610,600)">
+          <circle r="18" fill="#161d27" stroke="#334" stroke-width="2"/>
+          <g class="pump-fan" id="fwpFan">
+            <path d="M0,-12 L3,-2 L12,0 L3,2 L0,12 L-3,2 L-12,0 L-3,-2 Z" fill="#3a6ea5"/>
+          </g>
+          <text x="0" y="34" text-anchor="middle" class="label-en">FWP</text>
+        </g>
+
+        <!-- ===== CWP PUMP ===== -->
+        <g id="cwpGroup" transform="translate(950,545)">
+          <circle r="18" fill="#161d27" stroke="#334" stroke-width="2"/>
+          <g class="pump-fan" id="cwpFan">
+            <path d="M0,-12 L3,-2 L12,0 L3,2 L0,12 L-3,2 L-12,0 L-3,-2 Z" fill="#7fb8ec"/>
+          </g>
+          <text x="0" y="34" text-anchor="middle" class="label-en">CWP</text>
+        </g>
+
+        <!-- ===== COOLING TOWER ===== -->
+        <g id="towerGroup">
+          <path d="M 1000 620
+                   C 1000 500, 1035 470, 1050 400
+                   C 1065 470, 1100 500, 1100 620 Z"
+                fill="url(#towerBody)" stroke="#0a0e14" stroke-width="2"/>
+          <ellipse cx="1050" cy="620" rx="100" ry="14" fill="#0a0e14" opacity="0.6"/>
+          <ellipse cx="1050" cy="400" rx="46" ry="10" fill="#171d28"/>
+          <g id="plumeGroup" clip-path="none">
+            <circle class="plume-drop" cx="1050" cy="400" r="22" fill="url(#plumeGrad)" style="animation-delay:0s"/>
+            <circle class="plume-drop" cx="1040" cy="400" r="18" fill="url(#plumeGrad)" style="animation-delay:1.2s"/>
+            <circle class="plume-drop" cx="1060" cy="400" r="20" fill="url(#plumeGrad)" style="animation-delay:2.4s"/>
+            <circle class="plume-drop" cx="1050" cy="400" r="16" fill="url(#plumeGrad)" style="animation-delay:3.6s"/>
+          </g>
+          <text x="1050" y="650" text-anchor="middle" class="label-zh">冷却塔</text>
+          <text x="1050" y="665" text-anchor="middle" class="label-en">COOLING TOWER</text>
+        </g>
+
+        <!-- ===== FLOATING READOUTS ===== -->
+        <g font-family="'Share Tech Mono',monospace">
+          <text x="215" y="130" text-anchor="middle" class="readout-sm" id="hotLegReadout">325&#176;C</text>
+          <text x="360" y="640" text-anchor="middle" class="readout-sm" id="coldLegReadout">290&#176;C</text>
+          <text x="304" y="115" text-anchor="middle" class="readout-sm" id="pzrReadout">155 bar</text>
+          <text x="530" y="300" text-anchor="middle" class="readout-sm" id="sgReadout">280&#176;C</text>
+        </g>
+      </svg>
+
+      <div class="legend">
+        <span class="li"><i class="sw" style="background:linear-gradient(90deg,#ff9a3d,#ff3b1a)"></i>Primary · Hot leg</span>
+        <span class="li"><i class="sw" style="background:linear-gradient(90deg,#2fb8ff,#1f6fd6)"></i>Primary · Cold leg</span>
+        <span class="li"><i class="sw" style="background:linear-gradient(90deg,#c8fff5,#6fe3d8)"></i>Secondary · Steam</span>
+        <span class="li"><i class="sw" style="background:#3a6ea5"></i>Secondary · Feedwater</span>
+        <span class="li"><i class="sw" style="background:linear-gradient(90deg,#7fb8ec,#3a6ea5)"></i>Tertiary · Cooling water</span>
+      </div>
+    </div>
+
+    <!-- ============ CONTROL PANEL ============ -->
+    <aside class="panel">
+
+      <div class="panel-section">
+        <h2>Reactivity Control</h2>
+        <div class="control-row">
+          <label>Control Rods (insertion) <span class="val mono" id="rodVal">50%</span></label>
+          <input type="range" id="rodSlider" min="0" max="100" value="50">
+        </div>
+        <div class="control-row">
+          <label>Boron Concentration <span class="val mono" id="boronVal">800 ppm</span></label>
+          <input type="range" id="boronSlider" min="0" max="2000" value="800">
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <h2>Pumps</h2>
+        <div class="toggle-row">
+          <span>RCP · Reactor Coolant Pump</span>
+          <div class="switch on" id="rcpSwitch"></div>
+        </div>
+        <div class="toggle-row">
+          <span>FWP · Feedwater Pump</span>
+          <div class="switch on" id="fwpSwitch"></div>
+        </div>
+        <div class="toggle-row">
+          <span>CWP · Circulation Pump</span>
+          <div class="switch on" id="cwpSwitch"></div>
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <h2>Pressurizer</h2>
+        <div class="toggle-row">
+          <span>Electric Heaters</span>
+          <div class="switch on" id="heaterSwitch"></div>
+        </div>
+        <div class="toggle-row">
+          <span>Spray Valve</span>
+          <div class="switch" id="spraySwitch"></div>
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <h2>Safety Systems</h2>
+        <button class="btn scram" id="scramBtn">MANUAL SCRAM</button>
+        <button class="btn reset" id="resetBtn">Reset Simulation</button>
+      </div>
+
+      <div class="panel-section">
+        <h2>Readouts</h2>
+        <div class="gauge-grid">
+          <div class="gauge">
+            <div class="g-label">Core Power</div>
+            <div class="g-val" id="gPower">0.0<span class="g-unit">%</span></div>
+            <div class="g-bar"><i id="gPowerBar" style="width:0%;background:var(--power);"></i></div>
+          </div>
+          <div class="gauge" id="gTempWrap">
+            <div class="g-label">Hot Leg Temp</div>
+            <div class="g-val" id="gTemp">290<span class="g-unit">&#176;C</span></div>
+            <div class="g-bar"><i id="gTempBar" style="width:0%;background:var(--hot);"></i></div>
+          </div>
+          <div class="gauge" id="gPressWrap">
+            <div class="g-label">Primary Pressure</div>
+            <div class="g-val" id="gPress">155<span class="g-unit">bar</span></div>
+            <div class="g-bar"><i id="gPressBar" style="width:0%;background:var(--cold);"></i></div>
+          </div>
+          <div class="gauge">
+            <div class="g-label">Pzr Level</div>
+            <div class="g-val" id="gLevel">50<span class="g-unit">%</span></div>
+            <div class="g-bar"><i id="gLevelBar" style="width:50%;background:var(--steam);"></i></div>
+          </div>
+          <div class="gauge">
+            <div class="g-label">Electrical Output</div>
+            <div class="g-val" id="gMwe">0<span class="g-unit">MWe</span></div>
+            <div class="g-bar"><i id="gMweBar" style="width:0%;background:var(--ok);"></i></div>
+          </div>
+          <div class="gauge">
+            <div class="g-label">Decay Heat</div>
+            <div class="g-val" id="gDecay">&mdash;<span class="g-unit"></span></div>
+            <div class="g-bar"><i id="gDecayBar" style="width:0%;background:var(--danger);"></i></div>
+          </div>
+        </div>
+        <div class="colorbar"></div>
+        <div class="colorbar-labels"><span>20&#176;C</span><span>150&#176;C</span><span>280&#176;C</span><span>360&#176;C</span></div>
+      </div>
+
+      <div class="panel-section">
+        <h2>Alarm Log</h2>
+        <div class="alarm-log mono" id="alarmLog">
+          <div class="a-ok">[T+00:00:00] System initialized.</div>
+        </div>
+      </div>
+
+    </aside>
+  </div>
+
+  <footer class="disclaimer">
+    ⚠ Simplified educational model of a pressurized-water reactor, loosely inspired by the Daya Bay M310 unit.
+    Reactivity, thermal-hydraulics and safety logic are qualitative approximations for teaching purposes only —
+    this tool must never be used for real reactor operation, safety analysis, or engineering design.
+  </footer>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- State ----------
+  const state = {
+    rodInsertion: 50,      // % inserted, 0=fully withdrawn, 100=fully inserted
+    boron: 800,             // ppm
+    rcpOn: true,
+    fwpOn: true,
+    cwpOn: true,
+    heaterOn: true,
+    sprayOn: false,
+
+    power: 0,               // % rated thermal power (current, smoothed)
+    targetPower: 0,
+    hotLeg: 290,
+    coldLeg: 290,
+    pressure: 155,           // bar
+    pzrLevel: 50,            // %
+    sgTemp: 280,
+    mwe: 0,
+
+    scram: false,
+    scramTime: null,
+    decayHeat: 0,
+
+    elapsed: 0,              // seconds simulated
+    alarms: []
+  };
+
+  const RATED_HOT = 325, RATED_COLD = 290, RATED_MWE = 984, RATED_PRESSURE = 155;
+  const HOT_LIMIT = 350, PRESSURE_LIMIT = 172, PRESSURE_LOW_LIMIT = 135;
+
+  // ---------- DOM refs ----------
+  const $ = id => document.getElementById(id);
+  const rodSlider = $('rodSlider'), boronSlider = $('boronSlider');
+  const rodVal = $('rodVal'), boronVal = $('boronVal');
+  const rcpSwitch = $('rcpSwitch'), fwpSwitch = $('fwpSwitch'), cwpSwitch = $('cwpSwitch');
+  const heaterSwitch = $('heaterSwitch'), spraySwitch = $('spraySwitch');
+  const scramBtn = $('scramBtn'), resetBtn = $('resetBtn');
+  const statusPill = $('statusPill'), statusText = $('statusText'), clockEl = $('clock');
+  const alarmLog = $('alarmLog');
+
+  function fmtClock(s){
+    const h = String(Math.floor(s/3600)).padStart(2,'0');
+    const m = String(Math.floor((s%3600)/60)).padStart(2,'0');
+    const sec = String(Math.floor(s%60)).padStart(2,'0');
+    return 'T+'+h+':'+m+':'+sec;
+  }
+
+  function logAlarm(msg, level){
+    level = level || 'ok';
+    const div = document.createElement('div');
+    div.className = 'a-'+level;
+    div.textContent = '['+fmtClock(state.elapsed)+'] '+msg;
+    alarmLog.prepend(div);
+    while(alarmLog.children.length > 40) alarmLog.removeChild(alarmLog.lastChild);
+  }
+
+  function setSwitch(el, on){
+    el.classList.toggle('on', on);
+  }
+
+  // ---------- Controls wiring ----------
+  rodSlider.addEventListener('input', () => {
+    state.rodInsertion = Number(rodSlider.value);
+    rodVal.textContent = state.rodInsertion + '%';
+  });
+  boronSlider.addEventListener('input', () => {
+    state.boron = Number(boronSlider.value);
+    boronVal.textContent = state.boron + ' ppm';
+  });
+
+  function bindSwitch(el, key, labelOn, labelOff){
+    el.addEventListener('click', () => {
+      state[key] = !state[key];
+      setSwitch(el, state[key]);
+      logAlarm((state[key] ? labelOn : labelOff), state[key] ? 'ok' : 'warn');
+    });
+  }
+  bindSwitch(rcpSwitch, 'rcpOn', 'RCP started.', 'RCP stopped — primary flow lost!');
+  bindSwitch(fwpSwitch, 'fwpOn', 'FWP started.', 'FWP stopped — feedwater lost.');
+  bindSwitch(cwpSwitch, 'cwpOn', 'CWP started.', 'CWP stopped — heat rejection reduced.');
+  bindSwitch(heaterSwitch, 'heaterOn', 'Pressurizer heaters energized.', 'Pressurizer heaters off.');
+  bindSwitch(spraySwitch, 'sprayOn', 'Pressurizer spray open.', 'Pressurizer spray closed.');
+
+  function doScram(reason){
+    if(state.scram) return;
+    state.scram = true;
+    state.scramTime = state.elapsed;
+    rodSlider.value = 100;
+    state.rodInsertion = 100;
+    rodVal.textContent = '100%';
+    logAlarm('*** REACTOR SCRAM *** ' + reason, 'danger');
+    document.getElementById('vesselGroup').classList.add('scram-flash');
+    setTimeout(()=>document.getElementById('vesselGroup').classList.remove('scram-flash'), 1900);
+  }
+
+  scramBtn.addEventListener('click', () => doScram('Manual SCRAM initiated by operator.'));
+
+  resetBtn.addEventListener('click', () => {
+    state.rodInsertion = 50; state.boron = 800;
+    state.rcpOn = true; state.fwpOn = true; state.cwpOn = true;
+    state.heaterOn = true; state.sprayOn = false;
+    state.power = 0; state.targetPower = 0;
+    state.hotLeg = 290; state.coldLeg = 290; state.pressure = 155;
+    state.pzrLevel = 50; state.sgTemp = 280; state.mwe = 0;
+    state.scram = false; state.scramTime = null; state.decayHeat = 0;
+    state.elapsed = 0;
+    rodSlider.value = 50; boronSlider.value = 800;
+    rodVal.textContent = '50%'; boronVal.textContent = '800 ppm';
+    setSwitch(rcpSwitch,true); setSwitch(fwpSwitch,true); setSwitch(cwpSwitch,true);
+    setSwitch(heaterSwitch,true); setSwitch(spraySwitch,false);
+    alarmLog.innerHTML = '';
+    logAlarm('Simulation reset.', 'ok');
+  });
+
+  // ---------- Physics tick ----------
+  const DT = 0.5; // seconds simulated per tick
+  const TICK_MS = 250;
+
+  function clamp(v,a,b){ return Math.max(a, Math.min(b, v)); }
+
+  function physicsTick(){
+    state.elapsed += DT;
+
+    if(!state.scram){
+      // Reactivity-driven equilibrium power target
+      const rodEffect = (100 - state.rodInsertion) * 1.05;       // withdrawn rods -> more power
+      const boronEffect = (state.boron - 800) / 22;               // boron above baseline suppresses power
+      state.targetPower = clamp(rodEffect - boronEffect, 0, 115);
+
+      // auto trip on rods fully in
+      if(state.rodInsertion >= 100 && state.power < 2){
+        state.targetPower = 0;
+      }
+    } else {
+      // Decay heat curve after scram (simplified Way-Wigner-like decay)
+      const t = state.elapsed - state.scramTime;
+      state.decayHeat = clamp(6.5 * Math.pow(t/60 + 0.05, -0.2), 0.6, 7);
+      state.targetPower = state.decayHeat;
+    }
+
+    // Power thermal inertia
+    const rate = state.scram ? 0.12 : 0.03;
+    state.power += (state.targetPower - state.power) * rate;
+    state.power = clamp(state.power, 0, 120);
+
+    // ---- Primary loop thermals ----
+    if(state.rcpOn){
+      state.coldLeg += (RATED_COLD - state.coldLeg) * 0.04;
+      const targetHot = RATED_COLD + (state.power/100) * (RATED_HOT - RATED_COLD) * 1.0;
+      state.hotLeg += (targetHot - state.hotLeg) * 0.06;
+    } else {
+      // no flow: heat not removed from core -> temps rise with power, dangerous
+      const rise = (state.power/100) * 2.2 + 0.15;
+      state.hotLeg += rise;
+      state.coldLeg += rise * 0.6;
+    }
+
+    // ---- Secondary loop ----
+    if(state.fwpOn){
+      const targetSg = 260 + (state.power/100) * 26;
+      state.sgTemp += (targetSg - state.sgTemp) * 0.05;
+    } else {
+      state.sgTemp += ((state.hotLeg - 40) - state.sgTemp) * 0.02;
+    }
+
+    // ---- Pressurizer / pressure model ----
+    const avgTemp = (state.hotLeg + state.coldLeg)/2;
+    let targetPressure = 155 + (avgTemp - 307) * 1.8;
+    if(state.heaterOn) targetPressure += 1.2;
+    if(state.sprayOn) targetPressure -= 4.5;
+    state.pressure += (targetPressure - state.pressure) * 0.05;
+    state.pressure = clamp(state.pressure, 40, 220);
+
+    // pressurizer level loosely follows avg temp (thermal expansion) +/- heater/spray
+    let targetLevel = 45 + (avgTemp - 307) * 1.6 + (state.heaterOn? 3:-3) - (state.sprayOn?4:0);
+    state.pzrLevel += (targetLevel - state.pzrLevel) * 0.03;
+    state.pzrLevel = clamp(state.pzrLevel, 0, 100);
+
+    // ---- Turbine / electrical output ----
+    let condenserPenalty = state.cwpOn ? 1.0 : 0.55;
+    let fwPenalty = state.fwpOn ? 1.0 : 0.2;
+    let targetMwe = (state.power/100) * RATED_MWE * 0.335 / 0.335; // baseline scale; efficiency folded below
+    targetMwe = (state.power/100) * RATED_MWE * condenserPenalty * fwPenalty;
+    if(state.scram) targetMwe = 0;
+    state.mwe += (targetMwe - state.mwe) * 0.08;
+    state.mwe = clamp(state.mwe, 0, RATED_MWE*1.02);
+
+    // ---- Safety logic ----
+    if(!state.scram){
+      if(state.hotLeg >= HOT_LIMIT){
+        doScram('Core outlet temperature exceeded ' + HOT_LIMIT + '\u00b0C.');
+      } else if(state.pressure >= PRESSURE_LIMIT){
+        doScram('Primary pressure exceeded ' + PRESSURE_LIMIT + ' bar.');
+      } else if(!state.rcpOn && state.power > 15){
+        doScram('Loss of forced primary flow with reactor at power.');
+      }
+    }
+
+    // Warnings (non-trip)
+    maybeWarn('hotLegWarn', state.hotLeg > 335 && state.hotLeg < HOT_LIMIT,
+      'Hot leg temperature approaching limit ('+state.hotLeg.toFixed(0)+'\u00b0C).');
+    maybeWarn('pressWarn', state.pressure > 165 && state.pressure < PRESSURE_LIMIT,
+      'Primary pressure high ('+state.pressure.toFixed(0)+' bar).');
+    maybeWarn('pressLowWarn', state.pressure < PRESSURE_LOW_LIMIT,
+      'Primary pressure low ('+state.pressure.toFixed(0)+' bar).');
+    maybeWarn('levelWarn', (state.pzrLevel > 92 || state.pzrLevel < 8),
+      'Pressurizer level abnormal ('+state.pzrLevel.toFixed(0)+'%).');
+  }
+
+  const warnFlags = {};
+  function maybeWarn(key, condition, msg){
+    if(condition && !warnFlags[key]){
+      warnFlags[key] = true;
+      logAlarm(msg, 'warn');
+    } else if(!condition && warnFlags[key]){
+      warnFlags[key] = false;
+    }
+  }
+
+  // ---------- Render ----------
+  function tempColor(t){
+    // 20 -> blue, 150 -> teal/yellow transition, 280 -> yellow, 360 -> red
+    const stops = [
+      {t:20, c:[31,111,214]},
+      {t:150, c:[47,184,255]},
+      {t:280, c:[255,210,63]},
+      {t:360, c:[255,59,27]}
+    ];
+    let lo = stops[0], hi = stops[stops.length-1];
+    for(let i=0;i<stops.length-1;i++){
+      if(t >= stops[i].t && t <= stops[i+1].t){ lo = stops[i]; hi = stops[i+1]; break; }
+    }
+    const span = hi.t - lo.t || 1;
+    const f = clamp((t - lo.t)/span, 0, 1);
+    const c = [0,1,2].map(i => Math.round(lo.c[i] + (hi.c[i]-lo.c[i])*f));
+    return 'rgb('+c.join(',')+')';
+  }
+
+  function render(){
+    // clock + status
+    clockEl.textContent = fmtClock(state.elapsed);
+    let level = 'ok', label = 'STANDBY';
+    if(state.scram){ level='danger'; label='SCRAM'; }
+    else if(state.power > 2){ level='ok'; label='AT POWER'; }
+    if(state.hotLeg > 335 && !state.scram){ level='warn'; label='ALERT'; }
+    statusPill.className = 'status-pill '+level;
+    statusText.textContent = label;
+
+    // gauges
+    $('gPower').innerHTML = state.power.toFixed(1)+'<span class="g-unit">%</span>';
+    $('gPowerBar').style.width = clamp(state.power,0,115)/115*100+'%';
+
+    $('gTemp').innerHTML = state.hotLeg.toFixed(0)+'<span class="g-unit">&#176;C</span>';
+    $('gTempBar').style.width = clamp((state.hotLeg-250)/(HOT_LIMIT-250),0,1)*100+'%';
+    $('gTempWrap').classList.toggle('alarm', state.hotLeg > 335);
+
+    $('gPress').innerHTML = state.pressure.toFixed(0)+'<span class="g-unit">bar</span>';
+    $('gPressBar').style.width = clamp((state.pressure-100)/(PRESSURE_LIMIT-100),0,1)*100+'%';
+    $('gPressWrap').classList.toggle('alarm', state.pressure > 165 || state.pressure < PRESSURE_LOW_LIMIT);
+
+    $('gLevel').innerHTML = state.pzrLevel.toFixed(0)+'<span class="g-unit">%</span>';
+    $('gLevelBar').style.width = state.pzrLevel+'%';
+
+    $('gMwe').innerHTML = state.mwe.toFixed(0)+'<span class="g-unit">MWe</span>';
+    $('gMweBar').style.width = clamp(state.mwe/RATED_MWE,0,1)*100+'%';
+
+    if(state.scram){
+      $('gDecay').innerHTML = state.decayHeat.toFixed(2)+'<span class="g-unit">%</span>';
+      $('gDecayBar').style.width = clamp(state.decayHeat/7,0,1)*100+'%';
+    } else {
+      $('gDecay').innerHTML = '&mdash;';
+      $('gDecayBar').style.width = '0%';
+    }
+
+    // SVG readouts
+    $('hotLegReadout').textContent = state.hotLeg.toFixed(0)+'\u00b0C';
+    $('coldLegReadout').textContent = state.coldLeg.toFixed(0)+'\u00b0C';
+    $('pzrReadout').textContent = state.pressure.toFixed(0)+' bar';
+    $('sgReadout').textContent = state.sgTemp.toFixed(0)+'\u00b0C';
+    $('powerReadoutSvg').textContent = state.power.toFixed(0)+'%';
+    $('mweReadoutSvg').textContent = state.mwe.toFixed(0)+' MWe';
+
+    // core glow
+    const glowOpacity = clamp(state.power/100, 0.05, 1);
+    const coreGlow = $('coreGlow');
+    coreGlow.style.opacity = glowOpacity;
+    coreGlow.setAttribute('rx', 40 + glowOpacity*10);
+    coreGlow.setAttribute('ry', 60 + glowOpacity*16);
+
+    // control rods position (0 fully withdrawn -> translate up out of core; 100 inserted -> down into core)
+    const rodTravel = (state.rodInsertion/100) * 170;
+    document.getElementById('rodsGroup').setAttribute('transform', 'translate(0,'+rodTravel+')');
+
+    // pressurizer water level rect
+    const pzrH = clamp(state.pzrLevel,0,100)/100 * 76;
+    const pzrWater = $('pzrWater');
+    pzrWater.setAttribute('y', 216 - pzrH);
+    pzrWater.setAttribute('height', pzrH);
+    pzrWater.setAttribute('fill', tempColor(clamp(80+state.pressure*1.1,20,360)));
+
+    // steam generator secondary fill color by temp
+    $('sgFill').setAttribute('fill', tempColor(state.sgTemp));
+
+    // pipe colors by actual temperature + flow animation state
+    setPipeState('pipeHot', state.rcpOn, 1 + state.power/60);
+    setPipeState('pipeCold', state.rcpOn, 1 + state.power/60);
+    setPipeState('pipePzr', true, 1);
+    setPipeState('pipeSteam', state.fwpOn && state.power>1, 1 + state.power/70);
+    setPipeState('pipeExhaust', state.fwpOn && state.power>1, 1 + state.power/70);
+    setPipeState('pipeFW', state.fwpOn, 1);
+    setPipeState('pipeTert1', state.cwpOn, 1);
+    setPipeState('pipeTert2', state.cwpOn, 1);
+
+    // pumps spin
+    setPump('rcpFan', state.rcpOn, 1 + state.power/60);
+    setPump('fwpFan', state.fwpOn, 1);
+    setPump('cwpFan', state.cwpOn, 1);
+    document.getElementById('turbineFan').style.animationPlayState = state.power>1 ? 'running':'paused';
+    document.getElementById('turbineFan').style.animationDuration = (1.6 - clamp(state.power/100,0,1)*1.1)+'s';
+
+    // plume visibility scales with heat rejected
+    document.getElementById('plumeGroup').style.opacity = state.cwpOn ? clamp(0.3+state.power/120,0.3,1) : 0.08;
+  }
+
+  function setPipeState(id, running, speedFactor){
+    const el = document.getElementById(id);
+    if(!el) return;
+    el.classList.toggle('stopped', !running);
+    el.style.animationDuration = (1.1/clamp(speedFactor,0.4,3))+'s';
+  }
+  function setPump(id, running, speedFactor){
+    const el = document.getElementById(id);
+    if(!el) return;
+    el.classList.toggle('stopped', !running);
+    el.style.animationDuration = (2/clamp(speedFactor,0.4,3))+'s';
+  }
+
+  // ---------- Main loop ----------
+  setInterval(() => { physicsTick(); render(); }, TICK_MS);
+  render();
+  logAlarm('Awaiting operator input. Adjust rods / boron to raise power.', 'ok');
+
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "name": "Semiconductor & PN-Junction Virtual Lab",
+  "description": "Interactive 3D physics simulator for semiconductor crystal lattices, energy band theory, PN-junction formation, depletion layer mechanics, and diode V-I characteristics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

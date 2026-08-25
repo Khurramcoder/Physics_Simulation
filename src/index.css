@@ -1,0 +1,152 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ── Custom Scrollbar ─────────────────────────────────────── */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.2);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.35);
+}
+
+/* ── Base Layer ───────────────────────────────────────────── */
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  body {
+    @apply bg-slate-950 text-slate-100 font-sans;
+  }
+}
+
+/* ── Component Layer ──────────────────────────────────────── */
+@layer components {
+  /* Glassmorphic Card */
+  .glass-card {
+    @apply relative overflow-hidden rounded-2xl border border-white/[0.06]
+           bg-white/[0.03] backdrop-blur-xl shadow-2xl
+           transition-all duration-300 ease-out;
+  }
+  .glass-card:hover {
+    @apply border-white/[0.12] bg-white/[0.05] shadow-[0_8px_40px_rgba(0,0,0,0.4)];
+    transform: translateY(-2px);
+  }
+
+  /* Glow border variants per discipline */
+  .glow-mechanics:hover {
+    box-shadow: 0 0 30px rgba(245, 158, 11, 0.12), 0 8px 40px rgba(0,0,0,0.4);
+    border-color: rgba(245, 158, 11, 0.25);
+  }
+  .glow-em:hover {
+    box-shadow: 0 0 30px rgba(6, 182, 212, 0.12), 0 8px 40px rgba(0,0,0,0.4);
+    border-color: rgba(6, 182, 212, 0.25);
+  }
+  .glow-waves:hover {
+    box-shadow: 0 0 30px rgba(56, 189, 248, 0.12), 0 8px 40px rgba(0,0,0,0.4);
+    border-color: rgba(56, 189, 248, 0.25);
+  }
+  .glow-quantum:hover {
+    box-shadow: 0 0 30px rgba(139, 92, 246, 0.12), 0 8px 40px rgba(0,0,0,0.4);
+    border-color: rgba(139, 92, 246, 0.25);
+  }
+  .glow-nuclear:hover {
+    box-shadow: 0 0 30px rgba(16, 185, 129, 0.12), 0 8px 40px rgba(0,0,0,0.4);
+    border-color: rgba(16, 185, 129, 0.25);
+  }
+  .glow-foundations:hover {
+    box-shadow: 0 0 30px rgba(244, 63, 94, 0.12), 0 8px 40px rgba(0,0,0,0.4);
+    border-color: rgba(244, 63, 94, 0.25);
+  }
+
+  /* Type badge */
+  .badge {
+    @apply inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full
+           text-[11px] font-semibold uppercase tracking-wider
+           border border-white/10;
+  }
+  .badge-pdf {
+    @apply bg-amber-500/10 text-amber-400 border-amber-500/20;
+  }
+  .badge-simulation {
+    @apply bg-cyan-500/10 text-cyan-400 border-cyan-500/20;
+  }
+  .badge-lab {
+    @apply bg-emerald-500/10 text-emerald-400 border-emerald-500/20;
+  }
+
+  /* Animated counter digit */
+  .counter-digit {
+    @apply text-5xl md:text-6xl font-display font-bold tracking-tight;
+    background: linear-gradient(135deg, #fff 0%, #94a3b8 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+}
+
+/* ── Utility Layer ────────────────────────────────────────── */
+@layer utilities {
+  .text-gradient-brand {
+    background: linear-gradient(135deg, #06B6D4 0%, #8B5CF6 50%, #F59E0B 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+}
+
+/* ── KaTeX Dark Mode Overrides ────────────────────────────── */
+.katex { color: rgba(226, 232, 240, 0.85); }
+.katex .mord, .katex .mbin, .katex .mrel,
+.katex .mopen, .katex .mclose, .katex .mpunct,
+.katex .mop { color: inherit; }
+
+/* ── Particle Background ─────────────────────────────────── */
+@keyframes orbit {
+  0%   { transform: rotate(0deg) translateX(120px) rotate(0deg); opacity: 0.3; }
+  50%  { opacity: 0.6; }
+  100% { transform: rotate(360deg) translateX(120px) rotate(-360deg); opacity: 0.3; }
+}
+.orbit-particle {
+  animation: orbit 20s linear infinite;
+}
+.orbit-particle:nth-child(2) {
+  animation-duration: 28s;
+  animation-delay: -5s;
+}
+.orbit-particle:nth-child(3) {
+  animation-duration: 35s;
+  animation-delay: -12s;
+}
+
+/* ── Modal / Overlay Animations ──────────────────────────── */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(24px) scale(0.98); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.animate-fade-in    { animation: fadeIn 0.2s ease-out both; }
+.animate-slide-up   { animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.animate-slide-down { animation: slideDown 0.25s ease-out both; }
+
+/* ── Focus Ring ───────────────────────────────────────────── */
+*:focus-visible {
+  @apply outline-none ring-2 ring-cyan-500/50 ring-offset-2 ring-offset-slate-950;
+}

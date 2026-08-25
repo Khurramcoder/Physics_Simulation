@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Current Electricity — 3D Lab Studio · Chapter 13</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  theme: { extend: {
+    colors: {
+      ink:'#070b10', pane:'#0c141d', line:'#1c2a3a',
+      copper:{300:'#f0b98a',400:'#e59a55',500:'#d97f2e',600:'#b5641f'},
+      volt:{300:'#9feaff',400:'#63e0ff',500:'#2bc4ef'},
+      moss:'#57d98f', ember:'#ff6a3d'
+    },
+    fontFamily: {
+      display:['"Space Grotesk"','sans-serif'],
+      body:['"IBM Plex Sans"','sans-serif'],
+      mono:['"IBM Plex Mono"','monospace']
+    }
+  }}
+};
+</script>
+
+<style>
+  html,body{height:100%}
+  body{background:#070b10}
+  #bgfx{position:fixed;inset:0;z-index:0;pointer-events:none;
+    background:
+      radial-gradient(900px 520px at 10% -6%, rgba(217,127,46,.10), transparent 62%),
+      radial-gradient(820px 640px at 106% 108%, rgba(43,196,239,.09), transparent 60%),
+      linear-gradient(#070b10,#070b10);}
+  #bgfx::after{content:'';position:absolute;inset:0;
+    background-image:linear-gradient(rgba(148,184,214,.05) 1px,transparent 1px),
+                     linear-gradient(90deg,rgba(148,184,214,.05) 1px,transparent 1px);
+    background-size:46px 46px;
+    -webkit-mask-image:radial-gradient(ellipse at 42% 28%,#000 28%,transparent 78%);
+            mask-image:radial-gradient(ellipse at 42% 28%,#000 28%,transparent 78%);}
+  .glass{background:linear-gradient(160deg,rgba(21,32,43,.78),rgba(13,20,28,.62));
+    border:1px solid rgba(148,184,214,.13);backdrop-filter:blur(14px);
+    -webkit-backdrop-filter:blur(14px);border-radius:.85rem;
+    box-shadow:0 10px 34px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.04)}
+  .card{transition:border-color .25s, transform .25s}
+  .card:hover{border-color:rgba(229,154,85,.30)}
+  .card-h{display:flex;align-items:center;gap:.5rem;margin-bottom:.7rem}
+  .card-h h3{font-family:'Space Grotesk';font-size:.7rem;letter-spacing:.22em;text-transform:uppercase;color:#9fb4c8;font-weight:600}
+  .card-h svg{color:#e59a55;width:14px;height:14px}
+  .card-h .rule{flex:1;height:1px;background:linear-gradient(90deg,rgba(148,184,214,.22),transparent)}
+  .lbl{font-size:.78rem;color:#c3d2e0}
+  .sym{color:#7d93a8;font-family:'IBM Plex Mono';font-size:.66rem;margin-left:.25rem}
+  output{font-family:'IBM Plex Mono';font-size:.72rem;color:#63e0ff;background:rgba(39,196,239,.08);
+    border:1px solid rgba(39,196,239,.22);padding:.1rem .45rem;border-radius:.4rem;white-space:nowrap}
+  .tile{background:rgba(13,22,32,.6);border:1px solid rgba(148,184,214,.10);border-radius:.65rem;
+    padding:.55rem .7rem;display:flex;flex-direction:column;gap:.18rem;transition:border-color .2s,transform .2s}
+  .tile:hover{border-color:rgba(229,154,85,.4);transform:translateY(-1px)}
+  .tile-l{font-size:.56rem;letter-spacing:.14em;text-transform:uppercase;color:#7d93a8;font-family:'IBM Plex Mono'}
+  .tile-v{font-family:'IBM Plex Mono';font-weight:600;font-size:1.02rem;color:#f2f7fb;white-space:nowrap}
+  .tile-v small{font-size:.62rem;color:#7d93a8;font-weight:400;margin-left:.15rem}
+  .eq{color:#dbe7f3;overflow-x:auto;padding:.25rem .1rem}
+  .eq .katex{font-size:1.02em}
+  .chip{display:inline-flex;align-items:center;gap:.4rem;font-family:'IBM Plex Mono';font-size:.6rem;
+    letter-spacing:.06em;color:#b9c9d8;background:rgba(10,16,24,.62);border:1px solid rgba(148,184,214,.15);
+    padding:.28rem .6rem;border-radius:99px;backdrop-filter:blur(6px)}
+  .chip i{width:.55rem;height:.55rem;border-radius:50%;background:var(--c);box-shadow:0 0 9px var(--c);flex:none}
+  .tab-btn{position:relative;display:flex;align-items:center;gap:.45rem;padding:.5rem .8rem;border-radius:.6rem;
+    font-family:'Space Grotesk';font-size:.76rem;font-weight:600;color:#8aa0b5;transition:.2s;white-space:nowrap}
+  .tab-btn:hover{color:#e7eef5;background:rgba(148,184,214,.07)}
+  .tab-btn.active{color:#ffcf9f;background:linear-gradient(180deg,rgba(229,154,85,.16),rgba(229,154,85,.05))}
+  .tab-btn.active::after{content:'';position:absolute;left:.8rem;right:.8rem;bottom:.12rem;height:2px;border-radius:2px;
+    background:linear-gradient(90deg,#e59a55,#2bc4ef);box-shadow:0 0 8px rgba(229,154,85,.8)}
+  .tab-panel{display:none}
+  .tab-panel.on{display:block;animation:panelIn .35s ease}
+  @keyframes panelIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .live-dot{width:7px;height:7px;border-radius:50%;background:#57d98f;box-shadow:0 0 10px #57d98f;animation:pulse 1.6s infinite;flex:none}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:22px;background:transparent;cursor:pointer}
+  input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:4px;
+    background:linear-gradient(90deg,#b5641f,#e59a55 55%,#2bc4ef);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;margin-top:-5.5px;
+    background:radial-gradient(circle at 35% 30%,#ffd9b3,#e59a55 60%,#8a4a12);border:1px solid rgba(255,255,255,.35);
+    box-shadow:0 0 0 4px rgba(229,154,85,.15),0 2px 8px rgba(0,0,0,.6);transition:box-shadow .2s,transform .15s}
+  input[type=range]:hover::-webkit-slider-thumb{box-shadow:0 0 0 7px rgba(229,154,85,.25),0 2px 10px rgba(0,0,0,.6);transform:scale(1.08)}
+  input[type=range]::-moz-range-track{height:5px;border-radius:4px;background:linear-gradient(90deg,#b5641f,#e59a55 55%,#2bc4ef)}
+  input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;background:#e59a55;border:1px solid rgba(255,255,255,.35)}
+  select option{background:#0c141d}
+  .toggle{position:relative;width:34px;height:18px;border-radius:99px;background:rgba(148,184,214,.18);
+    border:1px solid rgba(148,184,214,.25);transition:.25s;flex:none;cursor:pointer}
+  .toggle::after{content:'';position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;
+    background:#8aa0b5;transition:.25s}
+  input:checked + .toggle{background:rgba(87,217,143,.25);border-color:rgba(87,217,143,.6)}
+  input:checked + .toggle::after{left:18px;background:#57d98f;box-shadow:0 0 8px #57d98f}
+  .toast{display:flex;gap:.5rem;align-items:center;padding:.55rem .8rem;border-radius:.7rem;font-size:.76rem;
+    color:#dbe7f3;animation:toastIn .3s ease;border-color:rgba(229,154,85,.35)}
+  .toast svg{width:15px;height:15px;color:#e59a55;flex:none}
+  @keyframes toastIn{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+  .toast.out{opacity:0;transform:translateY(6px);transition:.45s}
+  #tooltip{position:fixed;z-index:80;max-width:270px;background:rgba(10,17,26,.96);border:1px solid rgba(229,154,85,.32);
+    color:#cfe0ee;font-size:.72rem;line-height:1.5;padding:.5rem .68rem;border-radius:.55rem;pointer-events:none;
+    opacity:0;transform:translateY(4px);transition:opacity .15s,transform .15s;box-shadow:0 10px 30px rgba(0,0,0,.55)}
+  #tooltip.on{opacity:1;transform:none}
+  .principle p{font-size:.74rem;line-height:1.65;color:#9fb4c8}
+  .principle .term{color:#d8e4ef;border-bottom:1px dotted rgba(229,154,85,.65);cursor:help}
+  #panel::-webkit-scrollbar{width:8px}
+  #panel::-webkit-scrollbar-thumb{background:rgba(148,184,214,.18);border-radius:8px}
+  #panel::-webkit-scrollbar-track{background:transparent}
+  .nullpulse{animation:nullp 1.1s ease-in-out infinite}
+  @keyframes nullp{0%,100%{box-shadow:0 0 0 0 rgba(87,217,143,.45)}50%{box-shadow:0 0 22px 4px rgba(87,217,143,.25)}}
+  #hud-kicker{color:#e59a55}
+  canvas{display:block;outline:none}
+</style>
+</head>
+
+<body class="font-body text-slate-200 min-h-screen lg:h-screen lg:overflow-hidden overflow-y-auto">
+<div id="bgfx" aria-hidden="true"></div>
+
+<div class="relative z-10 flex flex-col min-h-screen lg:h-full">
+
+  <!-- ══════════════ HEADER ══════════════ -->
+  <header class="flex items-center gap-3 px-4 h-14 border-b border-line/70 bg-pane/60 backdrop-blur-xl shrink-0">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <svg viewBox="0 0 32 32" class="w-8 h-8 shrink-0" aria-hidden="true">
+        <circle cx="16" cy="16" r="13" fill="none" stroke="#e59a55" stroke-width="1.6" stroke-dasharray="5 3.5"/>
+        <circle cx="16" cy="16" r="3" fill="#63e0ff"/>
+        <circle cx="27" cy="10" r="2" fill="#e59a55"/>
+        <path d="M16 3v4M16 25v4M3 16h4M25 16h4" stroke="#2bc4ef" stroke-width="1.4"/>
+      </svg>
+      <div class="min-w-0 leading-tight">
+        <h1 class="font-display font-bold text-[15px] tracking-wide text-white truncate">CURRENT ELECTRICITY <span class="text-copper-400">3D LAB STUDIO</span></h1>
+        <p class="text-[9.5px] font-mono tracking-[.28em] text-slate-500 uppercase">Chapter 13 · Interactive Physics Console</p>
+      </div>
+    </div>
+
+    <nav id="tabs" class="flex items-center gap-1 px-1 py-1 rounded-xl bg-ink/60 border border-line/70 mx-auto overflow-x-auto">
+      <button class="tab-btn active" data-tab="drift" title="Microscopic drift (1)"><i data-lucide="atom" class="w-4 h-4"></i><span class="hidden md:inline">Drift &amp; Temperature</span></button>
+      <button class="tab-btn" data-tab="rheostat" title="Rheostat divider (2)"><i data-lucide="sliders-horizontal" class="w-4 h-4"></i><span class="hidden md:inline">Rheostat Divider</span></button>
+      <button class="tab-btn" data-tab="maxpower" title="Maximum power (3)"><i data-lucide="zap" class="w-4 h-4"></i><span class="hidden md:inline">Max Power</span></button>
+      <button class="tab-btn" data-tab="wheatstone" title="Wheatstone bridge (4)"><i data-lucide="scale" class="w-4 h-4"></i><span class="hidden md:inline">Wheatstone</span></button>
+      <button class="tab-btn" data-tab="potentiometer" title="Potentiometer (5)"><i data-lucide="move-horizontal" class="w-4 h-4"></i><span class="hidden md:inline">Potentiometer</span></button>
+    </nav>
+
+    <div class="flex items-center gap-2 shrink-0">
+      <i data-lucide="shapes" class="w-4 h-4 text-copper-400"></i>
+      <select id="presets" class="bg-ink/70 border border-line/70 rounded-lg text-xs px-2.5 py-2 outline-none focus:border-copper-400/60 max-w-[150px] md:max-w-[230px] truncate" data-tip="Load a curated circuit state for the active module"></select>
+    </div>
+  </header>
+
+  <!-- ══════════════ MAIN ══════════════ -->
+  <main class="flex-1 flex flex-col lg:flex-row min-h-0">
+
+    <!-- ── 3D VIEWPORT (70%) ── -->
+    <section id="viewport-wrap" class="relative flex-1 lg:flex-[7] min-h-[380px] lg:min-h-0">
+      <div id="viewport" class="absolute inset-0"></div>
+
+      <div class="absolute top-4 left-4 z-10 pointer-events-none select-none">
+        <div id="hud-kicker" class="text-[10px] font-mono tracking-[.3em] uppercase">Module 01</div>
+        <h2 id="hud-title" class="font-display text-xl md:text-2xl font-bold text-white leading-tight">—</h2>
+        <p id="hud-sub" class="text-[11px] text-slate-400 max-w-[350px] mt-1 leading-relaxed">—</p>
+      </div>
+
+      <div class="absolute top-4 right-4 z-10 pointer-events-none">
+        <div class="glass px-3 py-1.5 rounded-lg flex items-center gap-2 text-[11px] font-mono">
+          <span class="live-dot"></span>
+          <span id="fps" class="text-volt-300">— FPS</span>
+          <span class="text-slate-600">|</span>
+          <span id="simchip" class="text-slate-300">—</span>
+        </div>
+      </div>
+
+      <div id="hud-legend" class="absolute bottom-4 left-4 z-10 flex flex-wrap gap-2 pointer-events-none max-w-[70%]"></div>
+
+      <div id="nullbadge" class="hidden absolute bottom-6 left-1/2 -translate-x-1/2 z-20 glass nullpulse px-4 py-2 rounded-xl items-center gap-2 text-moss font-mono text-sm border-moss/40">
+        <i data-lucide="crosshair" class="w-4 h-4"></i><span id="nulltext">NULL DETECTED</span>
+      </div>
+
+      <div class="absolute bottom-4 right-4 z-10 text-[10px] font-mono text-slate-500 pointer-events-none hidden md:block">
+        drag&nbsp;·&nbsp;orbit&nbsp;&nbsp;|&nbsp;&nbsp;wheel&nbsp;·&nbsp;zoom&nbsp;&nbsp;|&nbsp;&nbsp;right-drag&nbsp;·&nbsp;pan&nbsp;&nbsp;|&nbsp;&nbsp;keys&nbsp;1–5
+      </div>
+    </section>
+
+    <!-- ── CONTROL & TELEMETRY PANEL (30%) ── -->
+    <aside id="panel" class="lg:flex-[3] lg:min-w-[360px] lg:max-w-[470px] border-t lg:border-t-0 lg:border-l border-line/60 bg-pane/40 backdrop-blur-xl overflow-y-auto p-3 space-y-3 shrink-0 h-[48vh] lg:h-auto">
+
+      <!-- ══ TAB 1 · DRIFT ══ -->
+      <section class="tab-panel space-y-3" data-tab="drift">
+        <div class="glass card p-4">
+          <div class="card-h"><i data-lucide="settings-2"></i><h3>Controls</h3><span class="rule"></span></div>
+          <div class="mb-3">
+            <div class="flex items-center justify-between mb-1">
+              <label class="lbl" data-tip="Field established by the source battery. It superimposes a slow net drift on top of violent thermal motion.">Electric field <span class="sym">|E| (V/m)</span></label>
+              <output id="o-dE">4.0 V/m</output>
+            </div>
+            <input type="range" id="s-dE" min="0" max="10" step="0.1" value="4">
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="lbl" data-tip="Heating amplifies lattice vibration → more collisions per second → shorter relaxation time τ → higher resistivity.">Lattice temperature <span class="sym">T (°C)</span></label>
+              <output id="o-dT">27 °C</output>
+            </div>
+            <input type="range" id="s-dT" min="-200" max="600" step="5" value="27">
+          </div>
+        </div>
+        <div class="glass card p-4">
+          <div class="card-h"><i data-lucide="activity"></i><h3>Telemetry</h3><span class="rule"></span></div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="tile" data-tip="Net drift speed — real copper drifts only millimetres per second; the view exaggerates it ~10⁶×."><span class="tile-l">Drift velocity v_d</span><span class="tile-v" id="m-dvd">—</span></div>
+            <div class="tile" data-tip="Mean time between two successive collisions with the lattice."><span class="tile-l">Relaxation time τ</span><span class="tile-v" id="m-dtau">—</span></div>
+            <div class="tile" data-tip="R(T) = R₂₀[1 + α(T − 20 °C)], α(Cu) = 3.9×10⁻³ °C⁻¹. 1 m wire, r = 0.5 mm."><span class="tile-l">Wire resistance</span><span class="tile-v" id="m-dr">—</span></div>
+            <div class="tile" data-tip="I = n·e·A·v_d — the entire free-electron sea drifting at walking-ant speed."><span class="tile-l">Drift current</span><span class="tile-v" id="m-di">—</span></div>
+          </div>
+        </div>
+        <div class="glass card p-4">
+          <div class="card-h"><i data-lucide="sigma"></i><h3>Live equations</h3><span class="rule"></span></div>
+          <div id="eq-drift1" class="eq"></div>
+          <div id="eq-drift2" class="eq"></div>
+        </div>
+        <div class="glass card p-4">
+          <div class="card-h"><i data-lucide="trending-up"></i><h3>R vs T — copper</h3><span class="rule"></span></div>
+          <div class="h-44"><canvas id="ch-drift"></canvas></div>
+        </div>
+        <div class="glass card p-4 principle">
+          <div class="card-h"><i data-lucide="book-open"></i><h3>Physics insight</h3><span class="rule"></span></div>
+          <p>A metal hosts ~10²⁹ free electrons per m³ racing at ~10⁵ m/s of <span class="term" data-tip="Random Fermi-velocity motion — averages to zero current without a field.">thermal chaos</span>. The applied field only biases this jitter into a tiny <span class="term" data-tip="v_d = eEτ/m. For copper at 1 V/m, v_d ≈ 4 mm/s — slower than a snail, yet the signal propagates near light speed.">net drift</span>. Hotter ions swing wider, the <span class="term" data-tip="τ = m/(n·e²·ρ). Each collision erases the velocity the field has built up.">relaxation time τ</span> shrinks, and resistance climbs almost linearly with T.</p>
+        </div>
+      </section>
+
+      <!-- ══ TAB 2 · RHEOSTAT ══ -->
+      <section class="tab-panel space-y-3" data-tab="rheostat">
+        <div class="glass card p-4">
+          <div class="card-h"><i data-lucide="settings-2"></i><h3>Controls</h3><span class="rule"></span></div>
+          <div class="mb-3">
+            <div class="flex items-center justify-between mb-1">
+              <label class="lbl" data-tip="The wiper slides along the coil, tapping resistance r = (x/L)·R between terminals A and W.">Wiper position <span class="sym">x / L (%)</span></label>
+              <output id="o-rhX">65 %</output>
+            </div>
+            <input type="range" id="s-rhX" min="0" max="100" step="0.5" value="65">
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="lbl" data-tip="Input voltage applied across the full element A–B.">Applied input <span class="sym">V_in (V)</span></label>
+              <output id="o-rhV">12.0 V</output>
+            </div>
+            <input type="range" id="s-rhV" min="0" max="12" step="0.1" value="12">
+          </div>
+        </div>
+        <div class="glass card p-4">
+          <div class="card-h"><i data-lucide="activity"></i><h3>Telemetry</h3><span class="rule"></span></div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="tile"><span class="tile-l">V_out (loaded)</span><span class="tile-v" id="m-rhvout">—</span></div>
+            <div class="tile"><span class="tile-l">Bulb current</span><span class="tile-v" id="m-rhib">—</span></div>
+            <div class="tile"><span class="tile-l">Bulb power</span><span class="tile-v" id="m-rhpb">—</span></div>
+            <div class="tile"><span class="tile-l">Supply current</span><span class="tile-v" id="m-rhitot">—</span></div>
+          </div>
+        </div>
+        <div class="glass card p-4">
+          <div class="card-h"><i data-lucide="sigma"></i><h3>Live equations</h3><span class="rule"></span></div>
+          <div id="eq-rh1" class="eq"></div>
+          <div id="eq-rh2" class="eq"></div>
+        </div>
+        <div class="glass card p-4">
+          <div class="card-h"><i data-lucide="trending-up"></i><h3>Bulb power — live</h3><span class="rule"></span></div>
+          <div class="h-40"><canvas id="ch-rheo"></canvas></div>
+        </div>
+        <div class="glass card p-4 principle">
+          <div class="card-h"><i data-lucide="book-open"></i><h3>Physics insight</h3><span class="rule"></span></div>
+          <p>A <span class="term" data-tip="Wire-wound element: constantan or manganin coil on a ceramic former, with a sliding contact.">rheostat</span> wired as a <span class="term" data-tip="The full input voltage appears across A–B; the wiper picks off the fraction r/R of it.">potential divider</span> gives V_out = (r/R)·V — but only unloaded. The bulb (24 Ω) sits in parallel with the tapped section and drags the output below the ideal line, hardest near low tap ratios.</p>
+        </div>
+      </section>
+
+      <!-- ══ TAB 3 · MAX POWER ══ -->
+      <section class="tab-panel space-y-3" data-tab="maxpower">
+        <div class="glass card p-4">
+          <div class="card-h"><i data-lucide="settings-2"></i><h3>Controls</h3><span class="rule"></span></div>
+          <div class="mb-3">
+            <div class="flex items-center justify-between mb-1">
+              <label class="lbl" data-tip="The external load. Sweep it to hunt the peak of the P–R curve.">Load resistance <span class="sym">R (Ω)</span></label>
+              <output id="o-mpR">5.0 Ω</output>
+            </div>
+            <input type="range" id="s-mpR" min="0.1" max="20" step="0.1" value="5">
+          </div>
+          <div class="mb-3">
+            <div class="flex items-center justify-between mb-1">
+              <label class="lbl" data-tip="Inside every real cell. It eats E·r/(R+r) volts before the load ever sees them.">Internal resistance <span class="sym">r (Ω)</span></label>
+              <output id="o-mpr">5.0 Ω</output>
+            </div>
+            <input type="range" id="s-mpr" min="0.5" max="10" step="0.1" value="5">
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="lbl">Source EMF <span class="sym">ℰ (V)</span></label>
+              <output id="o-mpE">12.0 V</output>
+            </div>
+            <input type="range" id="s-mpE" min="6" max="24" step="0.5" value="12">
+          </div>
+        </div>
+        <div class="glass card p-4">
+          <div class="card-h"><i data-lucide="activity"></i><h3>Telemetry</h3><span class="rule"></span></div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="tile"><span class="tile-l">Circuit current</span><span class="tile-v" id="m-mpi">—</span></div>
+            <div class="tile" data-tip="P = I²R delivered to the load — watch the heat plume match this number."><span class="tile-l">Load power P_L</span><span class="tile-v" id="m-mpp">—</span></div>
+            <div class="tile" data-tip="P_max = ℰ²/(4r), reached exactly when R = r."><span class="tile-l">P_max possible</span><span class="tile-v" id="m-mppmax">—</span></div>
+            <div class="tile" data-tip="η = R/(R+r). Maximum power transfer happens at exactly 50% efficiency."><span class="tile-l">Efficiency η</span><span class="tile-v" id="m-mpeta">—</span></div>
+          </div>
+        </div>
+        <div class="glass card p-4">
+          <div class="card-h"><i data-lucide="sigma"></i><h3>Live equations</h3><span class="rule"></span></div>
+          <div id="eq-mp1" class="eq"></div>
+          <div id="eq-mp2" class="eq"></div>
+        </div>
+        <div class="glass card p-4">
+          <div class="card-h"><i data-lucide="trending-up"></i><h3>P_out vs R</h3><span class="rule"></span></div>
+          <div class="h-44"><canvas id="ch-max"></canvas></div>
+        </div>
+        <div class="glass card p-4 principle">
+          <div class="card-h"><i data-lucide="book-open"></i><h3>Physics insight</h3><span class="rule"></span></div>
+          <p>P_L = ℰ²R/(R+r)² is squeezed by two extremes: tiny R drowns the volts inside the cell, huge R starves the current. Differentiating shows the peak lands exactly at <span class="term" data-tip="dP/dR = 0 ⇒ R = r. At that point half the total power is wasted inside the source.">R = r</span> — the <span class="term" data-tip="Used in audio amplifiers, antenna feed, and sensor interfaces where power, not efficiency, is the goal.">maximum power transfer theorem</span>.</p>
+        </div>
+      </section>
+
+      <!-- ══ TAB 4 · WHEATSTONE ══ -->
+      <section class="tab-panel space-y-3" data-tab="wheatstone">
+        <div class="glass card p-4">
+          <div class="card-h"><i data-lucide="settings-2"></i><h3>Bridge arms</h3><span class="rule"></span></div>
+          <div id="w-sliders" class="grid grid-cols-1 gap-2.5">
+            <div><div class="flex items-center justify-between mb-0.5"><label class="lbl">R₁ <span class="sym">top-left arm</span></label><output id="o-wR1">100 Ω</output></div><input type="range" id="s-wR1" min="10" max="1000" step="10" value="100"></div>
+            <div><div class="flex items-center justify-between mb-0.5"><label class="lbl">R₂ <span class="sym">bottom-left arm</span></label><output id="o-wR2">200 Ω</output></div><input type="range" id="s-wR2" min="10" max="1000" step="10" value="200"></div>
+            <div><div class="flex items-center justify-between mb-0.5"><label class="lbl">R₃ <span class="sym">top-right arm</span></label><output id="o-wR3">150 Ω</output></div><input type="range" id="s-wR3" min="10" max="1000" step="10" value="150"></div>
+            <div><div class="flex items-center justify-between mb-0.5"><label class="lbl">R₄ <span class="sym">bottom-right arm</span></label><output id="o-wR4">300 Ω</output></div><input type="range" id="s-wR4" min="10" max="1000" step="10" value="300"></div>
+          </div>
+        </div>
+        <div class="glass card p-4">
+          <div class="card-h"><i data-lucide="activity"></i><h3>Telemetry</h3><span class="rule"></span></div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="tile"><span class="tile-l">V_B (left tap)</span><span class="tile-v" id="m-wvb">—</span></div>
+            <div class="tile"><span class="tile-l">V_D (right tap)</span><span class="tile-v" id="m-wvd">—</span></div>
+            <div class="tile"><span class="tile-l">Galvanometer I_g</span><span class="tile-v" id="m-wig">—</span></div>
+            <div class="tile"><span class="tile-l">Arm ratios</span><span class="tile-v" id="m-wratio">—</span></div>
+          </div>
+          <div id="w-status" class="mt-2 text-[11px] font-mono text-center rounded-md py-1.5 border border-line/60 text-slate-400">—</div>
+        </div>
+        <div class="glass card p-4">
+          <div class="card-h"><i data-lucide="sigma"></i><h3>Live equations</h3><span class="rule"></span></div>
+          <div id="eq-w1" class="eq"></div>
+          <div id="eq-w2" class="eq"></div>
+        </div>
+        <div class="glass card p-4">
+          <div class="card-h"><i data-lucide="trending-up"></i><h3>I_g — live trace</h3><span class="rule"></span></div>
+          <div class="h-40"><canvas id="ch-wheat"></canvas></div>
+        </div>
+        <div class="glass card p-4 principle">
+          <div class="card-h"><i data-lucide="book-open"></i><h3>Physics insight</h3><span class="rule"></span></div>
+          <p>Each side of the diamond is a divider. When <span class="term" data-tip="Then V_B = V_D, so no potential difference exists across the galvanometer.">R₁/R₂ = R₃/R₄</span>, the midpoints sit at equal potential and the needle sleeps at zero — a <span class="term" data-tip="Null methods draw no current from the detector, so the reading is unaffected by its resistance.">null measurement</span> accurate enough to calibrate resistance standards.</p>
+        </div>
+      </section>
+
+      <!-- ══ TAB 5 · POTENTIOMETER ══ -->
+      <section class="tab-panel space-y-3" data-tab="potentiometer">
+        <div class="glass card p-4">
+          <div class="card-h"><i data-lucide="settings-2"></i><h3>Controls</h3><span class="rule"></span></div>
+          <div class="mb-3">
+            <div class="flex items-center justify-between mb-1">
+              <label class="lbl" data-tip="Slide the jockey along the wire. The wire voltage at the tip is k·l.">Jockey position <span class="sym">l (cm)</span></label>
+              <output id="o-pL">62.0 cm</output>
+            </div>
+            <input type="range" id="s-pL" min="0" max="100" step="0.1" value="62">
+          </div>
+          <div class="mb-3">
+            <div class="flex items-center justify-between mb-1">
+              <label class="lbl" data-tip="The unknown cell under test. Its EMF is compared against the wire's drop.">Unknown EMF <span class="sym">E_x (V)</span></label>
+              <output id="o-pEx">1.24 V</output>
+            </div>
+            <input type="range" id="s-pEx" min="0.1" max="1.9" step="0.01" value="1.24">
+          </div>
+          <label class="flex items-center justify-between cursor-pointer mt-1" data-tip="Hides E_x. Find the null point by sliding the jockey — then E_x is revealed from l₀.">
+            <span class="lbl">Exam mode — find E_x yourself</span>
+            <input type="checkbox" id="c-pquiz" class="sr-only"><span class="toggle"></span>
+          </label>
+        </div>
+        <div class="glass card p-4">
+          <div class="card-h"><i data-lucide="activity"></i><h3>Telemetry</h3><span class="rule"></span></div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="tile"><span class="tile-l">Gradient k = E/L</span><span class="tile-v" id="m-pk">—</span></div>
+            <div class="tile"><span class="tile-l">Wire voltage V(l)</span><span class="tile-v" id="m-pvl">—</span></div>
+            <div class="tile"><span class="tile-l">ΔV = V(l) − E_x</span><span class="tile-v" id="m-pdv">—</span></div>
+            <div class="tile"><span class="tile-l">Balance length l₀</span><span class="tile-v" id="m-pl0">—</span></div>
+          </div>
+        </div>
+        <div class="glass card p-4">
+          <div class="card-h"><i data-lucide="sigma"></i><h3>Live equations</h3><span class="rule"></span></div>
+          <div id="eq-p1" class="eq"></div>
+          <div id="eq-p2" class="eq"></div>
+        </div>
+        <div class="glass card p-4">
+          <div class="card-h"><i data-lucide="trending-up"></i><h3>Deflection ΔV vs l</h3><span class="rule"></span></div>
+          <div class="h-44"><canvas id="ch-pot"></canvas></div>
+        </div>
+        <div class="glass card p-4 principle">
+          <div class="card-h"><i data-lucide="book-open"></i><h3>Physics insight</h3><span class="rule"></span></div>
+          <p>A steady current through a uniform wire produces a <span class="term" data-tip="k = E/L volts per unit length — perfectly linear for a uniform cross-section.">linear voltage gradient</span>. Sliding the jockey to where the wire voltage exactly equals E_x gives <span class="term" data-tip="At null, the detector draws zero current, so E_x is measured without any loading error — unlike a voltmeter.">zero deflection</span>: E_x = k·l₀. A voltmeter can never do this — it always steals current.</p>
+        </div>
+      </section>
+
+    </aside>
+  </main>
+</div>
+
+<div id="tooltip" role="tooltip"></div>
+<div id="toasts" class="fixed left-4 bottom-4 z-50 space-y-2"></div>
+
+<!-- ══════════════ LIBRARIES ══════════════ -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://unpkg.com/lucide@0.454.0/dist/umd/lucide.min.js"></script>
+
+<script>
+/* ════════════════════════════════════════════════════════════════════
+   CURRENT ELECTRICITY · 3D LAB STUDIO — Chapter 13
+   Five coupled electro-kinetic simulators · Three.js + Chart.js + KaTeX
+════════════════════════════════════════════════════════════════════ */
+'use strict';
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const fmt=(x,d=2)=>Number(x).toFixed(d);
+
+/* ── Physical constants (SI) ── */
+const QE=1.602e-19, M_E=9.109e-31, N_E=8.5e28, RHO0=1.68e-8, ALPHA_CU=3.9e-3;
+const WIRE_A=Math.PI*Math.pow(0.5e-3,2), R20=RHO0/WIRE_A;
+
+/* ════════ DOM helpers ════════ */
+function toast(msg,icon='info'){
+  const d=document.createElement('div');d.className='toast glass';
+  d.innerHTML=`<i data-lucide="${icon}"></i><span>${msg}</span>`;
+  $('#toasts').appendChild(d);
+  if(window.lucide)lucide.createIcons();
+  setTimeout(()=>{d.classList.add('out');setTimeout(()=>d.remove(),500);},3600);
+}
+const tipEl=$('#tooltip');let tipT=null;
+document.addEventListener('pointerover',e=>{
+  const t=e.target.closest('[data-tip]');
+  if(!t||t===tipT)return; tipT=t;
+  tipEl.textContent=t.dataset.tip;tipEl.classList.add('on');
+  const r=t.getBoundingClientRect();
+  tipEl.style.left=clamp(r.left+r.width/2-130,8,innerWidth-286)+'px';
+  const above=r.top>110;
+  tipEl.style.top=above?(r.top-tipEl.offsetHeight-9)+'px':(r.bottom+9)+'px';
+});
+document.addEventListener('pointerout',e=>{
+  if(e.target.closest('[data-tip]')){tipT=null;tipEl.classList.remove('on');}
+});
+const texCache=new Map();
+function setTex(el,str){
+  if(!el)return; if(texCache.get(el)===str)return; texCache.set(el,str);
+  if(window.katex)katex.render(str,el,{throwOnError:false,displayMode:true});
+  else el.textContent=str;
+}
+function bindRange(id,outId,fmtFn,onVal){
+  const s=$('#'+id),o=outId?$('#'+outId):null;
+  const f=()=>{const v=parseFloat(s.value);if(o)o.textContent=fmtFn(v);onVal&&onVal(v);};
+  s.addEventListener('input',f);f();
+  return{set(v){s.value=v;f();},get:()=>parseFloat(s.value),el:s,refresh:f};
+}
+
+/* ════════ THREE.JS core ════════ */
+if(!window.THREE){$('#viewport').innerHTML='<p style="padding:2rem;color:#e59a55">WebGL / Three.js failed to load — check your connection.</p>';throw new Error('three missing');}
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+$('#viewport').appendChild(renderer.domElement);
+const controls=new THREE.OrbitControls(new THREE.PerspectiveCamera(42,1,0.1,300),renderer.domElement);
+controls.enableDamping=true;controls.dampingFactor=0.06;controls.minDistance=5;controls.maxDistance=55;controls.maxPolarAngle=Math.PI*0.92;
+
+function baseScene(){const s=new THREE.Scene();s.fog=new THREE.FogExp2(0x070c12,0.010);return s;}
+function makeCam(pos,tgt,fov=42){const c=new THREE.PerspectiveCamera(fov,1,0.1,300);c.position.set(...pos);c.lookAt(new THREE.Vector3(...tgt));return c;}
+function addLights(s,rimHex=0x3fd8ff){
+  s.add(new THREE.HemisphereLight(0x9fc3e8,0x1a1410,0.55));
+  const key=new THREE.DirectionalLight(0xfff1dd,1.05);key.position.set(6,10,8);s.add(key);
+  const fill=new THREE.DirectionalLight(0x8fb8ff,0.35);fill.position.set(-8,4,-6);s.add(fill);
+  const rim=new THREE.PointLight(rimHex,0.7,70);rim.position.set(-6,-3,9);s.add(rim);
+}
+function groundDisc(s,r=16,y=-3.4){
+  const m=new THREE.Mesh(new THREE.CircleGeometry(r,48),new THREE.MeshBasicMaterial({color:0x0b1220,transparent:true,opacity:0.55}));
+  m.rotation.x=-Math.PI/2;m.position.y=y;s.add(m);
+  const g=new THREE.PolarGridHelper(r,12,5,48,0x1d2c3d,0x131f2c);
+  g.position.y=y+0.01;g.material.transparent=true;g.material.opacity=0.35;s.add(g);
+}
+const MAT={
+  copper:new THREE.MeshStandardMaterial({color:0xc47a3d,metalness:0.9,roughness:0.32}),
+  steel:new THREE.MeshStandardMaterial({color:0x9fb2c4,metalness:0.9,roughness:0.35}),
+  dark:new THREE.MeshStandardMaterial({color:0x1b2530,metalness:0.25,roughness:0.8}),
+  porcelain:new THREE.MeshStandardMaterial({color:0xe2dbca,metalness:0.05,roughness:0.7}),
+  brass:new THREE.MeshStandardMaterial({color:0xd7b46a,metalness:0.95,roughness:0.3}),
+};
+function makeGlow(r,g,b){
+  const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');
+  const gr=x.createRadialGradient(32,32,0,32,32,32);
+  gr.addColorStop(0,`rgba(${r},${g},${b},1)`);gr.addColorStop(0.25,`rgba(${r},${g},${b},.85)`);
+  gr.addColorStop(0.6,`rgba(${r},${g},${b},.22)`);gr.addColorStop(1,`rgba(${r},${g},${b},0)`);
+  x.fillStyle=gr;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);
+}
+function labelSprite(text,{color='#dbe7f3',h=0.85}={}){
+  const c=document.createElement('canvas'),x=c.getContext('2d'),fs=42;
+  x.font=`600 ${fs}px "IBM Plex Mono",monospace`;
+  const w=Math.ceil(x.measureText(text).width)+30;
+  c.width=w;c.height=fs+24;
+  x.font=`600 ${fs}px "IBM Plex Mono",monospace`;
+  x.fillStyle='rgba(8,13,20,.78)';
+  x.beginPath();x.roundRect?x.roundRect(0,0,c.width,c.height,12):x.fillRect(0,0,c.width,c.height);x.fill();
+  x.strokeStyle='rgba(148,184,214,.35)';x.lineWidth=2;x.stroke();
+  x.fillStyle=color;x.textAlign='center';x.textBaseline='middle';
+  x.fillText(text,c.width/2,c.height/2+2);
+  const t=new THREE.CanvasTexture(c);t.minFilter=THREE.LinearFilter;
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false}));
+  sp.scale.set(h*c.width/c.height,h,1);return sp;
+}
+function tube(pts,rad=0.08,mat=MAT.copper){
+  const c=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p)));
+  return new THREE.Mesh(new THREE.TubeGeometry(c,Math.max(32,pts.length*12),rad,10,false),mat);
+}
+class Flow{
+  constructor(pts,hex,count=70,size=0.32){
+    this.curve=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p)));
+    this.count=count;this.speed=0;this.a=0;this.b=1;
+    this.ts=Array.from({length:count},()=>Math.random());
+    const col=new THREE.Color(hex);
+    const g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(count*3),3));
+    this.pts=new THREE.Points(g,new THREE.PointsMaterial({color:hex,size,map:makeGlow(col.r*255|0,col.g*255|0,col.b*255|0),
+      transparent:true,opacity:0.9,depthWrite:false,blending:THREE.AdditiveBlending,sizeAttenuation:true}));
+  }
+  setPts(pts){this.curve=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p)));}
+  span(a,b){this.a=a;this.b=b;}
+  update(dt){
+    const arr=this.pts.geometry.attributes.position.array;
+    for(let i=0;i<this.count;i++){
+      let tt=this.ts[i]+this.speed*dt*0.05;tt=((tt%1)+1)%1;this.ts[i]=tt;
+      const u=clamp(this.a+tt*(this.b-this.a),0,1);
+      const p=this.curve.getPointAt(u);
+      arr[i*3]=p.x;arr[i*3+1]=p.y;arr[i*3+2]=p.z;
+    }
+    this.pts.geometry.attributes.position.needsUpdate=true;
+  }
+}
+function makeResistor(len=1.4,rad=0.28,body=0xd8c7a1,bands=[0x7a4a21,0x151515,0xd4af37,0xc0504d]){
+  const g=new THREE.Group();
+  g.add(new THREE.Mesh(new THREE.CylinderGeometry(rad,rad,len,20).rotateZ(Math.PI/2),
+    new THREE.MeshStandardMaterial({color:body,metalness:0.1,roughness:0.6})));
+  bands.forEach((bc,i)=>{
+    const b=new THREE.Mesh(new THREE.CylinderGeometry(rad+0.02,rad+0.02,len*0.07,20).rotateZ(Math.PI/2),
+      new THREE.MeshStandardMaterial({color:bc,metalness:0.2,roughness:0.5}));
+    b.position.x=-len*0.32+i*len*0.18;g.add(b);
+  });
+  [[-1],[1]].forEach(([s])=>{
+    const lead=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,len*0.5,8).rotateZ(Math.PI/2),MAT.steel);
+    lead.position.x=s*len*0.72;g.add(lead);
+  });
+  return g;
+}
+function makeGalvano(scale=1){
+  const g=new THREE.Group();
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(1.6,1.6,0.5,48).rotateX(Math.PI/2),
+    new THREE.MeshStandardMaterial({color:0x18222e,metalness:0.4,roughness:0.6}));
+  g.add(body);
+  g.add(new THREE.Mesh(new THREE.TorusGeometry(1.56,0.09,12,60),MAT.brass));
+  /* dial */
+  const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');
+  const grd=x.createRadialGradient(256,240,40,256,240,250);
+  grd.addColorStop(0,'#182433');grd.addColorStop(1,'#0b1119');
+  x.fillStyle=grd;x.fillRect(0,0,512,512);
+  const cx=256,cy=330;
+  for(let t=-60;t<=60;t+=5){
+    const a=(-90+t)*Math.PI/180,major=t%30===0;
+    const r1=major?158:172,r2=192;
+    x.strokeStyle=t===0?'#57d98f':(major?'#dbe7f3':'#5b7186');x.lineWidth=major?4:2;
+    x.beginPath();x.moveTo(cx+r1*Math.sin(a),cy-r1*Math.cos(a));x.lineTo(cx+r2*Math.sin(a),cy-r2*Math.cos(a));x.stroke();
+  }
+  x.fillStyle='#dbe7f3';x.font='600 30px "IBM Plex Mono"';x.textAlign='center';
+  x.fillText('-',cx-150,cy-160);x.fillText('0',cx,cy-196);x.fillText('+',cx+150,cy-160);
+  x.fillStyle='#e59a55';x.font='600 34px "Space Grotesk"';x.fillText('G',cx,cy-70);
+  x.fillStyle='#7d93a8';x.font='500 22px "IBM Plex Mono"';x.fillText('mA',cx,cy-36);
+  const dial=new THREE.Mesh(new THREE.CircleGeometry(1.44,48),
+    new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}));
+  dial.position.z=0.26;g.add(dial);
+  /* needle */
+  const needle=new THREE.Group();needle.position.set(0,0,0.34);
+  const ptr=new THREE.Mesh(new THREE.BoxGeometry(0.05,1.32,0.02),
+    new THREE.MeshBasicMaterial({color:0xff5a4a}));
+  ptr.position.y=0.55;needle.add(ptr);
+  const cw=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,0.03,16).rotateX(Math.PI/2),
+    new THREE.MeshBasicMaterial({color:0xd7b46a}));needle.add(cw);
+  g.add(needle);
+  const cap=new THREE.Mesh(new THREE.SphereGeometry(0.12,16,12),MAT.brass);cap.position.z=0.4;g.add(cap);
+  [-0.6,0.6].forEach(px=>{
+    const post=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,0.5,12),MAT.brass);
+    post.position.set(px,-1.62,0);g.add(post);
+  });
+  g.scale.setScalar(scale);
+  return{group:g,needle};
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   MODULE 1 · MICROSCOPIC DRIFT & TEMPERATURE
+════════════════════════════════════════════════════════════════════ */
+const Drift={
+  E:4,T:27,built:false,uiAcc:0,
+  meta:{num:'01',title:'Microscopic Conductive Drift',sub:'Free electrons scatter through a vibrating ionic lattice — temperature sets τ, field sets drift.',
+    legend:[['Cu⁺ lattice','#e59a55'],['e⁻ valence','#63e0ff'],['E field','#ffb454'],['drift v_d','#9feaff']],
+    chip:'363 ions · 340 e⁻'},
+  build(){
+    const s=this.scene=baseScene();addLights(s);this.camera=makeCam([3,6,19],[0,0,0]);this.target=new THREE.Vector3(0,0,0);
+    groundDisc(s,15,-5.4);
+    const R=3,L=16;
+    const shell=new THREE.Mesh(new THREE.CylinderGeometry(R,R,L,48,1,true,Math.PI*0.3,Math.PI*1.4),
+      new THREE.MeshPhysicalMaterial({color:0xd08a4c,metalness:0.6,roughness:0.4,transparent:true,opacity:0.13,side:THREE.DoubleSide,depthWrite:false}));
+    shell.rotation.z=Math.PI/2;s.add(shell);
+    [0.3,1.7].forEach(k=>{const th=Math.PI*k;
+      const e=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,L,8),MAT.copper);
+      e.rotation.z=Math.PI/2;e.position.set(0,Math.sin(th)*R,Math.cos(th)*R);s.add(e);});
+    [-1,1].forEach(sd=>{
+      const cap=new THREE.Mesh(new THREE.CylinderGeometry(R+0.05,R+0.05,0.7,40),MAT.copper);
+      cap.rotation.z=Math.PI/2;cap.position.x=sd*(L/2+0.35);s.add(cap);
+      const lead=new THREE.Mesh(new THREE.CylinderGeometry(0.45,0.45,2.4,20),MAT.copper);
+      lead.rotation.z=Math.PI/2;lead.position.x=sd*(L/2+1.9);s.add(lead);
+    });
+    const lp=labelSprite('+  positive terminal',{color:'#ffb0a0',h:0.8});lp.position.set(9.2,4.1,0);s.add(lp);
+    const lm=labelSprite('−  negative terminal',{color:'#9feaff',h:0.8});lm.position.set(-9.2,4.1,0);s.add(lm);
+    /* ionic lattice */
+    const ions=[];const vals=[-2.2,-1.1,0,1.1,2.2];
+    for(let xi=-6.75;xi<=6.76;xi+=1.35)for(const y of vals)for(const z of vals)
+      if(y*y+z*z<=6.5)ions.push([xi,y,z]);
+    this.ionMat=new THREE.MeshStandardMaterial({color:0xcf7f3f,metalness:0.85,roughness:0.35,emissive:0x53240a,emissiveIntensity:0.25});
+    this.ions=new THREE.InstancedMesh(new THREE.SphereGeometry(0.32,14,12),this.ionMat,ions.length);
+    this.ionBase=new Float32Array(ions.length*3);this.ionPh=new Float32Array(ions.length);this.ionAx=new Float32Array(ions.length*3);
+    ions.forEach((p,i)=>{this.ionBase.set(p,i*3);this.ionPh[i]=Math.random()*6.28;
+      const v=new THREE.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize();
+      this.ionAx.set([v.x,v.y,v.z],i*3);});
+    s.add(this.ions);this.dummy=new THREE.Object3D();
+    /* electrons */
+    const N=this.eN=340;
+    this.ePos=new Float32Array(N*3);this.eDir=new Float32Array(N*3);
+    for(let i=0;i<N;i++){
+      const r=Math.sqrt(Math.random())*2.5,a=Math.random()*6.28;
+      this.ePos.set([-7.6+Math.random()*15.2,r*Math.cos(a),r*Math.sin(a)],i*3);
+      const th=Math.random()*6.28,ph=Math.acos(2*Math.random()-1);
+      this.eDir.set([Math.sin(ph)*Math.cos(th),Math.sin(ph)*Math.sin(th),Math.cos(ph)],i*3);
+    }
+    this.eGeo=new THREE.BufferGeometry();
+    this.eGeo.setAttribute('position',new THREE.BufferAttribute(this.ePos,3));
+    s.add(new THREE.Points(this.eGeo,new THREE.PointsMaterial({color:0x63e0ff,size:0.34,map:makeGlow(99,224,255),
+      transparent:true,opacity:0.95,depthWrite:false,blending:THREE.AdditiveBlending})));
+    /* field & drift arrows */
+    this.eArrows=[];
+    [4.5,1.5,-1.5,-4.5].forEach(x=>{
+      const a=new THREE.ArrowHelper(new THREE.Vector3(-1,0,0),new THREE.Vector3(x,4.2,0),1.5,0xffb454,0.45,0.28);
+      s.add(a);this.eArrows.push(a);});
+    this.dArrow=new THREE.ArrowHelper(new THREE.Vector3(1,0,0),new THREE.Vector3(-2,-4.4,0),1.5,0x63e0ff,0.45,0.28);s.add(this.dArrow);
+    const le=labelSprite('E field →  ( + to − )',{color:'#ffcf9f',h:0.75});le.position.set(0,5.3,0);s.add(le);
+    const ld=labelSprite('e⁻ drift v_d  (opposite E)',{color:'#bfeeff',h:0.75});ld.position.set(0,-5.4,0);s.add(ld);
+    /* controls */
+    this.cE=bindRange('s-dE','o-dE',v=>fmt(v,1)+' V/m',v=>this.E=v);
+    this.cT=bindRange('s-dT','o-dT',v=>fmt(v,0)+' °C',v=>{this.T=v;this.chartDirty=true;});
+    chartDrift();this.chartDirty=true;
+  },
+  update(dt,t){
+    const E=this.E,T=this.T;
+    const rho=Math.max(RHO0*(1+ALPHA_CU*(T-20)),1e-9);
+    const tau=M_E/(N_E*QE*QE*rho), vd=QE*E*tau/M_E;
+    this.rho=rho;this.tau=tau;this.vd=vd;this.R=rho/WIRE_A;this.I=E/this.R;
+    const tempF=clamp((T+200)/800,0,1);
+    const spd=2.2*Math.sqrt(0.22+(T+273.15)/293);
+    const driftVis=vd*27, lam=3+26*Math.pow(tempF,1.5);
+    const pos=this.ePos,dir=this.eDir;
+    for(let i=0;i<this.eN;i++){
+      const j=i*3;
+      if(Math.random()<lam*dt){
+        const th=Math.random()*6.28,ph=Math.acos(2*Math.random()-1);
+        dir[j]=Math.sin(ph)*Math.cos(th);dir[j+1]=Math.sin(ph)*Math.sin(th);dir[j+2]=Math.cos(ph);
+      }
+      let x=pos[j]+(dir[j]*spd+driftVis)*dt, y=pos[j+1]+dir[j+1]*spd*dt, z=pos[j+2]+dir[j+2]*spd*dt;
+      if(x>7.6)x-=15.2;else if(x<-7.6)x+=15.2;
+      const rr=Math.hypot(y,z);
+      if(rr>2.55){
+        const nx=y/rr,nz=z/rr,d=dir[j+1]*nx+dir[j+2]*nz;
+        dir[j+1]-=2*d*nx;dir[j+2]-=2*d*nz;y=nx*2.54;z=nz*2.54;
+      }
+      pos[j]=x;pos[j+1]=y;pos[j+2]=z;
+    }
+    this.eGeo.attributes.position.needsUpdate=true;
+    /* lattice vibration */
+    const amp=0.05+0.4*Math.pow(tempF,1.3),om=8+18*tempF,d=this.dummy,n=this.ionPh.length;
+    for(let i=0;i<n;i++){
+      const off=Math.sin(om*t+this.ionPh[i])*amp,j=i*3;
+      d.position.set(this.ionBase[j]+off*this.ionAx[j],this.ionBase[j+1]+off*this.ionAx[j+1],this.ionBase[j+2]+off*this.ionAx[j+2]);
+      d.updateMatrix();this.ions.setMatrixAt(i,d.matrix);
+    }
+    this.ions.instanceMatrix.needsUpdate=true;
+    this.ionMat.emissive.setRGB(lerp(0.33,1,tempF),lerp(0.14,0.35,tempF),lerp(0.04,0.15,tempF));
+    this.ionMat.emissiveIntensity=0.25+tempF*1.5;
+    /* arrows */
+    this.eArrows.forEach(a=>{a.visible=E>0.05;if(E>0.05)a.setLength(0.7+E*0.3,0.45,0.28);});
+    this.dArrow.visible=E>0.05;
+    if(E>0.05)this.dArrow.setLength(clamp(0.5+driftVis*2.6,0.6,4),0.45,0.28);
+    /* UI throttle */
+    this.uiAcc+=dt;
+    if(this.uiAcc>0.15){
+      this.uiAcc=0;
+      $('#m-dvd').innerHTML=fmt(vd*1e3,2)+'<small>mm/s</small>';
+      $('#m-dtau').innerHTML=fmt(tau*1e15,1)+'<small>fs</small>';
+      $('#m-dr').innerHTML=fmt(this.R*1e3,2)+'<small>mΩ</small>';
+      $('#m-di').innerHTML=fmt(this.I,2)+'<small>A</small>';
+      setTex($('#eq-drift1'),String.raw`v_d=\frac{eE\tau}{m}=\,${fmt(vd*1e3,2)}\ \text{mm/s}\quad\tau=${fmt(tau*1e15,1)}\ \text{fs}`);
+      setTex($('#eq-drift2'),String.raw`R(T)=R_{20}\!\left[1+\alpha(T-20^{\circ}\text{C})\right]=\,${fmt(this.R*1e3,2)}\ \text{m}\Omega`);
+      if(this.chartDirty&&Charts.drift){
+        this.chartDirty=false;
+        Charts.drift.data.datasets[1].data=[{x:T,y:this.R*1e3}];
+        Charts.drift.update('none');
+      }
+    }
+  },
+  preset(o){this.cT.set(o.T);this.cE.set(o.E);}
+};
+
+/* ════════════════════════════════════════════════════════════════════
+   MODULE 2 · RHEOSTAT & POTENTIAL DIVIDER
+════════════════════════════════════════════════════════════════════ */
+const RHEO={Rtot:50,Rb:24};
+const Rheostat={
+  x:65,Vin:12,built:false,uiAcc:0,stripAcc:0,
+  meta:{num:'02',title:'Variable Rheostat & Potential Divider',sub:'A sliding wiper taps a fraction of the coil voltage — watch the bulb respond.',
+    legend:[['coil element','#e59a55'],['wiper W','#63e0ff'],['load bulb','#ffc97a'],['current flow','#9feaff']],
+    chip:'26-turn coil · 50 Ω'},
+  build(){
+    const s=this.scene=baseScene();addLights(s);this.camera=makeCam([-1,7,15],[-1,0,0.8]);this.target=new THREE.Vector3(-1,0,0.8);
+    groundDisc(s,15,-4.4);
+    const plate=new THREE.Mesh(new THREE.BoxGeometry(17,0.5,9),new THREE.MeshStandardMaterial({color:0x101823,metalness:0.3,roughness:0.7}));
+    plate.position.y=-1.8;s.add(plate);
+    /* core + coil */
+    const core=new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.05,8,32).rotateZ(Math.PI/2),MAT.porcelain);
+    core.position.set(-2,0,0);s.add(core);
+    const hp=[],turns=26;
+    for(let i=0;i<=240;i++){const u=i/240;hp.push([-5.9+7.8*u,1.25*Math.sin(u*turns*6.283),1.25*Math.cos(u*turns*6.283)]);}
+    this.coilPts=hp;
+    this.coilMat=MAT.copper.clone();this.coilMat.emissive=new THREE.Color(0xff7a2a);this.coilMat.emissiveIntensity=0.03;
+    s.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hp.map(p=>new THREE.Vector3(...p))),700,0.085,8,false),this.coilMat));
+    /* terminal blocks + rod */
+    [[-5.8,'A'],[2.6,'B']].forEach(([bx,nm])=>{
+      const blk=new THREE.Mesh(new THREE.BoxGeometry(0.8,0.7,0.8),MAT.dark);blk.position.set(bx,-1.2,0);s.add(blk);
+      const post=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,1.6,10),MAT.brass);post.position.set(bx,-0.45,0);s.add(post);
+      const lb=labelSprite(nm,{color:'#f0b98a',h:0.7});lb.position.set(bx,-2,1.2);s.add(lb);
+    });
+    const rod=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,10.6,12).rotateZ(Math.PI/2),MAT.steel);
+    rod.position.set(-2,2.3,0);s.add(rod);
+    [[-7],[3]].forEach(([sx])=>{const sup=new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.08,3.9,10),MAT.steel);sup.position.set(sx,0.35,0);s.add(sup);});
+    /* wiper */
+    this.wiper=new THREE.Group();
+    const knob=new THREE.Mesh(new THREE.BoxGeometry(0.55,0.4,0.5),MAT.dark);this.wiper.add(knob);
+    const finger=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,1.0,8),MAT.brass);finger.position.y=-0.68;this.wiper.add(finger);
+    const tip=new THREE.Mesh(new THREE.SphereGeometry(0.11,12,10),new THREE.MeshStandardMaterial({color:0x63e0ff,emissive:0x2bc4ef,emissiveIntensity:1.2}));
+    tip.position.y=-1.18;this.wiper.add(tip);
+    const lw=labelSprite('W',{color:'#9feaff',h:0.6});lw.position.y=0.75;this.wiper.add(lw);
+    this.wiper.position.y=2.3;s.add(this.wiper);
+    /* battery */
+    const bat=new THREE.Mesh(new THREE.BoxGeometry(1.4,1.7,1.4),MAT.dark);bat.position.set(-8.4,-0.85,2.4);s.add(bat);
+    const capB=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.22,0.18,14),MAT.copper);capB.position.set(-8.4,0.1,2.4);s.add(capB);
+    const lbv=labelSprite('V_in',{color:'#ffcf9f',h:0.7});lbv.position.set(-8.4,1.1,2.4);s.add(lbv);
+    /* bulb */
+    this.bulb=new THREE.Group();this.bulb.position.set(5,-0.55,2.2);
+    const base=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.5,0.75,20),MAT.brass);base.position.y=-0.55;this.bulb.add(base);
+    const glass=new THREE.Mesh(new THREE.SphereGeometry(0.85,24,18),
+      new THREE.MeshPhysicalMaterial({color:0xcfe9ff,metalness:0,roughness:0.08,transparent:true,opacity:0.18}));
+    glass.position.y=0.55;this.bulb.add(glass);
+    this.filMat=new THREE.MeshStandardMaterial({color:0x664433,emissive:0xff9a3c,emissiveIntensity:0.05});
+    const fil=new THREE.Mesh(new THREE.TorusKnotGeometry(0.26,0.06,64,8),this.filMat);fil.position.y=0.5;this.bulb.add(fil);
+    this.bulbLight=new THREE.PointLight(0xffc97a,0,14);this.bulbLight.position.y=0.6;this.bulb.add(this.bulbLight);
+    this.bulbGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:makeGlow(255,201,122),transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));
+    this.bulbGlow.position.y=0.55;this.bulbGlow.scale.setScalar(1);this.bulb.add(this.bulbGlow);
+    s.add(this.bulb);
+    /* wiring flows */
+    this.fSrc=new Flow([[-8.4,-0.1,2.4],[-7.9,0.8,1.0],[-6.6,0.4,0.3],[-5.8,-0.3,0]],0x63e0ff,40);s.add(this.fSrc.pts);
+    this.fRet=new Flow([[2.6,-1,0],[0,-1.15,-1.9],[-5,-1.15,-2.1],[-8.6,-1.0,-0.4],[-8.4,-0.95,2.0]],0x63e0ff,46);s.add(this.fRet.pts);
+    s.add(tube([[-8.4,-0.1,2.4],[-7.9,0.8,1.0],[-6.6,0.4,0.3],[-5.8,-0.3,0]],0.06));
+    s.add(tube([[2.6,-1,0],[0,-1.15,-1.9],[-5,-1.15,-2.1],[-8.6,-1.0,-0.4],[-8.4,-0.95,2.0]],0.06));
+    this.fBulb=new Flow([[5.3,-0.9,2.2],[3.0,-1.2,1.4],[-4.0,-1.2,0.9],[-5.8,-0.85,0]],0xffc97a,46);
+    s.add(this.fBulb.pts);s.add(tube([[5.3,-0.9,2.2],[3.0,-1.2,1.4],[-4.0,-1.2,0.9],[-5.8,-0.85,0]],0.06));
+    this.fCoil=new Flow(hp,0xffb454,70);s.add(this.fCoil.pts);
+    this.leadMesh=null;
+    this.cX=bindRange('s-rhX','o-rhX',v=>fmt(v,1)+' %',v=>{this.x=v;this.setWiper();});
+    this.cV=bindRange('s-rhV','o-rhV',v=>fmt(v,1)+' V',v=>this.Vin=v);
+    chartRheo();this.setWiper();
+  },
+  wx(){return -5.9+7.8*this.x/100;},
+  setWiper(){
+    const wx=this.wx();this.wiper.position.x=wx;
+    if(this.leadMesh){this.scene.remove(this.leadMesh);this.leadMesh.geometry.dispose();}
+    const pts=[[wx,2.05,0],[(wx+5)/2,2.15,1.3],[5,1.4,2.2],[5,0.55,2.2]];
+    this.leadMesh=tube(pts,0.06);this.scene.add(this.leadMesh);
+    if(this.fLead)this.fLead.setPts(pts);
+  },
+  update(dt){
+    if(!this.fLead){this.fLead=new Flow([[this.wx(),2.05,0],[5,1.4,2.2],[5,0.55,2.2]],0x63e0ff,26);this.scene.add(this.fLead.pts);}
+    const x=clamp(this.x/100,0.002,0.998),V=this.Vin,R=RHEO.Rtot,Rb=RHEO.Rb;
+    const r=x*R, Rp=r*Rb/(r+Rb), Rtot=(1-x)*R+Rp;
+    const Itot=Rtot>1e-6?V/Rtot:0, Vout=It*0+Itot*Rp, Ib=Vout/Rb, Pb=Vout*Ib, b=clamp(Pb/6,0,1.2);
+    this.filMat.emissiveIntensity=0.05+b*2.6;
+    this.bulbLight.intensity=b*2.4;
+    this.bulbGlow.material.opacity=0.1+b*0.45;this.bulbGlow.scale.setScalar(0.6+b*2.4);
+    this.coilMat.emissiveIntensity=0.03+Itot*0.06;
+    this.fCoil.span(0,x);
+    const s1=Itot*4,s2=Ib*10;
+    this.fSrc.speed=s1;this.fRet.speed=s1;this.fCoil.speed=s1*1.4;this.fBulb.speed=s2;this.fLead.speed=s2;
+    [this.fSrc,this.fRet,this.fCoil,this.fBulb,this.fLead].forEach(f=>f.update(dt));
+    this.uiAcc+=dt;this.stripAcc+=dt;
+    if(this.uiAcc>0.15){this.uiAcc=0;
+      $('#m-rhvout').innerHTML=fmt(Vout,2)+'<small>V</small>';
+      $('#m-rhib').innerHTML=fmt(Ib*1e3,0)+'<small>mA</small>';
+      $('#m-rhpb').innerHTML=fmt(Pb,2)+'<small>W</small>';
+      $('#m-rhitot').innerHTML=fmt(Itot*1e3,0)+'<small>mA</small>';
+      setTex($('#eq-rh1'),String.raw`V_{out}=\frac{r}{R}\,V_{in}=\frac{${fmt(r,1)}}{50}\times ${fmt(V,1)}=${fmt(V*r/R,2)}\ \text{V}\ \text{(ideal)}`);
+      setTex($('#eq-rh2'),String.raw`V_{out}=\frac{R_p}{R_p+(1-x)R}\,V_{in}=${fmt(Vout,2)}\ \text{V}\ \text{(loaded)},\quad P_b=\frac{V^2}{R_b}=${fmt(Pb,2)}\ \text{W}`);
+    }
+    if(this.stripAcc>0.25){this.stripAcc=0;stripPush('rheo',Pb);}
+  },
+  preset(o){this.cX.set(o.x);this.cV.set(o.V);}
+};
+
+/* ════════════════════════════════════════════════════════════════════
+   MODULE 3 · MAXIMUM POWER TRANSFER
+════════════════════════════════════════════════════════════════════ */
+const MaxPower={
+  R:5,r:5,E:12,built:false,uiAcc:0,hAcc:0,
+  meta:{num:'03',title:'Maximum Power Transfer',sub:'Sweep the load and hunt the peak: maximum power lands exactly at R = r.',
+    legend:[['load R','#e59a55'],['internal r','#ff8a5c'],['heat plume','#ff6a3d'],['current','#63e0ff']],
+    chip:'2 cells · variable load'},
+  build(){
+    const s=this.scene=baseScene();addLights(s);this.camera=makeCam([0,7.5,13.5],[0,0,0.4]);this.target=new THREE.Vector3(0,0,0.4);
+    groundDisc(s,14,-3.6);
+    const plate=new THREE.Mesh(new THREE.BoxGeometry(15,0.5,7.5),new THREE.MeshStandardMaterial({color:0x101823,metalness:0.3,roughness:0.7}));
+    plate.position.y=-1.55;s.add(plate);
+    /* battery */
+    const hold=new THREE.Mesh(new THREE.BoxGeometry(2.6,1.1,1.3),MAT.dark);hold.position.set(-4.6,-0.75,0);s.add(hold);
+    [-0.6,0.6].forEach(dx=>{
+      const cell=new THREE.Mesh(new THREE.CylinderGeometry(0.45,0.45,1.1,20).rotateZ(Math.PI/2),
+        new THREE.MeshStandardMaterial({color:0x2a3b4d,metalness:0.6,roughness:0.4}));
+      cell.position.set(-4.6+dx,-0.45,0);s.add(cell);
+      const cap=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.16,0.1,12).rotateZ(Math.PI/2),MAT.copper);
+      cap.position.set(-4.6+dx+(dx>0?0.6:-0.6),-0.45,0);s.add(cap);
+    });
+    const lbE=labelSprite('ℰ  (source)',{color:'#ffcf9f',h:0.75});lbE.position.set(-4.6,0.9,0);s.add(lbE);
+    /* internal r chip */
+    const rchip=makeResistor(1.1,0.22,0xc96f4a,[0x151515,0x151515,0x151515]);rchip.position.set(-2.6,-0.95,0);s.add(rchip);
+    const lbr=labelSprite('r  (internal)',{color:'#ff8a5c',h:0.65});lbr.position.set(-2.6,-0.1,0.6);s.add(lbr);
+    /* load resistor */
+    this.loadMat=new THREE.MeshStandardMaterial({color:0xc9b8a6,metalness:0.1,roughness:0.6,emissive:0xff3b1f,emissiveIntensity:0});
+    this.load=new THREE.Group();this.load.position.set(3.9,-0.55,0);
+    const body=new THREE.Mesh(new THREE.CylinderGeometry(0.55,0.55,2.2,22).rotateZ(Math.PI/2),this.loadMat);this.load.add(body);
+    [-0.7,0,0.7].forEach(bx=>{const b=new THREE.Mesh(new THREE.CylinderGeometry(0.57,0.57,0.16,22).rotateZ(Math.PI/2),
+      new THREE.MeshStandardMaterial({color:0x8a4a21,roughness:0.5}));b.position.x=bx;this.load.add(b);});
+    s.add(this.load);
+    const lbR=labelSprite('R  (load)',{color:'#f0b98a',h:0.7});lbR.position.set(3.9,0.6,0.4);s.add(lbR);
+    this.loadGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:makeGlow(255,106,61),transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));
+    this.loadGlow.position.set(3.9,0,0);this.loadGlow.scale.setScalar(2);s.add(this.loadGlow);
+    /* circuit wires + flow */
+    const loop=[[-3.9,-0.45,0],[-3.2,-0.95,0],[-1.9,-0.95,0],[-1.2,-0.7,1.6],[2.2,-0.7,1.6],[2.9,-0.6,0.4],[2.9,-0.55,0],
+                [4.9,-0.55,0],[4.9,-0.6,-0.4],[3.2,-0.7,-1.7],[-1.5,-0.7,-1.9],[-4.6,-0.75,-0.9],[-5.2,-0.7,0]];
+    s.add(tube(loop,0.07));
+    this.fLoop=new Flow(loop,0x63e0ff,90);s.add(this.fLoop.pts);
+    /* heat particles */
+    const HN=this.HN=240;
+    this.hPos=new Float32Array(HN*3).fill(-999);this.hVel=new Float32Array(HN*3);this.hLife=new Float32Array(HN);
+    this.hGeo=new THREE.BufferGeometry();this.hGeo.setAttribute('position',new THREE.BufferAttribute(this.hPos,3));
+    s.add(new THREE.Points(this.hGeo,new THREE.PointsMaterial({color:0xff6a3d,size:0.3,map:makeGlow(255,106,61),
+      transparent:true,opacity:0.85,depthWrite:false,blending:THREE.AdditiveBlending})));
+    this.cR=bindRange('s-mpR','o-mpR',v=>fmt(v,1)+' Ω',v=>{this.R=v;this.chartDirty=true;});
+    this.cr=bindRange('s-mpr','o-mpr',v=>fmt(v,1)+' Ω',v=>{this.r=v;this.chartDirty=true;});
+    this.cE=bindRange('s-mpE','o-mpE',v=>fmt(v,1)+' V',v=>{this.E=v;this.chartDirty=true;});
+    chartMax();this.chartDirty=true;
+  },
+  update(dt){
+    const{R,r,E}=this,I=E/(R+r),P=I*I*R,Pmax=E*E/(4*r),eta=R/(R+r);
+    this.fLoop.speed=I*1.8;this.fLoop.update(dt);
+    const b=clamp(P/40,0,1.4);
+    this.loadMat.emissiveIntensity=b*1.1;this.loadGlow.material.opacity=b*0.4;this.loadGlow.scale.setScalar(1.6+b*2.2);
+    /* heat plume */
+    this.hAcc+=clamp(P*2.2,0,130)*dt;
+    let spawn=this.hAcc|0;this.hAcc-=spawn;
+    for(let i=0;i<this.HN;i++){
+      const j=i*3;
+      if(this.hLife[i]>0){
+        this.hLife[i]-=dt;
+        this.hPos[j]+=this.hVel[j]*dt;this.hPos[j+1]+=this.hVel[j+1]*dt;this.hPos[j+2]+=this.hVel[j+2]*dt;
+        this.hVel[j]+=Math.sin(this.hLife[i]*13+i)*0.4*dt;
+        if(this.hLife[i]<=0)this.hPos[j+1]=-999;
+      }else if(spawn>0){
+        spawn--;this.hLife[i]=0.7+Math.random()*0.6;
+        this.hPos[j]=3.9+(Math.random()-0.5)*1.8;this.hPos[j+1]=0.1;this.hPos[j+2]=(Math.random()-0.5)*0.8;
+        this.hVel[j]=(Math.random()-0.5)*0.5;this.hVel[j+1]=1.4+Math.random()*1.4;this.hVel[j+2]=(Math.random()-0.5)*0.5;
+      }
+    }
+    this.hGeo.attributes.position.needsUpdate=true;
+    this.uiAcc+=dt;
+    if(this.uiAcc>0.15){this.uiAcc=0;
+      $('#m-mpi').innerHTML=fmt(I,2)+'<small>A</small>';
+      $('#m-mpp').innerHTML=fmt(P,2)+'<small>W</small>';
+      $('#m-mppmax').innerHTML=fmt(Pmax,2)+'<small>W</small>';
+      $('#m-mpeta').innerHTML=fmt(eta*100,1)+'<small>%</small>';
+      setTex($('#eq-mp1'),String.raw`P_L=\left(\frac{\mathcal{E}}{R+r}\right)^{\!2}R=\left(\frac{${fmt(E,1)}}{${fmt(R,1)}+${fmt(r,1)}}\right)^{\!2}\!\!\times ${fmt(R,1)}=${fmt(P,2)}\ \text{W}`);
+      const matched=Math.abs(R-r)<0.15;
+      setTex($('#eq-mp2'),String.raw`P_{max}=\frac{\mathcal{E}^2}{4r}=${fmt(Pmax,2)}\ \text{W}\ \ \text{at}\ \ R=r=${fmt(r,1)}\ \Omega`+(matched?String.raw`\ \ \textcolor{#57d98f}{\checkmark\ \text{MATCHED}}`:''));
+      if(this.chartDirty&&Charts.max){this.chartDirty=false;mpChartUpdate();}
+    }
+  },
+  preset(o){this.cR.set(o.R);this.cr.set(o.r);this.cE.set(o.E);}
+};
+
+/* ════════════════════════════════════════════════════════════════════
+   MODULE 4 · WHEATSTONE BRIDGE
+════════════════════════════════════════════════════════════════════ */
+const Wheatstone={
+  R1:100,R2:200,R3:150,R4:300,Eb:10,Rg:50,built:false,uiAcc:0,stripAcc:0,
+  na:0,nav:0,
+  meta:{num:'04',title:'Interactive Wheatstone Bridge',sub:'Four arms, one null: balance the ratios and the galvanometer sleeps.',
+    legend:[['ratio arms','#e59a55'],['galvanometer','#63e0ff'],['balance lamp','#57d98f'],['branch current','#9feaff']],
+    chip:'ℰ = 10 V · R_g = 50 Ω'},
+  build(){
+    const s=this.scene=baseScene();addLights(s);this.camera=makeCam([0,1.5,12.5],[0,0,0]);this.target=new THREE.Vector3(0,0,0);
+    groundDisc(s,13,-4.6);
+    const T=[0,3.4,0],Bv=[0,-3.4,0],L=[-4.2,0,0],R=[4.2,0,0];
+    const edges=[[T,L],[L,Bv],[T,R],[R,Bv]];
+    const bodies=[0xd8c7a1,0xb8c4bd,0xcfa9c9,0xa9bfcf];
+    edges.forEach((e,i)=>{
+      s.add(tube([e[0],e[1]],0.07));
+      const res=makeResistor(1.5,0.3,bodies[i]);
+      res.position.set((e[0][0]+e[1][0])/2,(e[0][1]+e[1][1])/2,0);
+      const dir=new THREE.Vector3(e[1][0]-e[0][0],e[1][1]-e[0][1],0).normalize();
+      res.quaternion.setFromUnitVectors(new THREE.Vector3(1,0,0),dir);
+      s.add(res);
+    });
+    [['R1',T,L],['R2',L,Bv],['R3',T,R],['R4',R,Bv]].forEach(([nm,a,b])=>{
+      const lb=labelSprite(nm,{color:'#f0b98a',h:0.7});
+      const ox=(a[0]+b[0])/2,oy=(a[1]+b[1])/2;
+      lb.position.set(ox*1.35,oy*1.35,0.4);s.add(lb);
+    });
+    /* battery in left external diagonal */
+    s.add(tube([T,[-2.2,4.6,-1.2],[-5.2,2.0,-1.2],[-5.6,1.1,-1.2]],0.07));
+    s.add(tube([[-5.6,-1.1,-1.2],[-5.2,-2.0,-1.2],[-2.2,-4.6,-1.2],Bv],0.07));
+    const bat=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.5,2.2,20),MAT.dark);bat.position.set(-5.6,0,-1.2);s.add(bat);
+    const c1=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.2,0.12,12),MAT.copper);c1.position.set(-5.6,1.15,-1.2);s.add(c1);
+    const lbe=labelSprite('ℰ = 10 V',{color:'#ffcf9f',h:0.75});lbe.position.set(-7.3,0,-1.2);s.add(lbe);
+    /* galvanometer */
+    const gal=this.gal=makeGalvano(1.1);gal.group.position.set(0,0,0.55);s.add(gal.group);
+    s.add(tube([L,[-1.75,0,0.5]],0.07));s.add(tube([[1.75,0,0.5],R],0.07));
+    this.lampMat=new THREE.MeshStandardMaterial({color:0x223328,emissive:0x57d98f,emissiveIntensity:0.05});
+    const lamp=new THREE.Mesh(new THREE.SphereGeometry(0.17,16,12),this.lampMat);
+    lamp.position.set(0,2.1,0.6);s.add(lamp);
+    /* flows */
+    this.fL=new Flow([T,[-2.1,1.7,0],L,[-2.1,-1.7,0],Bv],0x9feaff,60);s.add(this.fL.pts);
+    this.fR=new Flow([T,[2.1,1.7,0],R,[2.1,-1.7,0],Bv],0x9feaff,60);s.add(this.fR.pts);
+    this.fG=new Flow([L,[0,0,0.55],R],0x63e0ff,34);s.add(this.fG.pts);
+    this.fB=new Flow([T,[-2.2,4.6,-1.2],[-5.6,1.1,-1.2],[-5.6,-1.1,-1.2],[-2.2,-4.6,-1.2],Bv],0xffb454,50);s.add(this.fB.pts);
+    ['wR1','wR2','wR3','wR4'].forEach(k=>{
+      this['c'+k]=bindRange('s-'+k,'o-'+k,v=>fmt(v,0)+' Ω',v=>this[k]=v);
+    });
+    chartWheat();
+  },
+  update(dt,t){
+    const{R1,R2,R3,R4,Eb,Rg}=this;
+    const VB=Eb*R2/(R1+R2),VD=Eb*R4/(R3+R4),Vth=VB-VD;
+    const Rth=R1*R2/(R1+R2)+R3*R4/(R3+R4),Ig=Vth/(Rth+Rg);
+    const IL=Eb/(R1+R2),IR=Eb/(R3+R4);
+    this.fL.speed=IL*1e3*0.12;this.fR.speed=IR*1e3*0.12;
+    this.fG.speed=clamp(Ig*1e3*0.5,-6,6);this.fB.speed=1.8;
+    [this.fL,this.fR,this.fG,this.fB].forEach(f=>f.update(dt));
+    /* needle spring */
+    const target=clamp(Ig*7,-1.05,1.05);
+    this.nav+=(target-this.na)*40*dt;this.nav*=Math.exp(-6*dt);this.na+=this.nav*dt;
+    this.gal.needle.rotation.z=-this.na;
+    const balanced=Math.abs(Vth)<0.03;
+    this.lampMat.emissiveIntensity=balanced?1.2+Math.sin(t*6)*0.5:0.05;
+    this.uiAcc+=dt;this.stripAcc+=dt;
+    if(this.uiAcc>0.15){this.uiAcc=0;
+      $('#m-wvb').innerHTML=fmt(VB,2)+'<small>V</small>';
+      $('#m-wvd').innerHTML=fmt(VD,2)+'<small>V</small>';
+      $('#m-wig').innerHTML=fmt(Ig*1e3,1)+'<small>mA</small>';
+      $('#m-wratio').innerHTML=fmt(R1/R2,3)+'<small>vs '+fmt(R3/R4,3)+'</small>';
+      const st=$('#w-status');
+      if(balanced){st.textContent='◈ BRIDGE BALANCED — I_g = 0, null condition';st.className='mt-2 text-[11px] font-mono text-center rounded-md py-1.5 border border-moss/50 text-moss bg-moss/10';}
+      else{st.textContent=Vth>0?'⟶ excess current B → D through galvanometer':'⟵ excess current D → B through galvanometer';
+        st.className='mt-2 text-[11px] font-mono text-center rounded-md py-1.5 border border-line/60 text-copper-300';}
+      setTex($('#eq-w1'),String.raw`\frac{R_1}{R_2}=\,${fmt(R1/R2,3)}\quad\stackrel{?}{=}\quad\frac{R_3}{R_4}=\,${fmt(R3/R4,3)}`+(balanced?String.raw`\ \ \textcolor{#57d98f}{\checkmark}`:''));
+      setTex($('#eq-w2'),String.raw`I_g=\frac{V_B-V_D}{R_{th}+R_g}=\frac{${fmt(VB,2)}-${fmt(VD,2)}}{${fmt(Rth,1)}+${Rg}}=${fmt(Ig*1e3,1)}\ \text{mA}`);
+    }
+    if(this.stripAcc>0.25){this.stripAcc=0;stripPush('wheat',Ig*1e3);}
+  },
+  preset(o){this.cwR1.set(o.R1);this.cwR2.set(o.R2);this.cwR3.set(o.R3);this.cwR4.set(o.R4);}
+};
+
+/* ════════════════════════════════════════════════════════════════════
+   MODULE 5 · POTENTIOMETER
+════════════════════════════════════════════════════════════════════ */
+const Potentiometer={
+  l:62,Ex:1.24,E:2,L:100,Rg:70,quiz:false,revealed:false,built:false,uiAcc:0,
+  meta:{num:'05',title:'Potentiometer Wire — Null Method',sub:'Slide the jockey to the null point and read an unknown EMF without drawing current.',
+    legend:[['wire A–B','#c3cfd9'],['jockey','#e59a55'],['E_x cell','#9feaff'],['null point','#57d98f']],
+    chip:'L = 100 cm · driver E = 2.00 V'},
+  build(){
+    const s=this.scene=baseScene();addLights(s);this.camera=makeCam([0,8.5,12],[0,0,0.6]);this.target=new THREE.Vector3(0,0,0.6);
+    groundDisc(s,14,-3.2);
+    const board=new THREE.Mesh(new THREE.BoxGeometry(15,0.5,4.6),new THREE.MeshStandardMaterial({color:0x5d4030,metalness:0.05,roughness:0.85}));
+    board.position.y=-0.85;s.add(board);
+    /* scale strip */
+    const c=document.createElement('canvas');c.width=2048;c.height=128;const x=c.getContext('2d');
+    x.fillStyle='#0d1520';x.fillRect(0,0,2048,128);
+    x.strokeStyle='#2a3c50';x.strokeRect(1,1,2046,126);
+    for(let i=0;i<=100;i++){
+      const px=60+i*(2048-120)/100,major=i%10===0,mid=i%5===0;
+      x.strokeStyle=major?'#dbe7f3':'#5b7186';x.lineWidth=major?3:2;
+      x.beginPath();x.moveTo(px,118);x.lineTo(px,118-(major?58:mid?38:20));x.stroke();
+      if(major){x.fillStyle='#9fb4c8';x.font='500 30px "IBM Plex Mono"';x.textAlign='center';x.fillText(String(i),px,44);}
+    }
+    const strip=new THREE.Mesh(new THREE.PlaneGeometry(13.6,0.85),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}));
+    strip.position.set(0,-0.52,2.0);strip.rotation.x=-0.5;s.add(strip);
+    /* wire + clamps */
+    s.add(new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.045,13,12).rotateZ(Math.PI/2),
+      new THREE.MeshStandardMaterial({color:0xb9c6d2,metalness:0.85,roughness:0.4}))).position?.set?.(0,0,0);
+    const wireMesh=s.children[s.children.length-1];wireMesh.position.set(0,0.15,0);
+    [[-6.5,'A'],[6.5,'B']].forEach(([bx,nm])=>{
+      const clamp=new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.18,0.5,12),MAT.brass);clamp.position.set(bx,0.05,0);s.add(clamp);
+      const lb=labelSprite(nm,{color:'#f0b98a',h:0.6});lb.position.set(bx,0.9,0);s.add(lb);
+    });
+    /* driver cell + key */
+    const drv=new THREE.Mesh(new THREE.BoxGeometry(1.2,1.1,1.2),MAT.dark);drv.position.set(-8.5,-0.75,-0.6);s.add(drv);
+    const ldr=labelSprite('E = 2.00 V  (driver)',{color:'#ffcf9f',h:0.7});ldr.position.set(-8.5,0.5,-0.6);s.add(ldr);
+    const key=new THREE.Mesh(new THREE.BoxGeometry(0.7,0.25,0.4),MAT.brass);key.position.set(-7.2,-1.0,1.5);key.rotation.z=0.5;s.add(key);
+    s.add(tube([[-6.5,0.15,0],[-7.6,0.1,-0.9],[-8.5,-0.3,-0.7]],0.06));
+    s.add(tube([[-8.5,-1.0,-0.2],[-7.2,-0.95,1.5],[0,-1.05,2.25],[6.0,-0.9,1.7],[6.5,0.05,0]],0.06));
+    this.fDrv1=new Flow([[-6.5,0.15,0],[-7.6,0.1,-0.9],[-8.5,-0.3,-0.7]],0xffb454,24);this.fDrv1.speed=2.2;s.add(this.fDrv1.pts);
+    this.fDrv2=new Flow([[-8.5,-1.0,-0.2],[-7.2,-0.95,1.5],[0,-1.05,2.25],[6.0,-0.9,1.7],[6.5,0.05,0]],0xffb454,46);this.fDrv2.speed=2.2;s.add(this.fDrv2.pts);
+    /* E_x cell */
+    this.exc=new THREE.Mesh(new THREE.BoxGeometry(1.1,0.9,0.9),MAT.dark);this.exc.position.set(-4.4,-0.75,3.0);s.add(this.exc);
+    this.lbExShow=labelSprite('E_x = 1.24 V',{color:'#bfeeff',h:0.65});this.lbExShow.position.set(-4.4,0.3,3.0);s.add(this.lbExShow);
+    this.lbExHide=labelSprite('E_x = ?.?? V',{color:'#bfeeff',h:0.65});this.lbExHide.position.set(-4.4,0.3,3.0);this.lbExHide.visible=false;s.add(this.lbExHide);
+    /* galvanometer */
+    const gal=this.gal=makeGalvano(0.8);gal.group.position.set(5.4,0.6,2.9);gal.group.rotation.y=-0.35;s.add(gal.group);
+    s.add(tube([[-6.5,0.2,0.2],[-6.2,0.1,1.6],[-5.2,-0.4,2.8],[-4.9,-0.6,3.0]],0.05));
+    s.add(tube([[-3.9,-0.55,3.0],[0,-0.6,3.3],[4.0,-0.5,3.1],[4.96,-0.45,2.95]],0.05));
+    this.fG1=new Flow([[-6.5,0.2,0.2],[-6.2,0.1,1.6],[-5.2,-0.4,2.8],[-4.9,-0.6,3.0]],0x63e0ff,20);s.add(this.fG1.pts);
+    this.fG2=new Flow([[-3.9,-0.55,3.0],[0,-0.6,3.3],[4.0,-0.5,3.1],[4.96,-0.45,2.95]],0x63e0ff,30);s.add(this.fG2.pts);
+    /* jockey */
+    this.jockey=new THREE.Group();
+    const rod=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,2.6,10),MAT.steel);rod.position.y=1.3;this.jockey.add(rod);
+    const handle=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.16,0.85,12),MAT.dark);handle.position.y=2.5;this.jockey.add(handle);
+    const tip=new THREE.Mesh(new THREE.SphereGeometry(0.1,12,10),MAT.copper);this.jockey.add(tip);
+    this.jockey.rotation.x=0.5;s.add(this.jockey);
+    this.leadMesh=null;
+    /* null ring */
+    this.nullRing=new THREE.Mesh(new THREE.TorusGeometry(0.2,0.05,10,32).rotateY(Math.PI/2),
+      new THREE.MeshStandardMaterial({color:0x57d98f,emissive:0x57d98f,emissiveIntensity:1.4}));
+    this.nullRing.position.set(0,0.15,0);this.nullRing.visible=false;s.add(this.nullRing);
+    this.cL=bindRange('s-pL','o-pL',v=>fmt(v,1)+' cm',v=>{this.l=v;this.setJockey();});
+    this.cEx=bindRange('s-pEx','o-pEx',v=>fmt(v,2)+' V',v=>{this.Ex=v;this.chartDirty=true;});
+    $('#c-pquiz').addEventListener('change',e=>{this.quiz=e.target.checked;this.revealed=false;this.applyQuiz();toast(this.quiz?'Exam mode armed — E_x hidden. Find the null!':'Exam mode off.','crosshair');});
+    chartPot();this.chartDirty=true;this.setJockey();this.applyQuiz();
+  },
+  xj(){return -6.5+13*this.l/100;},
+  applyQuiz(){
+    const hide=this.quiz&&!this.revealed;
+    this.lbExShow.visible=!hide;this.lbExHide.visible=hide;
+    $('#o-pEx').textContent=hide?'?.?? V':fmt(this.Ex,2)+' V';
+    $('#m-pl0').innerHTML=hide?'<small>find it!</small>':fmt(this.Ex/this.E*100,1)+'<small>cm</small>';
+  },
+  setJockey(){
+    const xj=this.xj();this.jockey.position.set(xj,0.15,0);
+    if(this.leadMesh){this.scene.remove(this.leadMesh);this.leadMesh.geometry.dispose();}
+    const pts=[[xj+1.15,2.35,1.35],[(xj+1.15+5.84)/2,2.0,2.3],[5.84,-0.35,2.95]];
+    this.leadMesh=tube(pts,0.045);this.scene.add(this.leadMesh);
+    if(this.fLead)this.fLead.setPts(pts);
+  },
+  update(dt,t){
+    if(!this.fLead){this.fLead=new Flow([[this.xj()+1.15,2.35,1.35],[5.84,-0.35,2.95]],0x63e0ff,20);this.scene.add(this.fLead.pts);}
+    const k=this.E/this.L,Vl=k*this.l,dV=Vl-this.Ex,Ig=dV/this.Rg,l0=this.Ex/k;
+    this.fDrv1.update(dt);this.fDrv2.update(dt);
+    const gs=clamp(Ig*1e3*0.5,-6,6);
+    this.fG1.speed=gs;this.fG2.speed=gs;this.fLead.speed=gs;
+    this.fG1.update(dt);this.fG2.update(dt);this.fLead.update(dt);
+    const target=clamp(Ig*1e3*0.06,-1.05,1.05);
+    this.nav=(this.nav||0)+(target-(this.na||0))*40*dt;this.nav*=Math.exp(-6*dt);
+    this.na=(this.na||0)+this.nav*dt;this.gal.needle.rotation.z=-this.na;
+    const isNull=Math.abs(dV)<0.004;
+    this.nullRing.visible=isNull||( !this.quiz && false);
+    if(this.nullRing.visible){
+      this.nullRing.position.x=-6.5+13*l0/100;
+      this.nullRing.scale.setScalar(1+Math.sin(t*5)*0.15);
+    }
+    const badge=$('#nullbadge');
+    if(isNull){badge.classList.remove('hidden');badge.classList.add('flex');
+      $('#nulltext').textContent=`NULL DETECTED — l₀ = ${fmt(l0,1)} cm · I_g = 0`;
+      if(this.quiz&&!this.revealed){this.revealed=true;this.applyQuiz();toast(`Balance found at ${fmt(l0,1)} cm → E_x = ${fmt(this.Ex,2)} V`,'award');}
+    }else{badge.classList.add('hidden');badge.classList.remove('flex');}
+    this.uiAcc+=dt;
+    if(this.uiAcc>0.15){this.uiAcc=0;
+      $('#m-pk').innerHTML=fmt(k,4)+'<small>V/cm</small>';
+      $('#m-pvl').innerHTML=fmt(Vl,3)+'<small>V</small>';
+      $('#m-pdv').innerHTML=fmt(dV*1e3,1)+'<small>mV</small>';
+      if(!(this.quiz&&!this.revealed))$('#m-pl0').innerHTML=fmt(l0,1)+'<small>cm</small>';
+      setTex($('#eq-p1'),String.raw`V_{wire}(l)=\frac{l}{L}\,E=\frac{${fmt(this.l,1)}}{100}\times 2.00=${fmt(Vl,3)}\ \text{V}`);
+      setTex($('#eq-p2'),String.raw`\text{Null:}\ \ E_x=\frac{l_0}{L}\,E\ \Rightarrow\ l_0=${this.quiz&&!this.revealed?'\\,?':fmt(l0,1)+'\\ \\text{cm}'}`+(isNull?String.raw`\ \ \textcolor{#57d98f}{\checkmark\ \text{NULL}}`:''));
+      if(this.chartDirty&&Charts.pot){this.chartDirty=false;potChartUpdate();}
+    }
+  },
+  preset(o){this.cL.set(o.l);this.cEx.set(o.Ex);}
+};
+
+/* ════════ CHARTS ════════ */
+const Charts={};
+if(window.Chart){
+  Chart.defaults.color='#7d93a8';
+  Chart.defaults.font.family='"IBM Plex Mono",monospace';
+  Chart.defaults.font.size=10;
+  Chart.defaults.borderColor='rgba(140,170,200,.07)';
+}
+function chartDrift(){
+  if(!window.Chart||Charts.drift)return;
+  const data=[];for(let T=-200;T<=600;T+=20)data.push({x:T,y:R20*(1+ALPHA_CU*(T-20))*1e3});
+  Charts.drift=new Chart($('#ch-drift'),{type:'line',data:{datasets:[
+    {data,borderColor:'#e59a55',backgroundColor:'rgba(229,154,85,.10)',fill:true,pointRadius:0,borderWidth:2,tension:0.25},
+    {type:'scatter',data:[{x:27,y:0}],pointRadius:7,pointStyle:'rectRot',pointBackgroundColor:'#63e0ff',pointBorderColor:'rgba(255,255,255,.85)',pointBorderWidth:1}]},
+    options:{responsive:true,maintainAspectRatio:false,animation:{duration:400},
+      scales:{x:{type:'linear',min:-200,max:600,title:{display:true,text:'Temperature T (°C)'}},
+              y:{title:{display:true,text:'R (mΩ)'}}},
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${fmt(c.parsed.x,0)} °C → ${fmt(c.parsed.y,3)} mΩ`}}}}});
+}
+function chartMax(){
+  if(!window.Chart||Charts.max)return;
+  Charts.max=new Chart($('#ch-max'),{type:'line',data:{datasets:[
+    {data:[],borderColor:'#e59a55',backgroundColor:'rgba(229,154,85,.10)',fill:true,pointRadius:0,borderWidth:2,tension:0.3},
+    {type:'scatter',data:[],pointRadius:7,pointStyle:'rectRot',pointBackgroundColor:'#63e0ff',pointBorderColor:'#fff',pointBorderWidth:1},
+    {type:'scatter',data:[],pointRadius:7,pointStyle:'triangle',pointBackgroundColor:'#57d98f',pointBorderColor:'#fff',pointBorderWidth:1}]},
+    options:{responsive:true,maintainAspectRatio:false,animation:{duration:400},
+      scales:{x:{type:'linear',min:0,max:20,title:{display:true,text:'Load R (Ω)'}},
+              y:{title:{display:true,text:'P_out (W)'}}},
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` R=${fmt(c.parsed.x,1)} Ω → P=${fmt(c.parsed.y,2)} W`}}}}});
+}
+function mpChartUpdate(){
+  const c=Charts.max;if(!c)return;const{r,E}=MaxPower;
+  const curve=[];for(let R=0.1;R<=20.01;R+=0.25)curve.push({x:+R.toFixed(2),y:E*E*R/((R+r)*(R+r))});
+  c.data.datasets[0].data=curve;
+  c.data.datasets[1].data=[{x:MaxPower.R,y:E*E*MaxPower.R/((MaxPower.R+r)**2)}];
+  c.data.datasets[2].data=[{x:r,y:E*E/(4*r)}];
+  c.update('none');
+}
+function chartPot(){
+  if(!window.Chart||Charts.pot)return;
+  Charts.pot=new Chart($('#ch-pot'),{type:'line',data:{datasets:[
+    {data:[],borderColor:'#63e0ff',backgroundColor:'rgba(99,224,255,.08)',fill:true,pointRadius:0,borderWidth:2,tension:0},
+    {data:[{x:0,y:0},{x:100,y:0}],borderColor:'rgba(148,184,214,.45)',borderDash:[6,4],pointRadius:0,borderWidth:1.2},
+    {type:'scatter',data:[],pointRadius:7,pointStyle:'rectRot',pointBackgroundColor:'#e59a55',pointBorderColor:'#fff',pointBorderWidth:1}]},
+    options:{responsive:true,maintainAspectRatio:false,animation:{duration:400},
+      scales:{x:{type:'linear',min:0,max:100,title:{display:true,text:'Jockey position l (cm)'}},
+              y:{title:{display:true,text:'ΔV = V(l) − E_x (V)'}}},
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` l=${fmt(c.parsed.x,1)} cm → ΔV=${fmt(c.parsed.y,3)} V`}}}}});
+}
+function potChartUpdate(){
+  const c=Charts.pot;if(!c)return;const{E,L,Ex,l}=Potentiometer,k=E/L;
+  const line=[];for(let ll=0;ll<=100;ll+=2)line.push({x:ll,y:k*ll-Ex});
+  c.data.datasets[0].data=line;
+  c.data.datasets[2].data=[{x:l,y:k*l-Ex}];
+  c.update('none');
+}
+function makeStrip(id,color,yText,sug){
+  if(!window.Chart||Charts[id])return;
+  Charts[id]=new Chart($('#ch-'+id),{type:'line',
+    data:{labels:[],datasets:[{data:[],borderColor:color,backgroundColor:color+'22',fill:true,pointRadius:0,borderWidth:1.6,tension:0.3}]},
+    options:{responsive:true,maintainAspectRatio:false,animation:false,
+      scales:{x:{display:false},y:{title:{display:true,text:yText},suggestedMin:-sug,suggestedMax:sug}},
+      plugins:{legend:{display:false}}}});
+}
+const chartRheo=()=>makeStrip('rheo','#ffc97a','P_bulb (W)',6);
+const chartWheat=()=>makeStrip('wheat','#63e0ff','I_g (mA)',20);
+function stripPush(key,v){
+  const c=Charts[key];if(!c)return;
+  const d=new Date();c.data.labels.push(d.getSeconds());
+  c.data.datasets[0].data.push(v);
+  if(c.data.labels.length>140){c.data.labels.shift();c.data.datasets[0].data.shift();}
+  c.update('none');
+}
+
+/* ════════ PRESETS ════════ */
+const PRESETS={
+  drift:[['Room-temperature copper',{T:27,E:4}],['Cryogenic −196 °C',{T:-196,E:4}],['Near-melting 600 °C',{T:600,E:4}],['Thermal chaos, E = 0',{T:400,E:0}]],
+  rheostat:[['Full brightness',{x:100,V:12}],['Half travel',{x:50,V:12}],['Dim glow',{x:12,V:9}],['Bulb off (x = 0)',{x:0,V:12}]],
+  maxpower:[['Matched R = r — max power',{R:5,r:5,E:12}],['Light load 20 Ω',{R:20,r:5,E:12}],['Heavy load 0.5 Ω',{R:0.5,r:5,E:12}],['High internal resistance',{R:2,r:9,E:12}]],
+  wheatstone:[['Balanced bridge',{R1:100,R2:200,R3:150,R4:300}],['Left-heavy (I_g < 0)',{R1:300,R2:100,R3:150,R4:300}],['Right-heavy (I_g > 0)',{R1:100,R2:200,R3:600,R4:300}],['Decade-box test',{R1:220,R2:330,R3:470,R4:680}]],
+  potentiometer:[['Balance hunt (E_x = 1.24 V)',{l:5,Ex:1.24}],['Below null',{l:30,Ex:1.24}],['Above null',{l:90,Ex:1.24}],['Small unknown cell',{l:50,Ex:0.62}]]
+};
+const Mods={drift:Drift,rheostat:Rheostat,maxpower:MaxPower,wheatstone:Wheatstone,potentiometer:Potentiometer};
+let active=null;
+function buildPresetSelect(id){
+  const sel=$('#presets');sel.innerHTML='';
+  const ph=document.createElement('option');ph.textContent='Load preset…';ph.value='';sel.appendChild(ph);
+  PRESETS[id].forEach((p,i)=>{const o=document.createElement('option');o.value=i;o.textContent=p[0];sel.appendChild(o);});
+}
+$('#presets').addEventListener('change',e=>{
+  const i=e.target.value;if(i==='')return;
+  const[name,cfg]=PRESETS[active][+i];
+  Mods[active].preset(cfg);
+  toast(`Preset loaded — ${name}`,'shapes');
+  e.target.value='';
+});
+
+/* ════════ TAB ACTIVATION ════════ */
+function activate(id){
+  active=id;const M=Mods[id];
+  if(!M.built){M.build();M.built=true;}
+  controls.object=M.camera;controls.target.copy(M.target);controls.update();
+  $$('.tab-btn').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));
+  $$('.tab-panel').forEach(p=>p.classList.toggle('on',p.dataset.tab===id));
+  $('#panel').scrollTop=0;
+  $('#hud-kicker').textContent='Module '+M.meta.num;
+  $('#hud-title').textContent=M.meta.title;
+  $('#hud-sub').textContent=M.meta.sub;
+  $('#simchip').textContent=M.meta.chip;
+  $('#hud-legend').innerHTML=M.meta.legend.map(([n,c])=>`<span class="chip" style="--c:${c}"><i></i>${n}</span>`).join('');
+  $('#nullbadge').classList.add('hidden');$('#nullbadge').classList.remove('flex');
+  buildPresetSelect(id);
+  resize();
+}
+$$('#tabs .tab-btn').forEach(b=>b.addEventListener('click',()=>activate(b.dataset.tab)));
+document.addEventListener('keydown',e=>{
+  if(e.target.matches('input,select,textarea'))return;
+  const order=['drift','rheostat','maxpower','wheatstone','potentiometer'];
+  const n=parseInt(e.key,10);if(n>=1&&n<=5)activate(order[n-1]);
+});
+
+/* ════════ RESIZE + MAIN LOOP ════════ */
+function resize(){
+  const w=$('#viewport').clientWidth,h=$('#viewport').clientHeight;
+  if(!w||!h)return;
+  renderer.setSize(w,h,false);
+  Object.values(Mods).forEach(m=>{if(m.camera){m.camera.aspect=w/h;m.camera.updateProjectionMatrix();}});
+}
+new ResizeObserver(resize).observe($('#viewport'));
+let last=performance.now(),frames=0,fpsT=performance.now();
+function tick(now){
+  const dt=Math.min((now-last)/1000,0.05);last=now;
+  const M=Mods[active];
+  if(M){M.update(dt,now/1000);controls.update();renderer.render(M.scene,M.camera);}
+  frames++;
+  if(now-fpsT>500){$('#fps').textContent=Math.round(frames*1000/(now-fpsT))+' FPS';frames=0;fpsT=now;}
+  requestAnimationFrame(tick);
+}
+
+/* ════════ BOOT ════════ */
+if(window.lucide)lucide.createIcons();
+activate('drift');
+requestAnimationFrame(tick);
+setTimeout(()=>toast('Lab online — drag to orbit, keys 1–5 switch modules.','zap'),700);
+</script>
+</body>
+</html>

@@ -1,0 +1,1310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Measurements · Physics Class 11 · Chapter 01 — Interactive Lab</title>
+<meta name="description" content="Interactive Chapter 1 lab: physical quantities, radian & steradian 3-D visualizers, uncertainty calculator, significant figures and dimensional analysis.">
+
+<!-- ============ FONTS ============ -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<!-- ============ MATHJAX (LaTeX rendering) ============ -->
+<script>
+  window.MathJax = {
+    tex: { inlineMath: [['$','$']], displayMath: [['$$','$$']] },
+    chtml: { scale: 1.02 },
+    options: { enableMenu: false }
+  };
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+
+<style>
+/* ================================================================
+   MEASUREMENTS LAB — dark blueprint theme
+   ================================================================ */
+:root{
+  --bg:#0a0f1b; --bg2:#0d1524;
+  --panel:#121d33; --panel2:#0e1728; --well:#0c1526;
+  --line:#22314e; --line2:#31456b;
+  --ink:#e9f0fa; --mut:#8fa3bf; --faint:#5c7092;
+  --amber:#ffb454; --cyan:#5bd1f0; --green:#6ee7a0; --red:#ff7b72; --violet:#b7a5ff;
+  --disp:'Space Grotesk',sans-serif;
+  --body:'IBM Plex Sans',sans-serif;
+  --mono:'IBM Plex Mono',monospace;
+  --sbw:264px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:var(--body); color:var(--ink); background:var(--bg);
+  font-size:15px; line-height:1.6; overflow-x:hidden;
+}
+/* Layered ambient background: blueprint grid + soft instrument glows */
+body::before{
+  content:""; position:fixed; inset:0; z-index:-2; pointer-events:none;
+  background:
+    repeating-linear-gradient(0deg,  rgba(140,170,220,.05) 0 1px, transparent 1px 28px),
+    repeating-linear-gradient(90deg, rgba(140,170,220,.05) 0 1px, transparent 1px 28px),
+    repeating-linear-gradient(0deg,  rgba(140,170,220,.07) 0 1px, transparent 1px 140px),
+    repeating-linear-gradient(90deg, rgba(140,170,220,.07) 0 1px, transparent 1px 140px),
+    linear-gradient(180deg,var(--bg2),var(--bg));
+}
+body::after{
+  content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
+  background:
+    radial-gradient(900px 480px at 88% -8%, rgba(91,209,240,.08), transparent 62%),
+    radial-gradient(760px 460px at -8% 108%, rgba(255,180,84,.07), transparent 60%);
+}
+::selection{background:rgba(255,180,84,.35)}
+:focus-visible{outline:2px solid var(--amber); outline-offset:2px; border-radius:4px}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:#24344f;border-radius:6px}
+::-webkit-scrollbar-track{background:transparent}
+
+.app{display:flex;min-height:100vh}
+
+/* ---------------- SIDEBAR ---------------- */
+.sidebar{
+  width:var(--sbw); flex:0 0 var(--sbw); position:sticky; top:0; height:100vh;
+  display:flex; flex-direction:column; gap:4px; padding:26px 16px 18px;
+  background:linear-gradient(180deg,#0e1830 0%,#0b1222 100%);
+  border-right:1px solid var(--line); z-index:60; overflow-y:auto;
+}
+.brand-chip{
+  align-self:flex-start; font:600 10px var(--mono); letter-spacing:.22em;
+  color:var(--cyan); border:1px solid rgba(91,209,240,.35); border-radius:99px;
+  padding:5px 12px; background:rgba(91,209,240,.06);
+}
+.brand h1{font-family:var(--disp); font-weight:700; font-size:31px; letter-spacing:-.02em; margin:14px 0 4px}
+.brand p{font-size:12.5px; color:var(--mut)}
+.brand .rule-mini{
+  height:8px; margin:16px 0 4px; border-bottom:1px solid var(--line2);
+  background:repeating-linear-gradient(90deg,var(--line2) 0 1px,transparent 1px 7px);
+}
+.nav{display:flex; flex-direction:column; gap:6px; margin-top:14px}
+.nav button{
+  display:flex; align-items:center; gap:11px; width:100%; text-align:left;
+  padding:10px 11px; border-radius:10px; cursor:pointer;
+  background:transparent; border:1px solid transparent; color:var(--mut);
+  font:500 13.5px var(--body);
+  transition:transform .22s ease, background .22s, color .22s, border-color .22s;
+}
+.nav button:hover{color:var(--ink); background:rgba(91,209,240,.06); transform:translateX(4px)}
+.nav button.on{
+  color:var(--ink); border-color:rgba(255,180,84,.28);
+  background:linear-gradient(90deg, rgba(255,180,84,.13), rgba(255,180,84,.02));
+  transform:translateX(4px);
+}
+.nav .glyph{
+  flex:0 0 34px; height:34px; display:grid; place-items:center;
+  border:1px solid var(--line2); border-radius:9px; background:#0d1830;
+  font:600 15px var(--mono); color:var(--cyan); transition:.25s;
+}
+.nav button.on .glyph{color:var(--amber); border-color:rgba(255,180,84,.45); box-shadow:0 0 14px -4px rgba(255,180,84,.5)}
+.nav .n-num{margin-left:auto; font:600 10px var(--mono); color:var(--faint)}
+.sb-foot{margin-top:auto; padding-top:16px; border-top:1px solid var(--line); font:500 11px var(--mono); color:var(--faint); line-height:1.9}
+.sb-foot b{color:var(--amber); font-weight:600}
+
+/* Mobile drawer */
+.menu-btn{
+  display:none; position:fixed; top:12px; left:12px; z-index:80;
+  width:42px; height:42px; place-items:center; cursor:pointer;
+  background:#132238; color:var(--ink); border:1px solid var(--line2); border-radius:10px;
+  font-size:18px;
+}
+.backdrop{position:fixed; inset:0; z-index:55; background:rgba(4,8,16,.62); opacity:0; pointer-events:none; transition:opacity .3s}
+body.nav-open .backdrop{opacity:1; pointer-events:auto}
+
+/* ---------------- MAIN / TOPBAR ---------------- */
+.main{flex:1; min-width:0; display:flex; flex-direction:column}
+.topbar{position:sticky; top:0; z-index:50; background:rgba(10,15,27,.86); backdrop-filter:blur(9px); border-bottom:1px solid var(--line)}
+.ruler-strip{
+  height:12px; border-bottom:1px solid var(--line);
+  background:
+    repeating-linear-gradient(90deg, rgba(143,163,191,.38) 0 1px, transparent 1px 8px),
+    repeating-linear-gradient(90deg, rgba(255,180,84,.55) 0 1.5px, transparent 1.5px 40px);
+}
+.topbar-inner{display:flex; align-items:center; gap:18px; padding:9px clamp(16px,3vw,30px)}
+.crumb{font:600 11px var(--mono); letter-spacing:.16em; text-transform:uppercase; color:var(--faint); white-space:nowrap}
+.crumb b{color:var(--amber)}
+.ticker{flex:1; overflow:hidden; min-width:0;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);
+          mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);}
+.ticker-track{display:inline-flex; gap:2.4rem; white-space:nowrap; font:500 11px var(--mono); color:var(--faint); animation:tick 42s linear infinite}
+.ticker:hover .ticker-track{animation-play-state:paused}
+@keyframes tick{to{transform:translateX(-50%)}}
+.clock{font:600 12px var(--mono); color:var(--mut); display:flex; align-items:center; gap:8px; white-space:nowrap}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--green); animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(110,231,160,.5)}50%{box-shadow:0 0 0 6px rgba(110,231,160,0)}}
+
+.content{width:100%; max-width:1180px; margin:0 auto; padding:34px clamp(16px,3.5vw,44px) 70px}
+
+/* ---------------- TABS & TYPE ---------------- */
+.tab{display:none}
+.tab.active{display:block; animation:tabIn .5s cubic-bezier(.2,.7,.3,1)}
+@keyframes tabIn{from{opacity:0; transform:translateY(16px)} to{opacity:1; transform:none}}
+.kick{font:600 11px var(--mono); letter-spacing:.22em; text-transform:uppercase; color:var(--cyan)}
+.tab-head{margin-bottom:26px; max-width:860px}
+.tab-head h2{font-family:var(--disp); font-weight:700; font-size:clamp(28px,4.2vw,46px); letter-spacing:-.02em; line-height:1.06; margin:10px 0 12px}
+.hl{color:var(--amber); font-style:normal}
+.cy{color:var(--cyan); font-style:normal}
+.lead{color:var(--mut); font-size:15.5px; max-width:70ch}
+h3.pt{font-family:var(--disp); font-weight:600; font-size:19px; letter-spacing:-.01em}
+h4.sub{font:600 11px var(--mono); letter-spacing:.18em; text-transform:uppercase; color:var(--faint); margin:18px 0 10px}
+
+/* ---------------- PANELS & GRIDS ---------------- */
+.grid{display:grid; gap:18px; margin-top:18px}
+.g2{grid-template-columns:1fr 1fr}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+.panel{
+  background:linear-gradient(180deg,var(--panel),var(--panel2));
+  border:1px solid var(--line); border-radius:14px; padding:22px; position:relative;
+  transition:transform .3s ease, border-color .3s, box-shadow .3s;
+}
+.panel:hover{transform:translateY(-3px); border-color:var(--line2); box-shadow:0 16px 38px -20px rgba(0,0,0,.75)}
+.panel-top{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; flex-wrap:wrap}
+.chip{
+  display:inline-flex; align-items:center; gap:7px;
+  font:600 10.5px var(--mono); letter-spacing:.1em; color:var(--mut);
+  border:1px solid var(--line2); border-radius:99px; padding:5px 12px; background:var(--well);
+  transition:.25s;
+}
+.chip:hover{color:var(--amber); border-color:rgba(255,180,84,.4)}
+.chip .dot{width:6px;height:6px;border-radius:50%;background:var(--cyan)}
+.mono{font-family:var(--mono)}
+.reveal{opacity:0; transform:translateY(16px); transition:opacity .55s ease, transform .55s ease}
+.reveal.in{opacity:1; transform:none}
+.note-line{font-size:13px; color:var(--mut); margin-top:12px}
+.note-line b{color:var(--cyan)}
+
+/* ---------------- CONTROLS ---------------- */
+.ctl{display:grid; grid-template-columns:118px 1fr 74px; align-items:center; gap:12px; padding:7px 0}
+.ctl-name{font:600 11px var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--mut)}
+.ctl-val{font:600 13px var(--mono); color:var(--amber); text-align:right}
+input[type=range]{-webkit-appearance:none; appearance:none; width:100%; height:4px; border-radius:4px; background:var(--line2); cursor:pointer}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none; width:17px; height:17px; border-radius:50%;
+  background:var(--amber); border:3px solid #1c1503; box-shadow:0 0 0 1px rgba(255,180,84,.6), 0 2px 8px rgba(0,0,0,.5);
+  transition:transform .15s;
+}
+input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.25)}
+input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;background:var(--amber);border:3px solid #1c1503}
+input[type=range].cyan::-webkit-slider-thumb{background:var(--cyan); border-color:#04202a; box-shadow:0 0 0 1px rgba(91,209,240,.6)}
+input[type=range].cyan::-moz-range-thumb{background:var(--cyan); border-color:#04202a}
+.inp, select.inp{
+  width:100%; background:var(--well); border:1px solid var(--line2); border-radius:9px;
+  color:var(--ink); padding:9px 11px; font:500 14px var(--mono); transition:.2s;
+}
+.inp:focus{outline:none; border-color:var(--cyan); box-shadow:0 0 0 3px rgba(91,209,240,.14)}
+.btn{
+  font:600 13px var(--body); padding:9px 16px; border-radius:9px; cursor:pointer;
+  border:1px solid var(--line2); background:#152238; color:var(--ink); transition:.2s;
+}
+.btn:hover{border-color:var(--amber); color:var(--amber); transform:translateY(-1px)}
+.btn.primary{background:var(--amber); border-color:var(--amber); color:#241703}
+.btn.primary:hover{filter:brightness(1.1); color:#241703}
+.seg{display:inline-flex; gap:4px; padding:4px; background:var(--well); border:1px solid var(--line2); border-radius:10px; flex-wrap:wrap}
+.seg button{border:0; background:transparent; color:var(--mut); font:600 12.5px var(--body); padding:8px 14px; border-radius:7px; cursor:pointer; transition:.2s}
+.seg button:hover{color:var(--ink)}
+.seg button.on{background:var(--amber); color:#241703}
+.quick{display:flex; gap:7px; flex-wrap:wrap; margin-top:10px}
+.quick button{
+  font:600 11px var(--mono); color:var(--mut); background:transparent;
+  border:1px solid var(--line2); border-radius:7px; padding:5px 10px; cursor:pointer; transition:.18s;
+}
+.quick button:hover{color:var(--cyan); border-color:var(--cyan); transform:translateY(-1px)}
+.stat-row{display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:10px; margin-top:14px}
+.stat{background:var(--well); border:1px solid var(--line); border-radius:11px; padding:11px 13px; transition:.25s}
+.stat:hover{border-color:var(--line2); transform:translateY(-2px)}
+.stat b{display:block; font:600 19px var(--mono); color:var(--amber); letter-spacing:-.02em}
+.stat.cy b{color:var(--cyan)} .stat.gr b{color:var(--green)}
+.stat span{font:500 10px var(--mono); letter-spacing:.12em; text-transform:uppercase; color:var(--faint)}
+
+/* ---------------- TABLES ---------------- */
+table.data{width:100%; border-collapse:collapse; font-size:13.5px}
+.data th{font:600 10.5px var(--mono); letter-spacing:.14em; text-transform:uppercase; color:var(--faint); text-align:left; padding:8px 10px; border-bottom:1px solid var(--line2)}
+.data td{padding:9px 10px; border-bottom:1px solid rgba(34,49,78,.55); color:var(--mut); transition:.2s}
+.data tbody tr{transition:background .2s}
+.data tbody tr:hover{background:rgba(91,209,240,.05)}
+.data tbody tr:hover td{color:var(--ink)}
+.data td.mono{font-family:var(--mono); color:var(--amber); font-size:13px}
+.data td.cym{font-family:var(--mono); color:var(--cyan); font-size:13px}
+
+/* ---------------- RULER BENCH ---------------- */
+#rulerCv{width:100%; height:120px; display:block; cursor:crosshair}
+.ruler-read{display:flex; gap:8px; flex-wrap:wrap; align-items:baseline; margin-top:10px; font-size:13px; color:var(--mut)}
+.ruler-read b{color:var(--amber); font-weight:600}
+.ruler-read .op{color:var(--faint)}
+
+/* ---------------- RADIAN / STERADIAN ---------------- */
+#radCv{width:100%; height:380px; display:block}
+#sterWrap{position:relative; width:100%; height:440px; border:1px solid var(--line); border-radius:12px; overflow:hidden;
+  background:radial-gradient(600px 340px at 50% 30%, rgba(91,209,240,.07), transparent 70%), #0a1322;}
+#sterWrap canvas{display:block}
+.ster-hint{position:absolute; left:12px; bottom:10px; font:600 10px var(--mono); letter-spacing:.14em; color:var(--faint); pointer-events:none}
+.ster-badge{position:absolute; right:12px; top:10px; font:600 12px var(--mono); color:var(--amber); background:rgba(12,21,38,.8); border:1px solid rgba(255,180,84,.35); border-radius:8px; padding:6px 11px; pointer-events:none}
+#sterFallback{display:none; place-items:center; height:100%; color:var(--mut); font-size:13px; text-align:center; padding:20px}
+.texline{margin-top:12px; padding:12px 14px; background:var(--well); border:1px solid var(--line); border-radius:10px; overflow-x:auto}
+
+/* ---------------- ERRORS ---------------- */
+.rule{display:flex; gap:14px}
+.rule .rg{flex:0 0 44px; height:44px; display:grid; place-items:center; border-radius:11px; font:700 19px var(--mono); border:1px solid var(--line2); background:var(--well); transition:.3s}
+.rule:hover .rg{transform:rotate(-6deg) scale(1.08)}
+.rule.r1 .rg{color:var(--cyan)} .rule.r2 .rg{color:var(--amber)} .rule.r3 .rg{color:var(--violet)} .rule.r4 .rg{color:var(--green)}
+.rule h5{font-family:var(--disp); font-size:15px; font-weight:600; margin-bottom:2px}
+.rule p{font-size:12.5px; color:var(--mut)}
+.erow{display:grid; grid-template-columns:repeat(auto-fit,minmax(96px,1fr)); gap:10px; margin-bottom:10px}
+.fld{display:flex; flex-direction:column; gap:5px}
+.fld>span{font:600 9.5px var(--mono); letter-spacing:.12em; text-transform:uppercase; color:var(--faint)}
+.chk{display:inline-flex; align-items:center; gap:7px; font:500 12.5px var(--body); color:var(--mut); cursor:pointer; user-select:none}
+.chk input{accent-color:var(--amber)}
+.err-out{margin-top:16px; padding:16px 18px; border:1px dashed var(--line2); border-radius:12px; background:rgba(91,209,240,.03)}
+.err-big{font:600 clamp(19px,2.6vw,28px) var(--mono); letter-spacing:-.01em}
+.err-big .pm{color:var(--amber); padding:0 4px}
+.err-sub{font:500 12px var(--mono); color:var(--faint); margin-top:6px}
+.err-hint{color:var(--faint); font-size:13px; font-style:italic}
+.types-row{display:flex; gap:10px; flex-wrap:wrap}
+.type-chip{flex:1; min-width:200px; border:1px solid var(--line); border-radius:11px; padding:13px 15px; background:var(--well); transition:.25s}
+.type-chip:hover{transform:translateY(-3px); border-color:var(--line2)}
+.type-chip b{display:block; font-family:var(--disp); font-size:14px; margin-bottom:3px}
+.type-chip.t-sys b{color:var(--red)} .type-chip.t-rnd b{color:var(--cyan)} .type-chip.t-lc b{color:var(--amber)}
+.type-chip p{font-size:12.5px; color:var(--mut)}
+
+/* ---------------- SIG FIGS ---------------- */
+.rulelist{list-style:none; display:flex; flex-direction:column; gap:11px}
+.rulelist li{display:flex; gap:10px; align-items:baseline; font-size:13.5px; color:var(--mut); padding-bottom:11px; border-bottom:1px solid rgba(34,49,78,.4)}
+.rulelist li:last-child{border-bottom:0; padding-bottom:0}
+.rulelist .num{flex:0 0 24px; height:24px; display:grid; place-items:center; border-radius:7px; font:600 11px var(--mono); color:var(--cyan); border:1px solid var(--line2); background:var(--well)}
+.rulelist .ex{margin-left:auto; font:600 12.5px var(--mono); color:var(--amber); white-space:nowrap; padding-left:12px}
+.digitbox{font:600 30px var(--mono); letter-spacing:.06em; padding:16px; background:var(--well); border:1px solid var(--line); border-radius:11px; text-align:center; min-height:66px; display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:1px; margin-top:12px}
+.d-sig{color:var(--ink)} .d-lead{color:#4a5c78} .d-amb{color:var(--amber); border-bottom:2px dashed rgba(255,180,84,.55)}
+.d-dot{color:var(--faint)} .d-exp{color:var(--faint); font-size:.55em; margin-left:6px}
+.verdict{margin-top:10px; font-size:13px; color:var(--mut); min-height:20px}
+.verdict b{color:var(--green)}
+.quiz-q{font:600 34px var(--mono); color:var(--cyan); text-align:center; padding:18px; background:var(--well); border:1px solid var(--line); border-radius:11px}
+.quiz-row{display:flex; gap:10px; margin-top:12px; flex-wrap:wrap}
+.quiz-row .inp{flex:1; min-width:120px}
+.quiz-fb{margin-top:10px; font-size:13px; min-height:20px}
+.quiz-fb.ok{color:var(--green)} .quiz-fb.bad{color:var(--red)}
+.streak{font:600 12px var(--mono); color:var(--amber)}
+
+/* ---------------- DIMENSIONS ---------------- */
+.badge{display:inline-flex; align-items:center; gap:8px; font:700 12px var(--mono); letter-spacing:.1em; border-radius:99px; padding:7px 15px}
+.badge.ok{color:#0d2517; background:var(--green)}
+.badge.bad{color:#2b0d0a; background:var(--red)}
+.dim-row{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:8px 0}
+.dim-side{font:600 10px var(--mono); letter-spacing:.16em; color:var(--faint); flex:0 0 40px}
+.dim-chip{font:600 13px var(--mono); color:var(--cyan); border:1px solid var(--line2); background:var(--well); border-radius:8px; padding:6px 11px}
+.dim-chip small{color:var(--faint); font-weight:500; margin-right:6px}
+.flip{perspective:900px; height:92px; cursor:pointer}
+.flip-in{position:relative; width:100%; height:100%; transform-style:preserve-3d; transition:transform .6s cubic-bezier(.2,.7,.3,1)}
+.flip:hover .flip-in{transform:rotateY(180deg)}
+.fface{position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden; border:1px solid var(--line); border-radius:11px; display:grid; place-items:center; padding:8px; text-align:center}
+.fface.front{background:var(--well); font:500 13px var(--body); color:var(--ink)}
+.fface.front small{display:block; font:600 9px var(--mono); letter-spacing:.14em; color:var(--faint); margin-top:4px}
+.fface.back{transform:rotateY(180deg); background:#152845; border-color:rgba(255,180,84,.4); font:600 16px var(--mono); color:var(--amber)}
+
+footer.page{margin-top:44px; padding-top:18px; border-top:1px solid var(--line); font:500 11.5px var(--mono); color:var(--faint); display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap}
+
+/* ---------------- RESPONSIVE ---------------- */
+@media (max-width:1080px){ .g4{grid-template-columns:repeat(2,1fr)} .g3{grid-template-columns:1fr 1fr} }
+@media (max-width:920px){
+  .sidebar{position:fixed; left:0; top:0; bottom:0; transform:translateX(-103%); transition:transform .35s cubic-bezier(.2,.7,.3,1); box-shadow:24px 0 60px rgba(0,0,0,.5)}
+  body.nav-open .sidebar{transform:none}
+  .menu-btn{display:grid}
+  .topbar-inner{padding-left:64px}
+  .g2,.g3{grid-template-columns:1fr}
+  .ticker{display:none}
+  #sterWrap{height:360px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001s !important; transition-duration:.001s !important}
+}
+</style>
+</head>
+<body>
+
+<button class="menu-btn" id="menuBtn" aria-label="Open navigation">☰</button>
+<div class="backdrop" id="backdrop"></div>
+
+<div class="app">
+
+  <!-- ================= SIDEBAR ================= -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <span class="brand-chip">PHYSICS · CLASS 11 · NCERT</span>
+      <h1>Measurements</h1>
+      <p>Chapter 01 — Interactive Laboratory</p>
+      <div class="rule-mini" aria-hidden="true"></div>
+    </div>
+    <nav class="nav" role="tablist" aria-label="Chapter sections">
+      <button class="on" data-target="tab-intro" data-label="Physical Quantities"><span class="glyph">≡</span>Physical Quantities<span class="n-num">§1</span></button>
+      <button data-target="tab-supp" data-label="Supplementary Units"><span class="glyph">∠</span>Supplementary Units<span class="n-num">§2</span></button>
+      <button data-target="tab-errors" data-label="Errors &amp; Uncertainty"><span class="glyph">±</span>Errors &amp; Uncertainty<span class="n-num">§3</span></button>
+      <button data-target="tab-sigfig" data-label="Significant Figures"><span class="glyph">#</span>Significant Figures<span class="n-num">§4</span></button>
+      <button data-target="tab-dim" data-label="Dimensional Analysis"><span class="glyph">[L]</span>Dimensional Analysis<span class="n-num">§5</span></button>
+    </nav>
+    <div class="sb-foot">
+      SI · <b>7</b> base units<br>
+      rad + sr · dimensionless<br>
+      est. 1960 · rev. 2019
+    </div>
+  </aside>
+
+  <!-- ================= MAIN ================= -->
+  <div class="main">
+    <div class="topbar">
+      <div class="ruler-strip" aria-hidden="true"></div>
+      <div class="topbar-inner">
+        <div class="crumb">CH·01 / <b id="crumb">Physical Quantities</b></div>
+        <div class="ticker" aria-hidden="true"><div class="ticker-track" id="tickerTrack"></div></div>
+        <div class="clock"><span class="live-dot"></span><span id="clock">--:--:--</span></div>
+      </div>
+    </div>
+
+    <main class="content">
+
+      <!-- ================= TAB 1 : INTRODUCTION ================= -->
+      <section class="tab active" id="tab-intro">
+        <div class="tab-head reveal">
+          <span class="kick">§1.1 · Introduction &amp; Physical Quantities</span>
+          <h2>Measurement is the <em class="hl">language</em> of physics.</h2>
+          <p class="lead">Every law of physics is expressed in <b>physical quantities</b> — properties that can be measured and written as a number times a unit. To measure is to compare an unknown quantity with a chosen standard. Below: a working vernier bench, the fundamental relation $Q = n \cdot u$, and the full SI toolkit.</p>
+        </div>
+
+        <!-- Live vernier bench -->
+        <div class="panel reveal">
+          <div class="panel-top">
+            <h3 class="pt">Vernier bench — live reading</h3>
+            <span class="chip"><span class="dot"></span>LEAST COUNT = 1 MSD − 1 VSD = 0.1 cm · hover to freeze</span>
+          </div>
+          <canvas id="rulerCv"></canvas>
+          <div class="ruler-read mono">
+            Reading <span class="op">=</span> main scale <b id="rMain">—</b>
+            <span class="op">+</span> vernier coincidence <b id="rVern">—</b> × LC
+            <span class="op">→</span> <b id="rRead">—</b> cm
+          </div>
+        </div>
+
+        <div class="grid g2">
+          <!-- Q = n u + converter -->
+          <div class="panel reveal">
+            <div class="panel-top"><h3 class="pt">The fundamental relation</h3><span class="chip">VALUE × UNIT = CONSTANT</span></div>
+            <p style="color:var(--mut); font-size:13.5px">A physical quantity $Q$ is the product of its numerical value $n$ and its unit $u$. Change the unit and the number changes — the quantity itself never does:</p>
+            <div class="texline">$$Q = n \cdot u \qquad\Longrightarrow\qquad n_1 u_1 = n_2 u_2 = n_3 u_3$$</div>
+            <h4 class="sub">Try it — same rod, different units</h4>
+            <label class="ctl"><span class="ctl-name">Rod length</span><input type="range" id="cvLen" min="10" max="300" value="127"><span class="ctl-val" id="cvLenV">1.27 m</span></label>
+            <div class="erow">
+              <div class="fld"><span>Unit A</span><select class="inp" id="cvA"></select></div>
+              <div class="fld"><span>Unit B</span><select class="inp" id="cvB"></select></div>
+            </div>
+            <div class="texline mono" id="convEq" style="font-size:14px"></div>
+          </div>
+
+          <!-- Precision vs accuracy + systems -->
+          <div class="panel reveal">
+            <div class="panel-top"><h3 class="pt">Why we measure carefully</h3></div>
+            <ul class="rulelist">
+              <li><span class="num">1</span><b style="color:var(--ink)">Accuracy</b>&nbsp;— how close a reading is to the true value.<span class="ex">target's bullseye</span></li>
+              <li><span class="num">2</span><b style="color:var(--ink)">Precision</b>&nbsp;— how closely repeated readings agree (set by least count).<span class="ex">tight cluster</span></li>
+              <li><span class="num">3</span>Every measurement carries an <b style="color:var(--ink)">uncertainty</b> — the final digit is always an estimate.<span class="ex">± δ</span></li>
+            </ul>
+            <h4 class="sub">Systems of units</h4>
+            <div class="quick" style="margin-top:0">
+              <button type="button" data-sys="si">SI (MKS) — m · kg · s ✓ international</button>
+              <button type="button" data-sys="cgs">CGS — cm · g · s</button>
+              <button type="button" data-sys="fps">FPS — ft · lb · s</button>
+            </div>
+            <p class="note-line" id="sysNote">SI is the modern metric system, adopted by the CGPM and based on <b>7 base units</b>. Since 2019 every SI unit is defined by fixing fundamental constants ($c$, $h$, $e$, $k_B$, …).</p>
+            <p class="note-line">Angles are measured too — the <b>radian</b> and <b>steradian</b> are the dimensionless units awaiting you in §2.</p>
+          </div>
+        </div>
+
+        <div class="grid g2">
+          <div class="panel reveal">
+            <div class="panel-top"><h3 class="pt">Base (fundamental) quantities</h3><span class="chip">7 SI BASE UNITS</span></div>
+            <table class="data">
+              <thead><tr><th>Quantity</th><th>Unit</th><th>Symbol</th><th>Dimension</th></tr></thead>
+              <tbody>
+                <tr><td>Length</td><td>metre</td><td class="mono">m</td><td class="cym">[L]</td></tr>
+                <tr><td>Mass</td><td>kilogram</td><td class="mono">kg</td><td class="cym">[M]</td></tr>
+                <tr><td>Time</td><td>second</td><td class="mono">s</td><td class="cym">[T]</td></tr>
+                <tr><td>Electric current</td><td>ampere</td><td class="mono">A</td><td class="cym">[I]</td></tr>
+                <tr><td>Temperature</td><td>kelvin</td><td class="mono">K</td><td class="cym">[θ]</td></tr>
+                <tr><td>Amount of substance</td><td>mole</td><td class="mono">mol</td><td class="cym">[N]</td></tr>
+                <tr><td>Luminous intensity</td><td>candela</td><td class="mono">cd</td><td class="cym">[J]</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="panel reveal">
+            <div class="panel-top"><h3 class="pt">Derived quantities</h3><span class="chip">BUILT FROM THE BASE 7</span></div>
+            <table class="data">
+              <thead><tr><th>Quantity</th><th>Unit</th><th>In base units</th><th>Dimension</th></tr></thead>
+              <tbody>
+                <tr><td>Area</td><td>m²</td><td class="mono">m²</td><td class="cym">[L²]</td></tr>
+                <tr><td>Velocity</td><td>m/s</td><td class="mono">m·s⁻¹</td><td class="cym">[LT⁻¹]</td></tr>
+                <tr><td>Acceleration</td><td>m/s²</td><td class="mono">m·s⁻²</td><td class="cym">[LT⁻²]</td></tr>
+                <tr><td>Force</td><td>newton (N)</td><td class="mono">kg·m·s⁻²</td><td class="cym">[MLT⁻²]</td></tr>
+                <tr><td>Energy</td><td>joule (J)</td><td class="mono">kg·m²·s⁻²</td><td class="cym">[ML²T⁻²]</td></tr>
+                <tr><td>Pressure</td><td>pascal (Pa)</td><td class="mono">kg·m⁻¹·s⁻²</td><td class="cym">[ML⁻¹T⁻²]</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= TAB 2 : SUPPLEMENTARY UNITS ================= -->
+      <section class="tab" id="tab-supp">
+        <div class="tab-head reveal">
+          <span class="kick">§1.2 · Supplementary Units</span>
+          <h2>Radian &amp; Steradian — angles with <em class="cy">no dimension</em>.</h2>
+          <p class="lead">A plane angle is the ratio of an arc to its radius; a solid angle is the ratio of a spherical area to the square of its radius. Both are pure ratios — dimensionless, yet they have their own SI units. Formerly called <b>supplementary units</b>, they are now classed as dimensionless derived units.</p>
+        </div>
+
+        <!-- RADIAN -->
+        <div class="panel reveal">
+          <div class="panel-top"><h3 class="pt">① Radian — the plane angle</h3><span class="chip">θ = arc ÷ radius</span></div>
+          <div class="grid g2" style="margin-top:0">
+            <div>
+              <canvas id="radCv"></canvas>
+            </div>
+            <div>
+              <div class="texline">$$\theta = \frac{s}{r}\quad\text{(rad)} \qquad 1\ \text{rad} = \frac{180^{\circ}}{\pi} \approx 57.3^{\circ}$$</div>
+              <label class="ctl"><span class="ctl-name">Angle θ</span><input type="range" class="cyan" id="radThS" min="0" max="720" value="60"><span class="ctl-val" id="radThV">60°</span></label>
+              <label class="ctl"><span class="ctl-name">Radius r</span><input type="range" class="cyan" id="radRS" min="0.5" max="2" step="0.05" value="1"><span class="ctl-val" id="radRV">1.00 m</span></label>
+              <div class="quick" id="radQuick"></div>
+              <div class="stat-row">
+                <div class="stat cy"><b id="radTh">—</b><span>θ (radians)</span></div>
+                <div class="stat"><b id="radS">—</b><span>arc s = rθ (m)</span></div>
+                <div class="stat gr"><b id="radChk">—</b><span>check s/r = θ</span></div>
+                <div class="stat"><b id="radRev">—</b><span>revolutions</span></div>
+              </div>
+              <p class="note-line">When $s = r$, the arc subtends exactly <b>1 radian</b>. A full turn: $2\pi$ rad = 360°.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- STERADIAN -->
+        <div class="panel reveal">
+          <div class="panel-top"><h3 class="pt">② Steradian — the solid angle</h3><span class="chip">DRAG TO ORBIT · SCROLL TO ZOOM</span></div>
+          <div class="grid g2" style="margin-top:0">
+            <div id="sterWrap">
+              <div class="ster-badge" id="sterBadge">Ω = 0.000 sr</div>
+              <div class="ster-hint">◐ ORBIT CONTROLS ACTIVE — CONE SUBTENDS CAP A ON SPHERE</div>
+              <div id="sterFallback">⚠ Three.js could not be loaded (offline?).<br>The formula panel on the right still works.</div>
+            </div>
+            <div>
+              <div class="texline">$$\Omega = \frac{A}{r^2}\quad\text{(sr)} \qquad A = 2\pi r^2(1-\cos\alpha)$$</div>
+              <label class="ctl"><span class="ctl-name">Cone half-angle α</span><input type="range" id="stA" min="5" max="90" value="35"><span class="ctl-val" id="stAV">35°</span></label>
+              <label class="ctl"><span class="ctl-name">Sphere radius r</span><input type="range" id="stR" min="0.6" max="1.4" step="0.05" value="1"><span class="ctl-val" id="stRV">1.00</span></label>
+              <div class="quick" id="stQuick"></div>
+              <div class="stat-row">
+                <div class="stat"><b id="stOmega">—</b><span>Ω = A/r² (sr)</span></div>
+                <div class="stat cy"><b id="stArea">—</b><span>cap area A</span></div>
+                <div class="stat gr"><b id="stFrac">—</b><span>of full sphere 4π</span></div>
+              </div>
+              <div class="texline" id="sterTex"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid g2">
+          <div class="panel reveal">
+            <div class="panel-top"><h3 class="pt">Side by side</h3></div>
+            <table class="data">
+              <thead><tr><th></th><th>Radian (rad)</th><th>Steradian (sr)</th></tr></thead>
+              <tbody>
+                <tr><td>Measures</td><td>Plane angle</td><td>Solid angle</td></tr>
+                <tr><td>Definition</td><td class="mono">θ = s / r</td><td class="mono">Ω = A / r²</td></tr>
+                <tr><td>Full extent</td><td class="mono">2π rad = 360°</td><td class="mono">4π sr ≈ 12.566 sr</td></tr>
+                <tr><td>Dimension</td><td class="cym">dimensionless</td><td class="cym">dimensionless</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="panel reveal">
+            <div class="panel-top"><h3 class="pt">Landmarks of solid angle</h3></div>
+            <ul class="rulelist">
+              <li><span class="num">◔</span>A hemisphere subtends $2\pi$ sr at the centre.<span class="ex">6.283 sr</span></li>
+              <li><span class="num">●</span>The whole sphere subtends $4\pi$ sr.<span class="ex">12.566 sr</span></li>
+              <li><span class="num">☉</span>The Sun &amp; Moon each subtend ≈ $6.8\times10^{-5}$ sr from Earth.<span class="ex">≈ 0.53° disc</span></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= TAB 3 : ERRORS ================= -->
+      <section class="tab" id="tab-errors">
+        <div class="tab-head reveal">
+          <span class="kick">§1.3 · Errors &amp; Uncertainties</span>
+          <h2>Every measurement ends in <em class="hl">±</em>.</h2>
+          <p class="lead">No measurement is exact. The <b>error</b> is the difference between the measured and true value; the <b>uncertainty</b> quantifies our doubt. When measured quantities combine, their uncertainties <b>propagate</b> — by strict, simple rules.</p>
+        </div>
+
+        <div class="types-row reveal">
+          <div class="type-chip t-sys"><b>Systematic error</b><p>A one-way bias: zero error, wrong calibration, ignored corrections. Reducible by better technique — never by averaging.</p></div>
+          <div class="type-chip t-rnd"><b>Random error</b><p>Unpredictable scatter from fluctuations. Reduced by repeating readings and averaging: $\bar a = \frac{1}{n}\sum a_i$.</p></div>
+          <div class="type-chip t-lc"><b>Least-count error</b><p>The smallest value an instrument can resolve. A metre scale: 1 mm; a vernier: 0.1 mm; a spherometer: 0.01 mm.</p></div>
+        </div>
+
+        <div class="grid g2">
+          <div class="panel rule r1 reveal">
+            <div class="rg">+</div>
+            <div><h5>Addition &amp; Subtraction</h5><p>Absolute errors add (worst case).</p>
+            <div class="texline">$$Z = A \pm B \;\Rightarrow\; \Delta Z = \Delta A + \Delta B$$</div></div>
+          </div>
+          <div class="panel rule r2 reveal">
+            <div class="rg">×</div>
+            <div><h5>Multiplication &amp; Division</h5><p>Relative (fractional) errors add.</p>
+            <div class="texline">$$Z = \frac{A \cdot B}{C} \Rightarrow \frac{\Delta Z}{Z} = \frac{\Delta A}{A} + \frac{\Delta B}{B} + \frac{\Delta C}{C}$$</div></div>
+          </div>
+          <div class="panel rule r3 reveal">
+            <div class="rg">xⁿ</div>
+            <div><h5>Power Factors</h5><p>The exponent multiplies the relative error.</p>
+            <div class="texline">$$Z = k\,A^{p}B^{q} \Rightarrow \frac{\Delta Z}{Z} = |p|\frac{\Delta A}{A} + |q|\frac{\Delta B}{B}$$</div></div>
+          </div>
+          <div class="panel rule r4 reveal">
+            <div class="rg">∿</div>
+            <div><h5>Periodicity</h5><p>Periodic motion repeats — so measure $n$ cycles. The timing uncertainty is divided by $n$:</p>
+            <div class="texline">$$T = \frac{t}{n} \;\Rightarrow\; \Delta T = \frac{\Delta t}{n}$$</div></div>
+          </div>
+        </div>
+
+        <!-- Calculator -->
+        <div class="panel reveal" style="margin-top:18px">
+          <div class="panel-top"><h3 class="pt">Uncertainty propagation calculator</h3><span class="chip">MAXIMUM-ERROR (WORST CASE) METHOD</span></div>
+          <div class="seg" id="errSeg" role="group">
+            <button data-mode="sum" class="on">A ± B</button>
+            <button data-mode="prod">A × B · A ÷ B</button>
+            <button data-mode="pow">Powers AᵖBᑫ/Cʳ</button>
+          </div>
+          <div id="errInputs" style="margin-top:16px"></div>
+          <div class="err-out">
+            <div id="errOut"><div class="err-hint">Fill the fields above — the result propagates live.</div></div>
+            <div class="texline" id="errTex" style="margin-top:12px"></div>
+            <div style="margin-top:12px"><button class="btn" id="errCopy">Copy result</button></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= TAB 4 : SIGNIFICANT FIGURES ================= -->
+      <section class="tab" id="tab-sigfig">
+        <div class="tab-head reveal">
+          <span class="kick">§1.4 · Significant Figures</span>
+          <h2>Significant figures — honesty in <em class="cy">digits</em>.</h2>
+          <p class="lead">The significant figures of a result tell the world how well you actually measured. All reliably-known digits, plus the first doubtful one — never more, never less.</p>
+        </div>
+
+        <div class="grid g2">
+          <div class="panel reveal">
+            <div class="panel-top"><h3 class="pt">Counting rules</h3></div>
+            <ul class="rulelist">
+              <li><span class="num">1</span>All non-zero digits are significant.<span class="ex">3.45 → 3</span></li>
+              <li><span class="num">2</span>Zeros sandwiched between non-zeros are significant.<span class="ex">2.006 → 4</span></li>
+              <li><span class="num">3</span>Leading zeros (before the first non-zero) are <b>never</b> significant.<span class="ex">0.0048 → 2</span></li>
+              <li><span class="num">4</span>Trailing zeros <b>with</b> a decimal point are significant.<span class="ex">4.700 → 4</span></li>
+              <li><span class="num">5</span>Trailing zeros <b>without</b> a decimal are ambiguous — use scientific notation.<span class="ex">4700 → 2?</span></li>
+              <li><span class="num">6</span>Exact numbers (counts, $2$, $\pi$ in $T=2\pi\sqrt{l/g}$) have infinite sig figs.<span class="ex">12 eggs → ∞</span></li>
+            </ul>
+          </div>
+          <div class="panel reveal">
+            <div class="panel-top"><h3 class="pt">Rounding rules</h3></div>
+            <ul class="rulelist">
+              <li><span class="num">↓</span>Dropped digit &lt; 5 → keep preceding digit.<span class="ex">3.424 → 3.42</span></li>
+              <li><span class="num">↑</span>Dropped digit &gt; 5 → raise preceding digit.<span class="ex">3.426 → 3.43</span></li>
+              <li><span class="num">⇄</span>Dropped digit = 5 → round to <b>even</b> (banker's rounding).<span class="ex">3.425→3.42 · 3.435→3.44</span></li>
+              <li><span class="num">!</span>Round once, at the end — never round step-by-step.</li>
+            </ul>
+            <h4 class="sub">Arithmetic</h4>
+            <ul class="rulelist">
+              <li><span class="num">±</span>Addition/subtraction: result keeps the fewest <b>decimal places</b>.<span class="ex">4.1+2.35→6.5</span></li>
+              <li><span class="num">×</span>Multiplication/division: result keeps the fewest <b>sig figs</b>.<span class="ex">2.5×3.42→8.6</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="grid g2">
+          <div class="panel reveal">
+            <div class="panel-top"><h3 class="pt">Sig-fig analyzer</h3><span class="chip">COLOUR-CODED DIGITS</span></div>
+            <input class="inp" id="sfIn" placeholder="Type a number, e.g. 0.00450 or 3.00×10^8" autocomplete="off">
+            <div class="digitbox" id="sfDigits">—</div>
+            <div class="verdict" id="sfVerdict"></div>
+            <div class="quick" id="sfTry"></div>
+          </div>
+          <div class="panel reveal">
+            <div class="panel-top"><h3 class="pt">Round to N significant figures</h3></div>
+            <div class="erow">
+              <div class="fld"><span>Number</span><input class="inp" id="rfNum" placeholder="9.8696"></div>
+              <div class="fld" style="max-width:110px"><span>Sig figs N</span><input class="inp" id="rfN" type="number" min="1" max="12" value="3"></div>
+            </div>
+            <div class="texline mono" id="rfOut" style="font-size:15px">Result appears here…</div>
+            <div class="quick" id="rfTry"></div>
+          </div>
+        </div>
+
+        <div class="panel reveal" style="margin-top:18px">
+          <div class="panel-top"><h3 class="pt">⚡ Quick quiz — how many significant figures?</h3><span class="streak">STREAK: <span id="qzStreak">0</span></span></div>
+          <div class="quiz-q" id="qzQ">—</div>
+          <div class="quiz-row">
+            <input class="inp" id="qzIn" type="number" min="0" placeholder="Your answer…">
+            <button class="btn primary" id="qzCheck">Check</button>
+            <button class="btn" id="qzNext">Next →</button>
+          </div>
+          <div class="quiz-fb" id="qzFb"></div>
+        </div>
+      </section>
+
+      <!-- ================= TAB 5 : DIMENSIONAL ANALYSIS ================= -->
+      <section class="tab" id="tab-dim">
+        <div class="tab-head reveal">
+          <span class="kick">§1.5 · Dimensional Analysis</span>
+          <h2>The Principle of <em class="hl">Homogeneity</em>.</h2>
+          <p class="lead">A physically meaningful equation must balance <b>dimensions</b>, not just numbers: only quantities of the same dimension can be added, subtracted or equated. It cannot prove an equation right — but it can prove it <b>certainly wrong</b>.</p>
+        </div>
+
+        <div class="panel reveal">
+          <div class="panel-top"><h3 class="pt">The principle</h3></div>
+          <div class="texline">$$[\text{LHS}] = [\text{RHS}] \qquad \text{and only like dimensions may be added: } [A]+[A]\ \checkmark,\ \ [A]+[B]\ \times$$</div>
+          <p class="note-line">Uses: <b>(i)</b> check an equation, <b>(ii)</b> derive relations, <b>(iii)</b> convert units between systems, e.g. $1\ \text{N} = 10^5\ \text{dyne}$.</p>
+        </div>
+
+        <div class="grid g2">
+          <div class="panel reveal">
+            <div class="panel-top"><h3 class="pt">Derivation — the simple pendulum</h3><span class="chip">T = 2π √(l/g)</span></div>
+            <p style="font-size:13.5px;color:var(--mut)">Assume the period depends on mass $m$, length $l$ and gravity $g$ — then let dimensions decide:</p>
+            <div class="texline">$$T = k\, m^{a} l^{b} g^{c}$$
+$$[T] = M^{a} L^{b} (LT^{-2})^{c} = M^{a} L^{b+c} T^{-2c}$$
+$$\text{Compare: } a = 0,\ \ b + c = 0,\ \ -2c = 1$$
+$$\Rightarrow c = -\tfrac{1}{2},\ b = \tfrac{1}{2} \;\;\Rightarrow\;\; T = k\sqrt{\frac{l}{g}} \xrightarrow{\ exp.\ } T = 2\pi\sqrt{\frac{l}{g}}$$</div>
+            <p class="note-line">Dimensions fix the form; the dimensionless constant $k = 2\pi$ must come from experiment or theory. <b>Mass cancels out</b> — the period is independent of the bob.</p>
+          </div>
+          <div class="panel reveal">
+            <div class="panel-top"><h3 class="pt">Homogeneity checker</h3><span class="chip">PICK A FORMULA</span></div>
+            <select class="inp" id="dimSel"></select>
+            <div id="dimRows" style="margin-top:12px"></div>
+            <div class="texline" id="dimProof" style="margin-top:10px"></div>
+            <p class="note-line" id="dimNote"></p>
+          </div>
+        </div>
+
+        <div class="panel reveal" style="margin-top:18px">
+          <div class="panel-top"><h3 class="pt">Dimension flashcards</h3><span class="chip">HOVER TO FLIP</span></div>
+          <div class="grid g4" id="flipGrid" style="margin-top:4px"></div>
+        </div>
+      </section>
+
+      <footer class="page">
+        <span>PHYSICS · CLASS 11 · CH 01 — MEASUREMENTS · INTERACTIVE LAB</span>
+        <span>$Q = n \cdot u$ · built with HTML5 + MathJax + Three.js</span>
+      </footer>
+    </main>
+  </div>
+</div>
+
+<!-- ============ 3D LIBRARIES ============ -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+<script>
+/* ================================================================
+   MEASUREMENTS LAB — application logic
+   ================================================================ */
+(function(){
+'use strict';
+const $  = (s,c=document)=>c.querySelector(s);
+const $$ = (s,c=document)=>Array.from(c.querySelectorAll(s));
+
+/* ---------- helper: debounced MathJax re-typeset ---------- */
+let tsTimer=null;
+function typeset(el){
+  clearTimeout(tsTimer);
+  tsTimer=setTimeout(()=>{
+    if(window.MathJax && MathJax.typesetPromise){
+      if(MathJax.typesetClear) MathJax.typesetClear([el]);
+      MathJax.typesetPromise([el]).catch(()=>{});
+    }
+  },130);
+}
+
+/* ================================================================
+   NAVIGATION / TABS
+   ================================================================ */
+const navBtns=$$('.nav button');
+const revObs=new IntersectionObserver(es=>es.forEach(e=>{
+  if(e.isIntersecting){ e.target.classList.add('in'); revObs.unobserve(e.target); }
+}),{threshold:.12});
+$$('.reveal').forEach((el,i)=>{ el.style.transitionDelay=(i%5)*60+'ms'; revObs.observe(el); });
+
+function showTab(id){
+  $$('.tab').forEach(t=>t.classList.toggle('active', t.id===id));
+  navBtns.forEach(b=>b.classList.toggle('on', b.dataset.target===id));
+  const btn=navBtns.find(b=>b.dataset.target===id);
+  if(btn) $('#crumb').textContent=btn.dataset.label;
+  window.scrollTo({top:0,behavior:'smooth'});
+  document.body.classList.remove('nav-open');
+  if(id==='tab-supp'){ Steradian.ensure(); requestAnimationFrame(()=>Radian.resize()); }
+  if(id==='tab-intro'){ requestAnimationFrame(()=>Ruler.resize()); }
+  $$('#'+id+' .reveal:not(.in)').forEach(el=>revObs.observe(el));
+}
+navBtns.forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.target)));
+$('#menuBtn').addEventListener('click',()=>document.body.classList.toggle('nav-open'));
+$('#backdrop').addEventListener('click',()=>document.body.classList.remove('nav-open'));
+
+/* ================================================================
+   TOPBAR — constants ticker + lab clock
+   ================================================================ */
+const TICKS=['c = 2.998×10⁸ m·s⁻¹','g = 9.8 m·s⁻²','1 light-year = 9.46×10¹⁵ m','1 Å = 10⁻¹⁰ m',
+ '1 u = 1.66×10⁻²⁷ kg','G = 6.67×10⁻¹¹ N·m²·kg⁻²','1 AU = 1.496×10¹¹ m','h = 6.626×10⁻³⁴ J·s',
+ '1 parsec = 3.08×10¹⁶ m','e = 1.602×10⁻¹⁹ C','1 fermi = 10⁻¹⁵ m','4π sr = full sphere'];
+(function(){ const half=TICKS.map(t=>`<span>${t}</span>`).join('<span style="color:var(--line2)">·</span>');
+  $('#tickerTrack').innerHTML=half+half; })();
+(function(){ const el=$('#clock');
+  const f=()=>el.textContent=new Date().toLocaleTimeString('en-GB',{hour12:false});
+  f(); setInterval(f,1000); })();
+
+/* ================================================================
+   §1 LIVE VERNIER BENCH (canvas)
+   ================================================================ */
+const Ruler=(()=>{
+  const PXC=60; let cv,ctx,w,h,paused=false;
+  const t0=performance.now();
+  function resize(){
+    if(!cv) return;
+    const bw=cv.parentElement.clientWidth, dpr=devicePixelRatio||1;
+    w=bw; h=120; cv.width=w*dpr; cv.height=h*dpr;
+    cv.style.width=w+'px'; cv.style.height=h+'px';
+    ctx.setTransform(dpr,0,0,dpr,0,0); draw(posCm());
+  }
+  function posCm(){ const span=Math.max(1, w/PXC-13);
+    return 2 + span*(0.5+0.5*Math.sin((performance.now()-t0)*0.00033)); }
+  function draw(p){
+    ctx.clearRect(0,0,w,h);
+    /* main scale body */
+    ctx.fillStyle='#101c33'; ctx.fillRect(0,58,w,44);
+    ctx.strokeStyle='#2c3f63'; ctx.strokeRect(.5,58.5,w-1,43);
+    ctx.font='10px "IBM Plex Mono",monospace'; ctx.textAlign='center'; ctx.lineWidth=1;
+    const cms=Math.ceil(w/PXC);
+    for(let i=0;i<=cms*10;i++){
+      const x=i*PXC/10; let len=7, col='rgba(157,180,214,.5)';
+      if(i%10===0){len=20; col='#ffb454';} else if(i%5===0){len=13; col='rgba(157,180,214,.85)';}
+      ctx.strokeStyle=col; ctx.beginPath(); ctx.moveTo(x+.5,58); ctx.lineTo(x+.5,58+len); ctx.stroke();
+      if(i%10===0){ ctx.fillStyle='rgba(255,180,84,.85)'; ctx.fillText(String(i/10),x,112); }
+    }
+    /* vernier slide */
+    const vx=p*PXC, vw=0.9*PXC*10;
+    const frac=p*10-Math.floor(p*10), k=Math.round(frac*10)%10;
+    ctx.fillStyle='rgba(255,180,84,.10)'; ctx.fillRect(vx,10,vw,44);
+    ctx.strokeStyle='rgba(255,180,84,.6)'; ctx.strokeRect(vx+.5,10.5,vw-1,43);
+    for(let j=0;j<10;j++){
+      const x=vx+j*0.9*PXC, hit=j===k;
+      ctx.strokeStyle=hit?'#6ee7a0':'rgba(233,240,250,.8)'; ctx.lineWidth=hit?2:1;
+      ctx.beginPath(); ctx.moveTo(x+.5,54); ctx.lineTo(x+.5,40); ctx.stroke();
+      ctx.fillStyle=hit?'#6ee7a0':'rgba(233,240,250,.5)'; ctx.fillText(String(j),x,34);
+    }
+    ctx.lineWidth=1; ctx.strokeStyle='#ffb454';
+    ctx.beginPath(); ctx.moveTo(vx+.5,10); ctx.lineTo(vx+.5,58); ctx.stroke();
+    $('#rMain').textContent=(Math.floor(p*10)/10).toFixed(1)+' cm';
+    $('#rVern').textContent=String(k);
+    $('#rRead').textContent=((Math.floor(p*10)+k)/10).toFixed(1);
+  }
+  function loop(){ if(!paused) draw(posCm()); requestAnimationFrame(loop); }
+  function init(){ cv=$('#rulerCv'); ctx=cv.getContext('2d');
+    cv.addEventListener('mouseenter',()=>paused=true);
+    cv.addEventListener('mouseleave',()=>paused=false);
+    resize(); loop(); }
+  return {init,resize};
+})();
+
+/* ================================================================
+   §1 UNIT CONVERTER  (n1·u1 = n2·u2)
+   ================================================================ */
+(function(){
+  const UNITS=[['km',1000],['m',1],['cm',0.01],['mm',0.001],['yd',0.9144],['ft',0.3048],['in',0.0254]];
+  const selA=$('#cvA'), selB=$('#cvB');
+  UNITS.forEach(([n])=>{ selA.add(new Option(n,n)); selB.add(new Option(n,n)); });
+  selA.value='cm'; selB.value='ft';
+  const fmt=(x,d=4)=>+x.toPrecision(d)+'';
+  function upd(){
+    const L=$('#cvLen').value/100; // metres
+    $('#cvLenV').textContent=L.toFixed(2)+' m';
+    const f=u=>UNITS.find(x=>x[0]===u)[1];
+    const nA=L/f(selA.value), nB=L/f(selB.value), nM=L;
+    $('#convEq').innerHTML=
+      `1 rod &nbsp;=&nbsp; <b style="color:var(--amber)">${fmt(nM)}</b> m &nbsp;=&nbsp; <b style="color:var(--cyan)">${fmt(nA)}</b> ${selA.value} &nbsp;=&nbsp; <b style="color:var(--green)">${fmt(nB)}</b> ${selB.value}`;
+  }
+  ['cvLen','cvA','cvB'].forEach(id=>$('#'+id).addEventListener('input',upd)); upd();
+  const SYS={si:'SI is the modern metric system, adopted by the CGPM and based on <b>7 base units</b>. Since 2019 every SI unit is defined by fixing fundamental constants (c, h, e, k_B, …).',
+             cgs:'CGS — centimetre, gram, second. Force unit: <b>dyne</b> (g·cm·s⁻²), energy: <b>erg</b>. Still used in some atomic-scale work.',
+             fps:'FPS — foot, pound, second. Force unit: <b>poundal</b>. Largely historical, but feet &amp; pounds survive in everyday use.'};
+  $$('#tab-intro [data-sys]').forEach(b=>b.addEventListener('click',()=>{$('#sysNote').innerHTML=SYS[b.dataset.sys];}));
+})();
+
+/* ================================================================
+   §2 RADIAN VISUALIZER (2D canvas)
+   ================================================================ */
+const Radian=(()=>{
+  let cv,ctx, W=0,H=0;
+  const st={deg:60,r:1.0};
+  function resize(){
+    if(!cv) return;
+    const box=cv.parentElement.getBoundingClientRect(), dpr=devicePixelRatio||1;
+    W=box.width; H=Math.max(280,Math.min(420,window.innerHeight*.42));
+    cv.width=W*dpr; cv.height=H*dpr; cv.style.width=W+'px'; cv.style.height=H+'px';
+    ctx.setTransform(dpr,0,0,dpr,0,0); draw();
+  }
+  function pt(a,R,cx,cy){ return [cx+R*Math.cos(a), cy-R*Math.sin(a)]; }
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    const cx=W/2, cy=H/2, maxR=2.35, sc=(Math.min(W,H)/2-30)/maxR;
+    const th=st.deg*Math.PI/180, R=st.r*sc;
+    /* circle */
+    ctx.strokeStyle='#2c3f63'; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.arc(cx,cy,R,0,Math.PI*2); ctx.stroke();
+    /* reference radius (dashed) */
+    ctx.setLineDash([5,5]); ctx.strokeStyle='rgba(143,163,191,.45)';
+    ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(cx+R,cy); ctx.stroke(); ctx.setLineDash([]);
+    /* arc: glow + core (canvas y-down → use negative angles, ccw) */
+    ctx.lineCap='round';
+    ctx.strokeStyle='rgba(91,209,240,.22)'; ctx.lineWidth=10;
+    ctx.beginPath(); ctx.arc(cx,cy,R,0,-th,true); ctx.stroke();
+    ctx.strokeStyle='#5bd1f0'; ctx.lineWidth=3.5;
+    ctx.beginPath(); ctx.arc(cx,cy,R,0,-th,true); ctx.stroke();
+    /* radius arm */
+    const [ex,ey]=pt(th,R,cx,cy);
+    ctx.strokeStyle='#ffb454'; ctx.lineWidth=2.5;
+    ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(ex,ey); ctx.stroke();
+    ctx.fillStyle='#ffb454'; ctx.beginPath(); ctx.arc(ex,ey,4.5,0,7); ctx.fill();
+    ctx.fillStyle='#e9f0fa'; ctx.beginPath(); ctx.arc(cx,cy,3.5,0,7); ctx.fill();
+    /* arrowhead at arc end (tangent direction) */
+    if(th>0.06){
+      const ta=th+Math.PI/2; /* tangent of CCW motion */
+      ctx.fillStyle='#5bd1f0'; ctx.beginPath(); ctx.moveTo(ex,ey);
+      ctx.lineTo(ex-11*Math.cos(ta-0.34), ey+11*Math.sin(ta-0.34));
+      ctx.lineTo(ex-11*Math.cos(ta+0.34), ey+11*Math.sin(ta+0.34));
+      ctx.closePath(); ctx.fill();
+    }
+    /* labels */
+    ctx.textAlign='center'; ctx.font='600 14px "IBM Plex Mono",monospace';
+    if(th>0.12){
+      const mid=Math.min(th,Math.PI*2)/2, [lx,ly]=pt(mid,R*0.55,cx,cy);
+      ctx.fillStyle='#5bd1f0'; ctx.fillText('θ',lx,ly+5);
+    }
+    const [mx,my]=pt(th,R*0.55,cx,cy);
+    ctx.fillStyle='rgba(255,180,84,.95)'; ctx.font='600 12px "IBM Plex Mono",monospace';
+    ctx.fillText('r = '+st.r.toFixed(2)+' m',mx,my-8);
+    const [sx,sy]=pt(Math.min(th,Math.PI*2)*0.5,R+22,cx,cy);
+    ctx.fillStyle='#5bd1f0'; ctx.fillText('s = rθ = '+(st.r*th).toFixed(2)+' m',sx,sy);
+  }
+  function updStats(){
+    const th=st.deg*Math.PI/180;
+    $('#radThV').textContent=st.deg+'°'; $('#radRV').textContent=st.r.toFixed(2)+' m';
+    $('#radTh').textContent=th.toFixed(3);
+    $('#radS').textContent=(st.r*th).toFixed(3);
+    $('#radChk').textContent=((st.r*th)/st.r).toFixed(3);
+    $('#radRev').textContent=(th/(2*Math.PI)).toFixed(2);
+  }
+  function init(){
+    cv=$('#radCv'); ctx=cv.getContext('2d');
+    $('#radThS').addEventListener('input',e=>{st.deg=+e.target.value; draw(); updStats();});
+    $('#radRS').addEventListener('input',e=>{st.r=+e.target.value; draw(); updStats();});
+    [30,45,57.3,60,90,180,360].forEach(v=>{
+      const b=document.createElement('button'); b.type='button';
+      b.textContent=(v===57.3?'1 rad':v+'°');
+      b.addEventListener('click',()=>{ st.deg=v; $('#radThS').value=v; draw(); updStats(); });
+      $('#radQuick').appendChild(b);
+    });
+    resize(); updStats();
+  }
+  return {init,resize};
+})();
+
+/* ================================================================
+   §2 STERADIAN VISUALIZER (Three.js + OrbitControls)
+   ================================================================ */
+const Steradian=(()=>{
+  let scene,camera,renderer,controls,group;
+  let capM=null,coneM=null,rimL=null,axisG=null;
+  let built=false, alphaDeg=35, R=1;
+
+  function ensure(){
+    if(built) return;
+    if(!window.THREE){ const f=$('#sterFallback'); if(f) f.style.display='grid'; return; }
+    built=true; init();
+  }
+  function init(){
+    const wrap=$('#sterWrap');
+    scene=new THREE.Scene();
+    camera=new THREE.PerspectiveCamera(45, wrap.clientWidth/Math.max(1,wrap.clientHeight), .1, 100);
+    camera.position.set(2.8,1.9,3.5);
+    renderer=new THREE.WebGLRenderer({antialias:true, alpha:true});
+    renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+    renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+    wrap.appendChild(renderer.domElement);
+    controls=new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping=true; controls.dampingFactor=.06;
+    controls.autoRotate=true; controls.autoRotateSpeed=.9;
+    controls.minDistance=1.7; controls.maxDistance=10;
+    scene.add(new THREE.AmbientLight(0x93a7c9,.75));
+    const dl=new THREE.DirectionalLight(0xffffff,.9); dl.position.set(3,5,2); scene.add(dl);
+    group=new THREE.Group(); scene.add(group);
+    /* translucent reference sphere + wireframe */
+    group.add(new THREE.Mesh(new THREE.SphereGeometry(1,48,32),
+      new THREE.MeshPhongMaterial({color:0x1b3a5c, transparent:true, opacity:.16, side:THREE.DoubleSide, depthWrite:false})));
+    group.add(new THREE.LineSegments(new THREE.WireframeGeometry(new THREE.SphereGeometry(1,20,14)),
+      new THREE.LineBasicMaterial({color:0x33517a, transparent:true, opacity:.4})));
+    rebuild();
+    new ResizeObserver(()=>{ const w2=wrap.clientWidth,h2=wrap.clientHeight; if(!w2||!h2) return;
+      camera.aspect=w2/h2; camera.updateProjectionMatrix(); renderer.setSize(w2,h2); }).observe(wrap);
+    /* sliders */
+    $('#stA').addEventListener('input',e=>{alphaDeg=+e.target.value; $('#stAV').textContent=alphaDeg+'°'; rebuild();});
+    $('#stR').addEventListener('input',e=>{R=+e.target.value; $('#stRV').textContent=R.toFixed(2); rebuild();});
+    [15,30,45,60,90].forEach(v=>{ const b=document.createElement('button'); b.type='button'; b.textContent=v+'°';
+      b.addEventListener('click',()=>{alphaDeg=v; $('#stA').value=v; $('#stAV').textContent=v+'°'; rebuild();});
+      $('#stQuick').appendChild(b); });
+    animate();
+  }
+  function dispose(m){ if(!m) return; group.remove(m); if(m.geometry) m.geometry.dispose(); if(m.material) m.material.dispose(); }
+  function rebuild(){
+    dispose(capM); dispose(coneM); dispose(rimL);
+    if(axisG){ group.remove(axisG); axisG.traverse(o=>{ if(o.geometry)o.geometry.dispose(); if(o.material)o.material.dispose(); }); }
+    const a=alphaDeg*Math.PI/180;
+    /* spherical cap A (amber) — cap opens from +Y pole */
+    capM=new THREE.Mesh(new THREE.SphereGeometry(R,64,32,0,Math.PI*2,0,a),
+      new THREE.MeshPhongMaterial({color:0xffb454, emissive:0x5c3606, side:THREE.DoubleSide, shininess:50}));
+    group.add(capM);
+    /* cone side surface (cyan, translucent) */
+    const seg=72, pos=[];
+    for(let i=0;i<seg;i++){
+      const p1=i/seg*Math.PI*2, p2=(i+1)/seg*Math.PI*2;
+      const A=[R*Math.sin(a)*Math.cos(p1), R*Math.cos(a), R*Math.sin(a)*Math.sin(p1)];
+      const B=[R*Math.sin(a)*Math.cos(p2), R*Math.cos(a), R*Math.sin(a)*Math.sin(p2)];
+      pos.push(0,0,0, ...A, ...B,   0,0,0, ...B, ...A); /* both windings */
+    }
+    const cg=new THREE.BufferGeometry();
+    cg.setAttribute('position', new THREE.Float32BufferAttribute(pos,3));
+    coneM=new THREE.Mesh(cg, new THREE.MeshBasicMaterial({color:0x5bd1f0, transparent:true, opacity:.13, side:THREE.DoubleSide, depthWrite:false}));
+    group.add(coneM);
+    /* rim circle */
+    const rp=[]; for(let i=0;i<=96;i++){const p=i/96*Math.PI*2;
+      rp.push(new THREE.Vector3(R*Math.sin(a)*Math.cos(p), R*Math.cos(a), R*Math.sin(a)*Math.sin(p)));}
+    rimL=new THREE.Line(new THREE.BufferGeometry().setFromPoints(rp),
+      new THREE.LineBasicMaterial({color:0xffcf8a}));
+    group.add(rimL);
+    /* axis + radius marker + pole dot */
+    axisG=new THREE.Group();
+    axisG.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0), new THREE.Vector3(0,R*1.18,0)]),
+      new THREE.LineBasicMaterial({color:0xffb454})));
+    const rimPt=new THREE.Vector3(R*Math.sin(a), R*Math.cos(a), 0);
+    axisG.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0), rimPt]),
+      new THREE.LineDashedMaterial({color:0x5bd1f0, dashSize:.07, gapSize:.05})));
+    axisG.children[1].computeLineDistances();
+    const pole=new THREE.Mesh(new THREE.SphereGeometry(.035,12,12), new THREE.MeshBasicMaterial({color:0xffb454}));
+    pole.position.set(0,R,0); axisG.add(pole);
+    group.add(axisG);
+    updateReadouts();
+  }
+  function updateReadouts(){
+    const a=alphaDeg*Math.PI/180;
+    const A=2*Math.PI*R*R*(1-Math.cos(a)), Om=2*Math.PI*(1-Math.cos(a));
+    $('#stOmega').textContent=Om.toFixed(3);
+    $('#stArea').textContent=A.toFixed(3)+' u²';
+    $('#stFrac').textContent=(Om/(4*Math.PI)*100).toFixed(1)+' %';
+    $('#sterBadge').textContent='Ω = '+Om.toFixed(3)+' sr';
+    $('#sterTex').innerHTML='$$\\Omega=\\frac{A}{r^2}=2\\pi\\,(1-\\cos '+alphaDeg+'^{\\circ})='+Om.toFixed(3)+'\\ \\text{sr}$$';
+    typeset($('#sterTex'));
+  }
+  function animate(){
+    requestAnimationFrame(animate);
+    if(!$('#tab-supp').classList.contains('active')) return; /* pause when hidden */
+    controls.update(); renderer.render(scene,camera);
+  }
+  return {ensure};
+})();
+
+/* ================================================================
+   §3 UNCERTAINTY CALCULATOR
+   ================================================================ */
+const ErrCalc=(()=>{
+  let mode='sum', lastPlain='';
+  const out=$('#errOut'), texEl=$('#errTex');
+  const g=id=>{const el=$('#'+id); return el?parseFloat(el.value):NaN;};
+
+  /* round to n sig figs (numeric) */
+  function roundSigN(x,n){ if(!isFinite(x)||x===0) return 0;
+    const d=Math.floor(Math.log10(Math.abs(x)));
+    const f=Math.pow(10,n-1-d); return Math.round(x*f)/f; }
+  /* format value ± uncertainty, matching decimal places */
+  function fmtPair(v,u){
+    if(!isFinite(u)||u<=0) return {v:smart(v),u:'0',rel:'0'};
+    const ru=roundSigN(u,2), scale=Math.floor(Math.log10(ru));
+    if(Math.abs(v)>=1e6||(Math.abs(v)>0&&Math.abs(v)<1e-4)){
+      return {v:v.toExponential(3),u:ru.toExponential(1),rel:Math.abs(v)?(ru/Math.abs(v)*100).toPrecision(3):'∞'};
+    }
+    const dec=Math.max(0,-(scale-1));
+    return {v:v.toFixed(dec),u:ru.toFixed(dec),rel:(ru/Math.abs(v)*100).toPrecision(3)};
+  }
+  function smart(x){ return (Math.abs(x)>=1e6||Math.abs(x)<1e-4)?x.toExponential(3):String(+x.toPrecision(6)); }
+
+  const fld=(id,label,val)=>`<div class="fld"><span>${label}</span><input class="inp" id="${id}" type="number" step="any" value="${val}"></div>`;
+
+  function build(){
+    let h='';
+    if(mode==='sum') h=`<div class="erow">
+        ${fld('eA','Value A','12.5')}${fld('edA','ΔA','0.2')}
+        <div class="fld"><span>Operation</span><select class="inp" id="eOp"><option>+</option><option>−</option></select></div>
+        ${fld('eB','Value B','8.3')}${fld('edB','ΔB','0.1')}</div>`;
+    else if(mode==='prod') h=`<div class="erow">
+        ${fld('eA','Value A','4.50')}${fld('edA','ΔA','0.10')}
+        <div class="fld"><span>Operation</span><select class="inp" id="eOp"><option>×</option><option>÷</option></select></div>
+        ${fld('eB','Value B','2.00')}${fld('edB','ΔB','0.05')}</div>`;
+    else h=`<div class="erow">${fld('eA','Base A','9.80')}${fld('edA','ΔA','0.10')}${fld('epA','power p','0.5')}</div>
+      <div style="margin:6px 0"><label class="chk"><input type="checkbox" id="epBon"> include × B<sup>q</sup></label>
+      &nbsp;&nbsp;<label class="chk"><input type="checkbox" id="epCon"> include ÷ C<sup>r</sup></label></div>
+      <div class="erow" id="rowB" style="opacity:.3">${fld('eB','Base B','2.00')}${fld('edB','ΔB','0.05')}${fld('epB','power q','2')}</div>
+      <div class="erow" id="rowC" style="opacity:.3">${fld('eC','Base C','1.00')}${fld('edC','ΔC','0.02')}${fld('epC','power r','1')}</div>`;
+    $('#errInputs').innerHTML=h;
+    $$('#errInputs input, #errInputs select').forEach(el=>{
+      el.addEventListener('input',calc); el.addEventListener('change',calc); });
+    if(mode==='pow'){
+      $('#epBon').addEventListener('change',e=>{ $('#rowB').style.opacity=e.target.checked?1:.3; calc(); });
+      $('#epCon').addEventListener('change',e=>{ $('#rowC').style.opacity=e.target.checked?1:.3; calc(); });
+    }
+    calc();
+  }
+  function fail(msg){ out.innerHTML=`<div class="err-hint">${msg}</div>`; texEl.innerHTML=''; }
+  function calc(){
+    let Z,dZ,tex='';
+    if(mode==='sum'){
+      const A=g('eA'),dA=g('edA'),B=g('eB'),dB=g('edB');
+      if([A,dA,B,dB].some(isNaN)) return fail('Fill in all four fields.');
+      const op=$('#eOp').value; Z=op==='+'?A+B:A-B; dZ=dA+dB;
+      tex=`$$Z = A ${op==='+'?'+':'-'} B = ${smart(A)} ${op==='+'?'+':'-'} ${smart(B)} = ${smart(Z)}$$
+           $$\\Delta Z = \\Delta A + \\Delta B = ${smart(dA)} + ${smart(dB)} = ${smart(dZ)}$$`;
+    } else if(mode==='prod'){
+      const A=g('eA'),dA=g('edA'),B=g('eB'),dB=g('edB');
+      if([A,dA,B,dB].some(isNaN)) return fail('Fill in all four fields.');
+      const div=$('#eOp').value==='÷';
+      if(div&&B===0) return fail('Division by zero — B must be non-zero.');
+      Z=div?A/B:A*B; dZ=Math.abs(Z)*(dA/Math.abs(A)+dB/Math.abs(B));
+      tex=`$$Z = \\frac{A${div?'\\;': '\\\\times\\\\;'}}{${div?'B':'1'}} ${div?'':'\\\\times B'} = ${smart(Z)}$$
+           $$\\frac{\\Delta Z}{Z} = \\frac{\\Delta A}{A} + \\frac{\\Delta B}{B} = ${smart(dA/Math.abs(A))} + ${smart(dB/Math.abs(B))}$$`;
+    } else {
+      const A=g('eA'),dA=g('edA'),p=g('epA');
+      if([A,dA,p].some(isNaN)) return fail('Fill in A, ΔA and power p.');
+      let rel=Math.abs(p)*dA/Math.abs(A), z=Math.pow(A,p), str=`A^{${smart(p)}}`;
+      if(!isFinite(z)) return fail('A^p is not real for these values.');
+      if($('#epBon')&&$('#epBon').checked){
+        const B=g('eB'),dB=g('edB'),q=g('epB');
+        if([B,dB,q].some(isNaN)) return fail('Fill in the B row too.');
+        z*=Math.pow(B,q); rel+=Math.abs(q)*dB/Math.abs(B); str+=`\\,B^{${smart(q)}}`;
+      }
+      if($('#epCon')&&$('#epCon').checked){
+        const C=g('eC'),dC=g('edC'),r=g('epC');
+        if([C,dC,r].some(isNaN)) return fail('Fill in the C row too.');
+        if(C===0) return fail('C must be non-zero.');
+        z/=Math.pow(C,r); rel+=Math.abs(r)*dC/Math.abs(C); str+=`\\,/\\,C^{${smart(r)}}`;
+      }
+      Z=z; dZ=Math.abs(z)*rel;
+      tex=`$$Z = ${str} = ${smart(z)}$$
+           $$\\frac{\\Delta Z}{Z} = \\Sigma\\,|k_i|\\frac{\\Delta X_i}{X_i} = ${smart(rel)}$$`;
+    }
+    const fp=fmtPair(Z,dZ);
+    lastPlain=`Z = ${fp.v} ± ${fp.u} (relative error ${fp.rel}%)`;
+    out.innerHTML=`<div class="err-big">Z = ${fp.v} <span class="pm">±</span> ${fp.u}</div>
+      <div class="err-sub">relative error ≈ ${fp.rel} % · maximum-error (worst-case) estimate</div>`;
+    texEl.innerHTML=`$${tex}$$ \\boxed{\\,Z = ${fp.v} \\pm ${fp.u}\\,}$$`;
+    typeset(texEl);
+  }
+  function init(){
+    $$('#errSeg button').forEach(b=>b.addEventListener('click',()=>{
+      $$('#errSeg button').forEach(x=>x.classList.remove('on'));
+      b.classList.add('on'); mode=b.dataset.mode; build();
+    }));
+    $('#errCopy').addEventListener('click',e=>{
+      if(!lastPlain) return;
+      (navigator.clipboard?navigator.clipboard.writeText(lastPlain):Promise.reject()).then(()=>{
+        e.target.textContent='Copied ✓'; setTimeout(()=>e.target.textContent='Copy result',1400);
+      }).catch(()=>{});
+    });
+    build();
+  }
+  return {init};
+})();
+
+/* ================================================================
+   §4 SIGNIFICANT FIGURES
+   ================================================================ */
+(function(){
+  /* --- analyzer --- */
+  function analyze(raw){
+    let s=raw.trim(); if(!s) return null;
+    let expPart='';
+    let m=s.match(/^(.*?)[eE]([+-]?\d+)$/);
+    if(m){ s=m[1]; expPart=m[2]; }
+    else { m=s.match(/^(.*?)[×x]\s*10\^?([+-]?\d+)$/); if(m){ s=m[1]; expPart=m[2]; } }
+    s=s.replace(/^[+-]/,'');
+    if(!/^\d*\.?\d*$/.test(s)||s==='') return {bad:true};
+    const hasDot=s.includes('.');
+    let [ip,fp='']=s.split('.'); if(ip==='') ip='';
+    const spans=[];
+    let firstNZ=ip.replace(/^0+/,'').length>0;
+    for(let i=0;i<ip.length;i++){
+      const lead=ip.length-ip.replace(/^0+/,'').length;
+      spans.push({ch:ip[i], cls:i<lead?'lead':'sig'});
+    }
+    if(hasDot) spans.push({ch:'.', cls:'dot'});
+    for(const ch of fp){
+      if(!firstNZ&&ch==='0') spans.push({ch,cls:'lead'});
+      else { firstNZ=true; spans.push({ch,cls:'sig'}); }
+    }
+    let ambig=false;
+    if(!hasDot){ /* trailing whole-number zeros → ambiguous */
+      for(let i=spans.length-1;i>=0;i--){
+        if(spans[i].cls==='sig'&&spans[i].ch==='0'){ spans[i].cls='amb'; ambig=true; } else break;
+      }
+    }
+    const count=spans.filter(x=>x.cls==='sig'||x.cls==='amb').length;
+    return {spans,expPart,count,ambig,hasDot,allZero:count===0};
+  }
+  function renderAnalyze(){
+    const r=analyze($('#sfIn').value);
+    const box=$('#sfDigits'), ver=$('#sfVerdict');
+    if(!r){ box.textContent='—'; ver.textContent=''; return; }
+    if(r.bad){ box.textContent='?'; ver.textContent='Not a recognisable number.'; return; }
+    box.innerHTML=r.spans.map(s=>`<span class="d-${s.cls}">${s.ch}</span>`).join('')
+      +(r.expPart?`<span class="d-exp">×10^${r.expPart}</span>`:'');
+    let msg=`<b>${r.count}</b> significant figure${r.count===1?'':'s'}.`;
+    if(r.allZero) msg='Zero carries no significant figures as written.';
+    if(r.ambig) msg+=' ⚠ Trailing zeros without a decimal point are ambiguous — write scientific notation to be explicit.';
+    else if(r.hasDot&&/[.]0*\d*0$/.test($('#sfIn').value.trim())) msg+=' Trailing zeros after the decimal are significant.';
+    ver.innerHTML=msg;
+  }
+  $('#sfIn').addEventListener('input',renderAnalyze);
+  ['0.00450','2.006','3.00×10^8','100','4.700','0.020','1.0000'].forEach(v=>{
+    const b=document.createElement('button'); b.type='button'; b.textContent=v;
+    b.addEventListener('click',()=>{ $('#sfIn').value=v; renderAnalyze(); });
+    $('#sfTry').appendChild(b);
+  });
+
+  /* --- rounder --- */
+  function rounder(){
+    const x=parseFloat($('#rfNum').value), n=Math.max(1,Math.min(12,parseInt($('#rfN').value)||3));
+    const outEl=$('#rfOut');
+    if(!isFinite(x)){ outEl.textContent='Enter a valid number…'; return; }
+    const r=Number(x.toPrecision(n));
+    outEl.innerHTML=`${x} &nbsp;→&nbsp; <b style="color:var(--green)">${r}</b>`
+      +(Math.abs(r)>=1e5||Math.abs(r)>0&&Math.abs(r)<1e-3?` &nbsp;=&nbsp; <b style="color:var(--cyan)">${r.toExponential(Math.max(0,n-1)).replace('e',' ×10^')}</b>`:'')
+      +` &nbsp;<span style="color:var(--faint)">(${n} s.f.)</span>`;
+  }
+  $('#rfNum').addEventListener('input',rounder); $('#rfN').addEventListener('input',rounder);
+  [['9.8696',3],['0.0045678',2],['12345',2],['2.5',1]].forEach(([v,n])=>{
+    const b=document.createElement('button'); b.type='button'; b.textContent=`${v} → ${n}`;
+    b.addEventListener('click',()=>{ $('#rfNum').value=v; $('#rfN').value=n; rounder(); });
+    $('#rfTry').appendChild(b);
+  });
+
+  /* --- quiz --- */
+  const QUIZ=[
+    {s:'0.00450',a:3,note:'Leading zeros don’t count; the trailing zero after the decimal does.'},
+    {s:'100',a:1,note:'Without a decimal point, trailing zeros are placeholders (min. interpretation).'},
+    {s:'3.00×10⁸',a:3,note:'The mantissa 3.00 carries 3 sig figs; the power of ten never counts.'},
+    {s:'0.20',a:2,note:'The zero after the 2 is significant — it was measured.'},
+    {s:'204',a:3,note:'The sandwiched zero is significant.'},
+    {s:'5.060',a:4,note:'Sandwiched zero + trailing zero after decimal: both count.'},
+    {s:'1200',a:2,note:'Trailing zeros without decimal → ambiguous, counted as 2 here.'},
+    {s:'0.008',a:1,note:'Only the 8 is significant.'},
+    {s:'9.990',a:4,note:'Trailing zero after the decimal is meaningful.'},
+    {s:'1.0000',a:5,note:'Every zero after the decimal was resolved by the instrument.'}];
+  let streak=0, cur=null;
+  function next(){
+    cur=QUIZ[Math.floor(Math.random()*QUIZ.length)];
+    $('#qzQ').textContent=cur.s; $('#qzIn').value=''; $('#qzFb').textContent=''; $('#qzFb').className='quiz-fb';
+    $('#qzIn').focus();
+  }
+  $('#qzCheck').addEventListener('click',()=>{
+    if(!cur) return;
+    const v=parseInt($('#qzIn').value,10), fb=$('#qzFb');
+    if(isNaN(v)){ fb.textContent='Type a number first.'; fb.className='quiz-fb bad'; return; }
+    if(v===cur.a){ streak++; fb.textContent='✓ Correct! '+cur.note; fb.className='quiz-fb ok'; }
+    else { streak=0; fb.textContent=`✗ It's ${cur.a}. ${cur.note}`; fb.className='quiz-fb bad'; }
+    $('#qzStreak').textContent=streak;
+  });
+  $('#qzNext').addEventListener('click',next);
+  $('#qzIn').addEventListener('keydown',e=>{ if(e.key==='Enter') $('#qzCheck').click(); });
+  next();
+})();
+
+/* ================================================================
+   §5 DIMENSIONAL ANALYSIS
+   ================================================================ */
+(function(){
+  const CHECKS=[
+    {label:'T = 2π √(l ⁄ g) — pendulum', ok:true, lhs:'[T] = T',
+     rhs:[['2π','1 (dimensionless)'],['√(l/g)','T']],
+     proof:'[\\text{RHS}] = \\sqrt{\\frac{[l]}{[g]}} = \\sqrt{\\frac{L}{LT^{-2}}} = \\sqrt{T^{2}} = T = [\\text{LHS}]\\ \\checkmark',
+     note:'Homogeneous — dimensionally possible. The constant 2π is dimensionless; experiment confirms the rest.'},
+    {label:'v² = u² + 2as', ok:true, lhs:'[v²] = L²T⁻²',
+     rhs:[['u²','L²T⁻²'],['2as','L²T⁻²']],
+     proof:'[u^2]=L^2T^{-2},\\quad [2as]=(LT^{-2})(L)=L^2T^{-2}\\quad\\checkmark',
+     note:'All three terms share the dimension L²T⁻² — addition is legitimate.'},
+    {label:'s = ut + ½at²', ok:true, lhs:'[s] = L',
+     rhs:[['ut','L'],['½at²','L']],
+     proof:'[ut]=(LT^{-1})(T)=L,\\qquad [\\tfrac{1}{2}at^2]=(LT^{-2})(T^2)=L\\quad\\checkmark',
+     note:'Both terms reduce to length. The ½ is a pure number.'},
+    {label:'F = mv² ⁄ r (centripetal)', ok:true, lhs:'[F] = MLT⁻²',
+     rhs:[['mv²/r','MLT⁻²']],
+     proof:'\\left[\\frac{mv^2}{r}\\right]=\\frac{M(LT^{-1})^2}{L}=MLT^{-2}=[F]\\quad\\checkmark',
+     note:'Dimensionally identical to Newton’s second law form.'},
+    {label:'v = √(gR) (orbital speed)', ok:true, lhs:'[v] = LT⁻¹',
+     rhs:[['√(gR)','LT⁻¹']],
+     proof:'\\sqrt{(LT^{-2})(L)}=\\sqrt{L^2T^{-2}}=LT^{-1}\\quad\\checkmark',
+     note:'Consistent — a genuine result for circular orbital velocity.'},
+    {label:'E = mc²', ok:true, lhs:'[E] = ML²T⁻²',
+     rhs:[['mc²','ML²T⁻²']],
+     proof:'[mc^2]=M(LT^{-1})^2=ML^2T^{-2}\\quad\\checkmark',
+     note:'Mass and energy share dimensions; c² is the conversion factor.'},
+    {label:'T = 2π √(g ⁄ l)  ← swapped!', ok:false, lhs:'[T] = T',
+     rhs:[['√(g/l)','T⁻¹']],
+     proof:'[\\text{RHS}] = \\sqrt{\\frac{LT^{-2}}{L}} = \\sqrt{T^{-2}} = T^{-1} \\;\\neq\\; T\\quad\\times',
+     note:'✗ NOT homogeneous — time vs 1/time. This equation is certainly wrong; swap the fraction back.'}
+  ];
+  const sel=$('#dimSel');
+  CHECKS.forEach((c,i)=>sel.add(new Option(c.label,i)));
+  function render(){
+    const c=CHECKS[+sel.value];
+    $('#dimRows').innerHTML=
+      `<div class="dim-row"><span class="dim-side">LHS</span><span class="dim-chip">${c.lhs}</span></div>`+
+      `<div class="dim-row"><span class="dim-side">RHS</span>`+
+      c.rhs.map(([t,d])=>`<span class="dim-chip"><small>${t}</small>${d}</span>`).join('<span style="color:var(--faint)">+</span>')+
+      `</div><div style="margin-top:10px">${c.ok?'<span class="badge ok">✓ HOMOGENEOUS</span>':'<span class="badge bad">✗ NOT HOMOGENEOUS</span>'}</div>`;
+    $('#dimProof').innerHTML='$$'+c.proof+'$$';
+    $('#dimNote').textContent=c.note;
+    typeset($('#dimProof'));
+  }
+  sel.addEventListener('change',render); render();
+
+  /* flip flashcards */
+  const DIMS=[['Velocity','LT⁻¹'],['Acceleration','LT⁻²'],['Momentum','MLT⁻¹'],['Force','MLT⁻²'],
+    ['Work · Energy','ML²T⁻²'],['Power','ML²T⁻³'],['Pressure · Stress','ML⁻¹T⁻²'],['Frequency','T⁻¹'],
+    ['Density','ML⁻³'],['Gravitational const. G','M⁻¹L³T⁻²'],['Angle (radian)','M⁰L⁰T⁰'],['Solid angle','M⁰L⁰T⁰']];
+  $('#flipGrid').innerHTML=DIMS.map(([n,d])=>
+    `<div class="flip"><div class="flip-in">
+       <div class="fface front">${n}<small>HOVER TO FLIP</small></div>
+       <div class="fface back">[M⁰L⁰T⁰]${''}`.replace('[M⁰L⁰T⁰]',`[${d}]`)+`</div>
+     </div></div>`).join('');
+})();
+
+/* ================================================================
+   BOOT
+   ================================================================ */
+Ruler.init();
+Radian.init();
+ErrCalc.init();
+window.addEventListener('resize',()=>{ Ruler.resize(); Radian.resize(); });
+})();
+</script>
+</body>
+</html>

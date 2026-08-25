@@ -1,0 +1,6 @@
+{
+  "name": "B.Sc. Electronics: 3D Transistor Simulator & Lab",
+  "description": "Interactive 3D WebGL BJT Transistor Simulator for B.Sc. Physics - Electronics, featuring NPN/PNP carrier transport, dynamic depletion layers, Common Emitter circuits, and DC Load Line Q-point analysis with KaTeX equations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>M310 PWR Simulator · Educational</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body { background: #0b1120; color: #e2e8f0; font-family: 'Segoe UI', system-ui, sans-serif; overflow: hidden; }
+    .glass-panel { background: rgba(15, 23, 42, 0.75); backdrop-filter: blur(4px); border: 1px solid #2d3b52; }
+    .badge-critical { background: #7f1d1d; color: #fca5a5; }
+    .badge-warning { background: #78350f; color: #fcd34d; }
+    .badge-normal { background: #064e3b; color: #6ee7b7; }
+    .slider-thumb::-webkit-slider-thumb { background: #38bdf8; cursor: pointer; }
+    #canvas-container { background: #0f172a; border-radius: 0.75rem; border: 1px solid #1e293b; }
+    .meter-bar { height: 6px; background: #1e293b; border-radius: 4px; overflow: hidden; }
+    .meter-fill { height: 100%; border-radius: 4px; transition: width 0.3s; }
+    .component-label { fill: #94a3b8; font-size: 10px; font-family: 'Segoe UI', system-ui; }
+    .flow-particle { transition: all 0.1s; }
+  </style>
+</head>
+<body>
+  <div id="app" class="flex flex-col h-screen w-full p-3 space-y-3">
+    <!-- HEADER -->
+    <header class="flex items-center justify-between bg-slate-800/70 p-2 rounded-xl border border-cyan-800/30 flex-wrap gap-2">
+      <h1 class="text-lg font-bold text-cyan-300 flex items-center gap-2">⚛️ M310 PWR Simulator · Daya Bay</h1>
+      <div class="flex items-center gap-4 text-sm">
+        <span class="text-slate-400">Thermal: <span id="thPower" class="text-cyan-300 font-mono">2905</span> MWt</span>
+        <span class="text-slate-400">Electrical: <span id="elPower" class="text-green-300 font-mono">984</span> MWe</span>
+        <span class="text-slate-400">k<sub>eff</sub>: <span id="keffVal" class="font-mono text-amber-300">1.000</span></span>
+        <button id="scramBtn" class="px-4 py-1 bg-red-700 hover:bg-red-600 rounded text-sm font-bold border border-red-500">⚠️ SCRAM</button>
+      </div>
+    </header>
+
+    <!-- MAIN LAYOUT -->
+    <div class="flex flex-1 gap-3 min-h-0">
+      <!-- SCHEMATIC CANVAS (65%) -->
+      <div id="canvas-container" class="w-2/3 h-full relative">
+        <canvas id="plantCanvas" class="w-full h-full block rounded-xl"></canvas>
+        <!-- overlay legend -->
+        <div class="absolute bottom-2 left-2 flex gap-3 text-xs bg-slate-800/60 p-1.5 rounded border border-slate-700">
+          <span><span class="inline-block w-3 h-3 rounded-full bg-blue-400 mr-1"></span> Cold</span>
+          <span><span class="inline-block w-3 h-3 rounded-full bg-amber-400 mr-1"></span> Hot</span>
+          <span><span class="inline-block w-3 h-3 rounded-full bg-red-500 mr-1"></span> Steam</span>
+        </div>
+      </div>
+
+      <!-- CONTROL PANEL (35%) -->
+      <div class="w-1/3 flex flex-col space-y-3 h-full overflow-y-auto">
+        <div class="glass-panel p-3 rounded-xl flex-1">
+          <h3 class="text-sm font-semibold text-cyan-300 mb-2">🎛️ Reactor Controls</h3>
+          <div class="space-y-3">
+            <div><label class="text-xs text-slate-400 flex justify-between"><span>Control Rods</span><span id="rodVal">50%</span></label><input id="rodSlider" type="range" min="0" max="100" value="50" class="w-full slider-thumb accent-cyan-400"></div>
+            <div><label class="text-xs text-slate-400 flex justify-between"><span>Boron Conc.</span><span id="boronVal">600</span> ppm</label><input id="boronSlider" type="range" min="0" max="2000" value="600" class="w-full slider-thumb accent-cyan-400"></div>
+            <div><label class="text-xs text-slate-400 flex justify-between"><span>Feedwater Flow</span><span id="fwVal">80</span> %</label><input id="fwSlider" type="range" min="10" max="100" value="80" class="w-full slider-thumb accent-cyan-400"></div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 mt-3 text-xs">
+            <div class="bg-slate-800/60 p-2 rounded border border-slate-700"><span class="text-slate-400">Core Outlet</span><div><span id="coreTemp">325</span> °C</div></div>
+            <div class="bg-slate-800/60 p-2 rounded border border-slate-700"><span class="text-slate-400">Pressurizer</span><div><span id="pressPress">15.5</span> MPa</div></div>
+            <div class="bg-slate-800/60 p-2 rounded border border-slate-700"><span class="text-slate-400">Steam Temp</span><div><span id="steamTemp">285</span> °C</div></div>
+            <div class="bg-slate-800/60 p-2 rounded border border-slate-700"><span class="text-slate-400">Condenser</span><div><span id="condTemp">35</span> °C</div></div>
+            <div class="col-span-2 bg-slate-800/60 p-2 rounded border border-slate-700"><span class="text-slate-400">Status</span><div><span id="statusText" class="text-green-400">⚡ Critical</span></div></div>
+          </div>
+          <!-- Telemetry Chart -->
+          <div class="mt-2 bg-slate-800/40 p-1 rounded border border-slate-700 h-24">
+            <canvas id="telemetryChart" class="w-full h-full"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function(){
+      // ----- CANVAS SETUP -----
+      const canvas = document.getElementById('plantCanvas');
+      const ctx = canvas.getContext('2d');
+      let W, H;
+
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        W = canvas.width = rect.width;
+        H = canvas.height = rect.height;
+      }
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      // ----- STATE (M310 parameters) -----
+      let rodPos = 50;            // 0-100
+      let boronPpm = 600;         // 0-2000
+      let fwFlow = 80;            // 10-100
+      let powerLevel = 0.95;      // normalized (0-1) ~2905 MWt
+      let coreOutlet = 325;
+      let pressPressure = 15.5;
+      let steamTemp = 285;
+      let condTemp = 35;
+      let keff = 1.000;
+      let time = 0;
+      let scramActive = false;
+      let decayHeat = 0.07;       // residual after scram
+
+      // DOM refs
+      const rodSlider = document.getElementById('rodSlider');
+      const boronSlider = document.getElementById('boronSlider');
+      const fwSlider = document.getElementById('fwSlider');
+      const rodVal = document.getElementById('rodVal');
+      const boronVal = document.getElementById('boronVal');
+      const fwVal = document.getElementById('fwVal');
+      const thPower = document.getElementById('thPower');
+      const elPower = document.getElementById('elPower');
+      const keffVal = document.getElementById('keffVal');
+      const coreTemp = document.getElementById('coreTemp');
+      const pressPress = document.getElementById('pressPress');
+      const steamTempEl = document.getElementById('steamTemp');
+      const condTempEl = document.getElementById('condTemp');
+      const statusText = document.getElementById('statusText');
+      const scramBtn = document.getElementById('scramBtn');
+
+      // Chart.js telemetry
+      const chartCtx = document.getElementById('telemetryChart').getContext('2d');
+      const teleChart = new Chart(chartCtx, {
+        type: 'line',
+        data: {
+          labels: Array(40).fill(''),
+          datasets: [
+            { label: 'Power (MWt)', data: Array(40).fill(2905), borderColor: '#38bdf8', backgroundColor: 'rgba(56,189,248,0.1)', tension: 0.2, pointRadius: 0 },
+            { label: 'Core T (°C)', data: Array(40).fill(325), borderColor: '#f97316', tension: 0.2, pointRadius: 0 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: '#94a3b8', boxWidth: 8, font: { size: 8 } } } },
+          scales: { x: { display: false }, y: { grid: { color: '#334155' }, ticks: { color: '#94a3b8', font: { size: 8 } } } }
+        }
+      });
+
+      // ----- SCRAM -----
+      function scram() {
+        scramActive = true;
+        rodSlider.value = 0;
+        rodPos = 0;
+        rodVal.textContent = '0%';
+        powerLevel = 0.07;  // decay heat
+        keff = 0.95;
+        statusText.textContent = '⛔ SCRAMMED';
+        statusText.className = 'text-red-400';
+        setTimeout(() => { 
+          scramActive = false; 
+          statusText.textContent = '⚡ Subcritical';
+          statusText.className = 'text-yellow-400';
+        }, 5000);
+      }
+      scramBtn.addEventListener('click', scram);
+
+      // ----- SLIDER EVENTS -----
+      rodSlider.addEventListener('input', (e) => {
+        rodPos = parseFloat(e.target.value);
+        rodVal.textContent = rodPos + '%';
+        if (!scramActive) updateReactivity();
+      });
+      boronSlider.addEventListener('input', (e) => {
+        boronPpm = parseFloat(e.target.value);
+        boronVal.textContent = boronPpm + ' ppm';
+        if (!scramActive) updateReactivity();
+      });
+      fwSlider.addEventListener('input', (e) => {
+        fwFlow = parseFloat(e.target.value);
+        fwVal.textContent = fwFlow + '%';
+      });
+
+      function updateReactivity() {
+        const rodEffect = rodPos / 100;
+        const boronEffect = boronPpm / 2000;
+        keff = 0.96 + 0.06 * (1 - rodEffect) * (1 - boronEffect * 0.5);
+        keff = Math.min(1.05, Math.max(0.94, keff));
+        // power change with inertia
+        const reactivity = keff - 1.0;
+        powerLevel = Math.min(1.0, Math.max(0.07, powerLevel + reactivity * 0.02));
+        if (powerLevel > 0.95) statusText.textContent = '⚡ Supercritical';
+        else if (powerLevel > 0.5) statusText.textContent = '⚡ Critical';
+        else statusText.textContent = '⬇️ Subcritical';
+      }
+
+      // ----- PHYSICS UPDATE -----
+      function updatePhysics(delta) {
+        if (scramActive) {
+          powerLevel = Math.max(0.06, powerLevel - delta * 0.01);
+          return;
+        }
+        time += delta;
+        // thermal inertia
+        const rodEffect = rodPos / 100;
+        const boronEffect = boronPpm / 2000;
+        const targetKeff = 0.96 + 0.06 * (1 - rodEffect) * (1 - boronEffect * 0.5);
+        keff += (targetKeff - keff) * 0.1;
+        const reactivity = keff - 1.0;
+        powerLevel = Math.min(1.0, Math.max(0.06, powerLevel + reactivity * 0.015 * delta * 2));
+
+        // temperatures
+        const thMW = Math.round(powerLevel * 2905);
+        const elMW = Math.round(thMW * 0.34 * (0.8 + 0.2 * (fwFlow/100)));
+        coreOutlet = 280 + powerLevel * 60 + (1 - fwFlow/100) * 5;
+        pressPressure = 15.2 + (powerLevel - 0.5) * 0.8;
+        steamTemp = 260 + (coreOutlet - 280) * 0.6 + (fwFlow/100) * 15;
+        condTemp = 30 + (1 - fwFlow/100) * 10;
+
+        // safety
+        if (coreOutlet > 345 || pressPressure > 16.5) scram();
+
+        // update UI
+        thPower.textContent = thMW;
+        elPower.textContent = elMW;
+        keffVal.textContent = keff.toFixed(3);
+        coreTemp.textContent = Math.round(coreOutlet);
+        pressPress.textContent = pressPressure.toFixed(1);
+        steamTempEl.textContent = Math.round(steamTemp);
+        condTempEl.textContent = Math.round(condTemp);
+
+        // chart
+        const pData = teleChart.data.datasets[0].data;
+        const tData = teleChart.data.datasets[1].data;
+        pData.push(thMW);
+        pData.shift();
+        tData.push(Math.round(coreOutlet));
+        tData.shift();
+        teleChart.update();
+      }
+
+      // ----- DRAW SCHEMATIC (SVG-like on Canvas) -----
+      function drawSchematic() {
+        ctx.clearRect(0, 0, W, H);
+        const cx = W/2, cy = H/2;
+        const s = Math.min(W,H)/11;
+
+        // --- Primary Loop (left) ---
+        // Reactor vessel
+        ctx.save();
+        ctx.translate(cx - 2.2*s, cy - 0.5*s);
+        ctx.shadowColor = 'rgba(56,189,248,0.2)';
+        ctx.shadowBlur = 15;
+        // vessel body
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 1.0*s, 1.6*s, 0, 0, Math.PI*2);
+        ctx.fillStyle = '#1e293b';
+        ctx.fill();
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        // core glow
+        const glow = 0.3 + powerLevel * 0.7;
+        const grad = ctx.createRadialGradient(0, 0.2*s, 0, 0, 0.2*s, 0.6*s);
+        grad.addColorStop(0, `rgba(255, ${Math.round(100+150*powerLevel)}, 50, ${0.3+glow*0.5})`);
+        grad.addColorStop(1, 'rgba(30, 58, 95, 0.7)');
+        ctx.beginPath();
+        ctx.arc(0, 0.2*s, 0.6*s, 0, Math.PI*2);
+        ctx.fillStyle = grad;
+        ctx.fill();
+        // control rods visual
+        const rodY = -0.4*s + (rodPos/100) * 0.8*s;
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(-0.06*s, rodY, 0.12*s, 0.5*s);
+        ctx.fillRect(-0.35*s, rodY-0.1*s, 0.7*s, 0.08*s);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '9px sans-serif';
+        ctx.fillText('反应堆', -0.35*s, 2.0*s);
+        ctx.restore();
+
+        // Pressurizer (top right of core)
+        ctx.save();
+        ctx.translate(cx + 0.2*s, cy - 2.0*s);
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 0.4*s, 0.9*s, 0, 0, Math.PI*2);
+        ctx.fill();
+        ctx.stroke();
+        // water level
+        const level = 0.3 + 0.4 * (pressPressure - 14.5) / 2.0;
+        ctx.fillStyle = `rgba(56, 189, 248, ${0.3+0.3*powerLevel})`;
+        ctx.beginPath();
+        ctx.ellipse(0, -0.2*s + (1-level)*0.7*s, 0.3*s, 0.08*s, 0, 0, Math.PI*2);
+        ctx.fill();
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '7px sans-serif';
+        ctx.fillText('稳压器', -0.25*s, 1.3*s);
+        ctx.restore();
+
+        // Steam Generator (right of core)
+        ctx.save();
+        ctx.translate(cx + 3.5*s, cy - 0.5*s);
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 0.8*s, 1.8*s, 0, 0, Math.PI*2);
+        ctx.fill();
+        ctx.stroke();
+        // heat exchanger tubes
+        ctx.strokeStyle = '#f97316';
+        ctx.lineWidth = 0.8;
+        for (let i=-0.5; i<=0.5; i+=0.25) {
+          ctx.beginPath();
+          ctx.ellipse(i*s*0.3, 0, 0.25*s, 0.7*s, 0, 0, Math.PI*2);
+          ctx.stroke();
+        }
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '9px sans-serif';
+        ctx.fillText('蒸汽发生器', -0.45*s, 2.3*s);
+        ctx.restore();
+
+        // Primary Pump (below core)
+        ctx.save();
+        ctx.translate(cx - 1.5*s, cy + 1.8*s);
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, 0.4*s, 0, Math.PI*2);
+        ctx.fill();
+        ctx.stroke();
+        // spinning impeller
+        const angle = time * 2.5 * (0.8 + 0.2*(fwFlow/100));
+        for (let i=0; i<6; i++) {
+          const a = angle + i*Math.PI/3;
+          ctx.beginPath();
+          ctx.moveTo(0,0);
+          ctx.lineTo(Math.cos(a)*0.35*s, Math.sin(a)*0.35*s);
+          ctx.strokeStyle = '#38bdf8';
+          ctx.stroke();
+        }
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '7px sans-serif';
+        ctx.fillText('主泵', -0.2*s, 0.9*s);
+        ctx.restore();
+
+        // --- Secondary Loop (right) ---
+        // Turbine
+        ctx.save();
+        ctx.translate(cx + 5.5*s, cy - 0.2*s);
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = '#fcd34d';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, 0.6*s, 0, Math.PI*2);
+        ctx.fill();
+        ctx.stroke();
+        const turbAngle = time * 3 * powerLevel;
+        for (let i=0; i<8; i++) {
+          const a = turbAngle + i*Math.PI/4;
+          ctx.beginPath();
+          ctx.ellipse(Math.cos(a)*0.35*s, Math.sin(a)*0.35*s, 0.15*s, 0.3*s, a, 0, Math.PI*2);
+          ctx.fillStyle = '#94a3b8';
+          ctx.fill();
+        }
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '9px sans-serif';
+        ctx.fillText('汽轮机', -0.3*s, 1.2*s);
+        ctx.restore();
+
+        // Generator
+        ctx.save();
+        ctx.translate(cx + 7.0*s, cy - 0.2*s);
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = '#fcd34d';
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(-0.35*s, -0.35*s, 0.7*s, 0.7*s);
+        ctx.strokeRect(-0.35*s, -0.35*s, 0.7*s, 0.7*s);
+        ctx.fillStyle = '#fcd34d';
+        ctx.font = '7px sans-serif';
+        ctx.fillText('发电机', -0.2*s, 0.05*s);
+        ctx.restore();
+
+        // Condenser
+        ctx.save();
+        ctx.translate(cx + 5.0*s, cy + 1.8*s);
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 0.8*s, 0.5*s, 0, 0, Math.PI*2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '7px sans-serif';
+        ctx.fillText('冷凝器', -0.3*s, 0.9*s);
+        ctx.restore();
+
+        // Cooling Tower (tertiary)
+        ctx.save();
+        ctx.translate(cx + 7.0*s, cy + 1.5*s);
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(-0.4*s, 0.4*s);
+        ctx.lineTo(-0.3*s, -0.4*s);
+        ctx.lineTo(0.3*s, -0.4*s);
+        ctx.lineTo(0.4*s, 0.4*s);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // steam plume
+        for (let i=0; i<5; i++) {
+          const x = -0.15*s + i*0.075*s;
+          ctx.beginPath();
+          ctx.arc(x, -0.5*s - i*0.05*s, 0.03*s + i*0.02*s, 0, Math.PI*2);
+          ctx.fillStyle = `rgba(200,220,255,${0.2+0.1*powerLevel})`;
+          ctx.fill();
+        }
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '7px sans-serif';
+        ctx.fillText('冷却塔', -0.25*s, 0.9*s);
+        ctx.restore();
+
+        // --- Flow Particles (primary & secondary) ---
+        // Primary loop particles (core -> steam gen -> pump -> core)
+        const numP = 30;
+        for (let i=0; i<numP; i++) {
+          const t = (i/numP + time * 0.015 * (0.5 + 0.5*fwFlow/100)) % 1;
+          const angle = t * Math.PI * 2;
+          const px = cx - 2.0*s + 4.0*s * (0.5 + 0.5 * Math.cos(angle));
+          const py = cy - 0.5*s + 1.8*s * Math.sin(angle) - 0.2*s;
+          const heat = 0.3 + 0.7 * (1 - Math.abs(Math.sin(angle))) * powerLevel;
+          const r = 50 + 200 * heat;
+          const g = 50 + 150 * (1 - heat);
+          const b = 200 - 100 * heat;
+          ctx.beginPath();
+          ctx.arc(px, py, 2 + 2 * powerLevel, 0, Math.PI*2);
+          ctx.fillStyle = `rgba(${r}, ${g}, ${b}, 0.8)`;
+          ctx.fill();
+        }
+
+        // Secondary steam particles
+        for (let i=0; i<20; i++) {
+          const t = (i/20 + time * 0.01) % 1;
+          const x = cx + 3.8*s + t * 2.8*s;
+          const y = cy - 1.0*s + 0.3*s * Math.sin(t * 8 + time);
+          ctx.beginPath();
+          ctx.arc(x, y, 1.5 + powerLevel*2, 0, Math.PI*2);
+          ctx.fillStyle = `rgba(220, 240, 255, ${0.2+0.3*powerLevel})`;
+          ctx.fill();
+        }
+
+        // Tertiary cooling water
+        for (let i=0; i<12; i++) {
+          const t = (i/12 + time * 0.008) % 1;
+          const x = cx + 5.8*s + t * 2.0*s;
+          const y = cy + 1.8*s + 0.2*s * Math.sin(t * 6 + time*0.5);
+          ctx.beginPath();
+          ctx.arc(x, y, 1.8, 0, Math.PI*2);
+          ctx.fillStyle = `rgba(56, 189, 248, ${0.3})`;
+          ctx.fill();
+        }
+
+        // Connection lines
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([4, 4]);
+        // primary loop
+        ctx.beginPath();
+        ctx.moveTo(cx - 1.2*s, cy - 1.0*s);
+        ctx.lineTo(cx + 2.8*s, cy - 1.0*s);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(cx + 2.8*s, cy + 1.0*s);
+        ctx.lineTo(cx - 1.2*s, cy + 1.0*s);
+        ctx.stroke();
+        // secondary
+        ctx.beginPath();
+        ctx.moveTo(cx + 4.2*s, cy - 1.8*s);
+        ctx.lineTo(cx + 5.5*s, cy - 1.2*s);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(cx + 5.5*s, cy + 0.5*s);
+        ctx.lineTo(cx + 4.8*s, cy + 1.2*s);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Title & info
+        ctx.fillStyle = '#64748b';
+        ctx.font = '10px sans-serif';
+        ctx.fillText('M310 PWR · 大亚湾  ·  一次/二次/三次回路', 15, 25);
+        // color bar
+        const barX = W - 140, barY = 20;
+        for (let i=0; i<100; i++) {
+          const t = i/100;
+          const r = 20 + 200*t;
+          const g = 80 + 150*(1-t);
+          const b = 200 - 150*t;
+          ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+          ctx.fillRect(barX + i*1.2, barY, 1.2, 10);
+        }
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '7px sans-serif';
+        ctx.fillText('20°C', barX, barY+22);
+        ctx.fillText('360°C', barX+118, barY+22);
+      }
+
+      // ----- GAME LOOP -----
+      let lastTime = 0;
+      function gameLoop(timestamp) {
+        const delta = Math.min(0.05, (timestamp - lastTime) / 1000);
+        lastTime = timestamp;
+        updatePhysics(delta);
+        drawSchematic();
+        requestAnimationFrame(gameLoop);
+      }
+      requestAnimationFrame(gameLoop);
+
+      // resize handler
+      window.addEventListener('resize', () => {
+        resizeCanvas();
+      });
+
+      // init
+      rodSlider.dispatchEvent(new Event('input'));
+      boronSlider.dispatchEvent(new Event('input'));
+      fwSlider.dispatchEvent(new Event('input'));
+      console.log('M310 PWR Simulator started');
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3D Rigid Body Dynamics — Tops &amp; Gyroscopes</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"
+        onerror="this.onerror=null; var s=document.createElement('script'); s.src='https://unpkg.com/three@0.128.0/examples/js/controls/OrbitControls.js'; s.onload=window.__orbitReady; document.head.appendChild(s);"
+        onload="window.__orbitReady && window.__orbitReady();"></script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --bg: #0b0e14;
+    --panel: #11151f;
+    --panel-alt: #161b27;
+    --line: #232a3a;
+    --brass: #c9a227;
+    --brass-dim: #8a7220;
+    --steel: #4f8fc0;
+    --verdigris: #4fa88a;
+    --crimson: #c1502e;
+    --ink: #e9e6dc;
+    --muted: #8b93a1;
+    --grid: rgba(201,162,39,0.06);
+  }
+  html,body{ background: var(--bg); color: var(--ink); font-family: 'IBM Plex Sans', sans-serif; overflow-x:hidden; }
+  .font-display{ font-family: 'Spectral', serif; }
+  .font-mono{ font-family: 'IBM Plex Mono', monospace; }
+
+  .bg-graph{
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
+
+  .panel{ background: var(--panel); border: 1px solid var(--line); }
+  .panel-alt{ background: var(--panel-alt); border: 1px solid var(--line); }
+
+  ::-webkit-scrollbar{ width:8px; height:8px; }
+  ::-webkit-scrollbar-track{ background: var(--bg); }
+  ::-webkit-scrollbar-thumb{ background: var(--line); border-radius: 4px; }
+
+  input[type="range"]{
+    -webkit-appearance:none; appearance:none;
+    width:100%; height:3px; background: var(--line); border-radius:2px; outline:none;
+  }
+  input[type="range"]::-webkit-slider-thumb{
+    -webkit-appearance:none; width:13px; height:13px; border-radius:50%;
+    background: var(--brass); border:2px solid #1a1508; cursor:pointer;
+    box-shadow: 0 0 6px rgba(201,162,39,0.6);
+  }
+  input[type="range"]::-moz-range-thumb{
+    width:13px; height:13px; border-radius:50%; background: var(--brass);
+    border:2px solid #1a1508; cursor:pointer;
+  }
+
+  .tab-btn{ font-family:'IBM Plex Sans'; font-size:11px; letter-spacing:.06em; text-transform:uppercase; }
+  .tab-btn.active{ color: var(--brass); border-color: var(--brass); }
+  .tab-btn:not(.active){ color: var(--muted); border-color: transparent; }
+
+  .gauge-ring{ transform: rotate(-90deg); transform-origin: 50% 50%; }
+  .gauge-track{ stroke: var(--line); }
+  .gauge-fill{ stroke: var(--brass); transition: stroke-dashoffset .15s linear; }
+
+  .btn-brass{
+    background: linear-gradient(180deg, #d4b247, var(--brass-dim));
+    color:#161200; font-weight:600; border:1px solid #8a7220;
+  }
+  .btn-brass:hover{ filter: brightness(1.08); }
+  .btn-ghost{ background: var(--panel-alt); border:1px solid var(--line); color: var(--ink); }
+  .btn-ghost:hover{ border-color: var(--brass-dim); }
+
+  .vec-chip{ font-family:'IBM Plex Mono'; font-size:10px; }
+
+  .info-dot{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:14px; height:14px; border-radius:50%; border:1px solid var(--muted);
+    color: var(--muted); font-size:9px; cursor:help; font-family:'IBM Plex Mono';
+  }
+  .info-dot:hover{ border-color: var(--brass); color: var(--brass); }
+
+  #canvas-wrap{ position: relative; }
+  #canvas-wrap canvas{ display:block; }
+
+  .katex{ font-size: 0.92em; color: var(--ink); }
+  .katex-display{ margin: 0.4em 0; }
+
+  .brass-rule{ height:1px; background: linear-gradient(90deg, transparent, var(--brass-dim), transparent); }
+
+  @media (prefers-reduced-motion: reduce){ *{ animation: none !important; transition: none !important; } }
+
+  select.instrument{
+    background: var(--panel-alt); border:1px solid var(--line); color: var(--ink);
+    font-family:'IBM Plex Mono'; font-size:11px;
+  }
+</style>
+</head>
+<body class="min-h-screen">
+
+<!-- HEADER -->
+<header class="panel border-b border-[var(--line)] px-4 py-2.5 flex flex-wrap items-center gap-x-4 gap-y-2 sticky top-0 z-30">
+  <div class="flex items-center gap-2">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" class="shrink-0">
+      <circle cx="12" cy="12" r="9" stroke="#c9a227" stroke-width="1.3"/>
+      <ellipse cx="12" cy="12" rx="9" ry="3" stroke="#c9a227" stroke-width="1" opacity="0.55"/>
+      <line x1="12" y1="3" x2="12" y2="21" stroke="#c9a227" stroke-width="1.3"/>
+    </svg>
+    <div>
+      <h1 class="font-display text-[15px] leading-tight tracking-wide">Rigid Body Dynamics — Tops &amp; Gyroscopes</h1>
+      <p class="text-[10px] text-[var(--muted)] font-mono tracking-wide">MIT 16.07 · Virtual Lab · Euler-angle symmetric top</p>
+    </div>
+  </div>
+
+  <div class="flex items-center gap-2 ml-auto">
+    <select id="presetSelect" class="instrument rounded px-2 py-1.5">
+      <option value="">— Preset —</option>
+      <option value="steady">Steady Precession</option>
+      <option value="cuspidal">Cuspidal Nutation</option>
+      <option value="looping">Looping Precession</option>
+      <option value="unidirectional">Unidirectional Precession</option>
+      <option value="gyrocompass">Gyrocompass Analogy</option>
+    </select>
+
+    <button id="playBtn" class="btn-brass rounded px-3 py-1.5 text-xs font-mono">▶ Play</button>
+    <button id="resetBtn" class="btn-ghost rounded px-3 py-1.5 text-xs font-mono">⟲ Reset</button>
+
+    <div class="flex items-center gap-1.5 pl-2 border-l border-[var(--line)]">
+      <span class="text-[10px] text-[var(--muted)] font-mono">SPEED</span>
+      <input id="speedSlider" type="range" min="0.1" max="2.0" step="0.05" value="1.0" class="w-20">
+      <span id="speedVal" class="text-[10px] font-mono w-8 text-[var(--brass)]">1.00×</span>
+    </div>
+
+    <button id="audioBtn" class="btn-ghost rounded px-2.5 py-1.5 text-xs" title="Toggle gyroscopic motor hum">🔇</button>
+  </div>
+</header>
+
+<!-- MAIN -->
+<main class="flex flex-col lg:flex-row" style="height: calc(100vh - 58px); min-height: 560px;">
+
+  <!-- LEFT: 3D VIEWPORT -->
+  <section id="canvas-wrap" class="lg:w-[65%] w-full relative bg-graph border-r border-[var(--line)]">
+    <div id="threeContainer" class="absolute inset-0"></div>
+
+    <!-- vector legend / toggles -->
+    <div class="absolute top-3 left-3 panel-alt rounded-md p-2.5 space-y-1.5 backdrop-blur-sm bg-opacity-90 z-10">
+      <p class="text-[9px] uppercase tracking-widest text-[var(--muted)] font-mono mb-1">Vector Overlays</p>
+      <label class="flex items-center gap-2 cursor-pointer vec-chip">
+        <input type="checkbox" id="toggleOmega" checked class="accent-[#4fa88a]"><span style="color:#4fa88a">■</span> ω angular velocity
+      </label>
+      <label class="flex items-center gap-2 cursor-pointer vec-chip">
+        <input type="checkbox" id="toggleH" checked class="accent-[#c1502e]"><span style="color:#c1502e">■</span> H angular momentum
+      </label>
+      <label class="flex items-center gap-2 cursor-pointer vec-chip">
+        <input type="checkbox" id="toggleTorque" checked class="accent-[#4f8fc0]"><span style="color:#4f8fc0">■</span> M gravity torque
+      </label>
+      <label class="flex items-center gap-2 cursor-pointer vec-chip">
+        <input type="checkbox" id="toggleAxes" checked class="accent-[#c9a227]"><span style="color:#c9a227">■</span> Z / z axes
+      </label>
+      <label class="flex items-center gap-2 cursor-pointer vec-chip">
+        <input type="checkbox" id="toggleTrace" checked class="accent-[#e9e6dc]"><span style="color:#e9e6dc">■</span> tip trajectory
+      </label>
+    </div>
+
+    <div class="absolute bottom-3 left-3 panel-alt rounded-md px-3 py-2 text-[10px] font-mono text-[var(--muted)] z-10">
+      t = <span id="simTime" class="text-[var(--brass)]">0.00</span> s &nbsp;·&nbsp; drag to orbit · scroll to zoom
+    </div>
+  </section>
+
+  <!-- RIGHT: DASHBOARD -->
+  <aside class="lg:w-[35%] w-full panel flex flex-col overflow-hidden">
+    <nav class="flex border-b border-[var(--line)] shrink-0">
+      <button data-tab="params" class="tab-btn active flex-1 py-2.5 border-b-2">Parameters</button>
+      <button data-tab="init" class="tab-btn flex-1 py-2.5 border-b-2">Initial Cond.</button>
+      <button data-tab="math" class="tab-btn flex-1 py-2.5 border-b-2">Mathematics</button>
+      <button data-tab="plots" class="tab-btn flex-1 py-2.5 border-b-2">Plots</button>
+    </nav>
+
+    <div class="flex-1 overflow-y-auto p-4 space-y-5">
+
+      <!-- TAB 1: PHYSICAL PARAMETERS -->
+      <div data-panel="params" class="space-y-5">
+        <p class="font-display text-sm text-[var(--brass)] italic">Physical Parameters</p>
+
+        <div class="space-y-4">
+          <div>
+            <div class="flex justify-between text-xs mb-1"><span>Axial moment of inertia <span class="font-mono">I (I_zz)</span></span><span id="v_I" class="font-mono text-[var(--brass)]">0.50</span></div>
+            <input type="range" id="s_I" min="0.1" max="5.0" step="0.01" value="0.5">
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1"><span>Transverse moment of inertia <span class="font-mono">I₀ (Ixx=Iyy)</span></span><span id="v_I0" class="font-mono text-[var(--brass)]">1.00</span></div>
+            <input type="range" id="s_I0" min="0.1" max="5.0" step="0.01" value="1.0">
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1"><span>Top mass <span class="font-mono">M</span></span><span id="v_M" class="font-mono text-[var(--brass)]">1.00 kg</span></div>
+            <input type="range" id="s_M" min="0.1" max="10.0" step="0.05" value="1.0">
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1"><span>Center of mass distance <span class="font-mono">z_G</span></span><span id="v_zG" class="font-mono text-[var(--brass)]">0.30 m</span></div>
+            <input type="range" id="s_zG" min="0.05" max="1.0" step="0.01" value="0.3">
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1"><span>Gravity <span class="font-mono">g</span></span><span id="v_g" class="font-mono text-[var(--brass)]">9.80 m/s²</span></div>
+            <input type="range" id="s_g" min="0.0" max="19.6" step="0.1" value="9.8">
+          </div>
+        </div>
+
+        <div class="brass-rule"></div>
+        <p class="text-[10px] text-[var(--muted)] leading-relaxed">Changing parameters resets conserved momenta from the current initial conditions on the next Reset. The rotor's visual density scales with <span class="font-mono">M</span> and <span class="font-mono">I</span> for intuition.</p>
+      </div>
+
+      <!-- TAB 2: INITIAL CONDITIONS -->
+      <div data-panel="init" class="space-y-5 hidden">
+        <p class="font-display text-sm text-[var(--brass)] italic">Initial Conditions</p>
+
+        <div class="grid grid-cols-1 gap-2">
+          <p class="text-[9px] uppercase tracking-widest text-[var(--muted)] font-mono">Quick-load presets</p>
+          <div class="grid grid-cols-1 gap-1.5" id="presetButtons">
+            <button data-preset="steady" class="btn-ghost text-left rounded px-2.5 py-1.5 text-xs">
+              <span class="font-medium">Steady Precession</span>
+              <span class="block text-[10px] text-[var(--muted)]">Uniform conical motion, no nutation</span>
+            </button>
+            <button data-preset="cuspidal" class="btn-ghost text-left rounded px-2.5 py-1.5 text-xs">
+              <span class="font-medium">Cuspidal Nutation</span>
+              <span class="block text-[10px] text-[var(--muted)]">Released from rest — sharp cusps</span>
+            </button>
+            <button data-preset="looping" class="btn-ghost text-left rounded px-2.5 py-1.5 text-xs">
+              <span class="font-medium">Looping Precession</span>
+              <span class="block text-[10px] text-[var(--muted)]">φ̇ changes sign — looped tip path</span>
+            </button>
+            <button data-preset="unidirectional" class="btn-ghost text-left rounded px-2.5 py-1.5 text-xs">
+              <span class="font-medium">Unidirectional Precession</span>
+              <span class="block text-[10px] text-[var(--muted)]">Wave-like nutation, φ̇ stays positive</span>
+            </button>
+            <button data-preset="gyrocompass" class="btn-ghost text-left rounded px-2.5 py-1.5 text-xs">
+              <span class="font-medium">Gyrocompass Analogy</span>
+              <span class="block text-[10px] text-[var(--muted)]">Fast-spin oscillation about equilibrium (same free-top engine — not a modeled rotating platform)</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="brass-rule"></div>
+
+        <div class="space-y-4">
+          <div>
+            <div class="flex justify-between text-xs mb-1"><span>Nutation angle <span class="font-mono">θ₀</span></span><span id="v_theta0" class="font-mono text-[var(--brass)]">45.0°</span></div>
+            <input type="range" id="s_theta0" min="0.1" max="85" step="0.1" value="45">
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1"><span>Nutation rate <span class="font-mono">θ̇₀</span></span><span id="v_thetadot0" class="font-mono text-[var(--brass)]">0.00 rad/s</span></div>
+            <input type="range" id="s_thetadot0" min="-10" max="10" step="0.05" value="0">
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1"><span>Precession rate <span class="font-mono">φ̇₀</span></span><span id="v_phidot0" class="font-mono text-[var(--brass)]">2.00 rad/s</span></div>
+            <input type="range" id="s_phidot0" min="-20" max="20" step="0.05" value="2">
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1"><span>Spin rate <span class="font-mono">ψ̇₀</span></span><span id="v_psidot0" class="font-mono text-[var(--brass)]">100.0 rad/s</span></div>
+            <input type="range" id="s_psidot0" min="0" max="200" step="0.5" value="100">
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: MATHEMATICS -->
+      <div data-panel="math" class="space-y-5 hidden">
+        <p class="font-display text-sm text-[var(--brass)] italic">Real-Time Mathematics</p>
+
+        <div class="panel-alt rounded-md p-3 space-y-2">
+          <p class="text-[10px] uppercase tracking-widest text-[var(--muted)] font-mono flex items-center gap-1.5">
+            Eulerian angular velocities
+            <span class="info-dot" title="φ (phi): precession — rotation of the spin axis about the vertical Z axis.">φ</span>
+            <span class="info-dot" title="θ (theta): nutation — the tipping angle between the spin axis and vertical.">θ</span>
+            <span class="info-dot" title="ψ (psi): spin — rotation of the top about its own symmetry axis.">ψ</span>
+          </p>
+          <div id="eq_omega" class="text-center"></div>
+          <div class="grid grid-cols-3 gap-2 font-mono text-[11px] text-center pt-1">
+            <div class="panel rounded p-1.5"><div class="text-[var(--muted)] text-[9px]">ω_x</div><div id="n_wx" class="text-[var(--verdigris)]">0.00</div></div>
+            <div class="panel rounded p-1.5"><div class="text-[var(--muted)] text-[9px]">ω_y</div><div id="n_wy" class="text-[var(--verdigris)]">0.00</div></div>
+            <div class="panel rounded p-1.5"><div class="text-[var(--muted)] text-[9px]">ω_z</div><div id="n_wz" class="text-[var(--verdigris)]">0.00</div></div>
+          </div>
+        </div>
+
+        <div class="panel-alt rounded-md p-3 space-y-2">
+          <p class="text-[10px] uppercase tracking-widest text-[var(--muted)] font-mono">Conserved generalized momenta</p>
+          <div id="eq_pphi" class="text-center"></div>
+          <div id="eq_ppsi" class="text-center"></div>
+          <div class="grid grid-cols-2 gap-3 pt-1">
+            <div class="flex flex-col items-center">
+              <svg width="72" height="72" viewBox="0 0 72 72" class="gauge-ring">
+                <circle cx="36" cy="36" r="30" fill="none" stroke-width="5" class="gauge-track"/>
+                <circle id="gauge_pphi" cx="36" cy="36" r="30" fill="none" stroke-width="5" class="gauge-fill" stroke-linecap="round" stroke-dasharray="188.5" stroke-dashoffset="188.5"/>
+              </svg>
+              <span class="text-[9px] text-[var(--muted)] font-mono -mt-11 mb-8">p_φ</span>
+              <span id="n_pphi" class="font-mono text-xs text-[var(--brass)]">0.00</span>
+              <span id="n_pphi_drift" class="font-mono text-[9px] text-[var(--muted)]">Δ 0.00%</span>
+            </div>
+            <div class="flex flex-col items-center">
+              <svg width="72" height="72" viewBox="0 0 72 72" class="gauge-ring">
+                <circle cx="36" cy="36" r="30" fill="none" stroke-width="5" class="gauge-track"/>
+                <circle id="gauge_ppsi" cx="36" cy="36" r="30" fill="none" stroke-width="5" class="gauge-fill" stroke-linecap="round" stroke-dasharray="188.5" stroke-dashoffset="188.5"/>
+              </svg>
+              <span class="text-[9px] text-[var(--muted)] font-mono -mt-11 mb-8">p_ψ</span>
+              <span id="n_ppsi" class="font-mono text-xs text-[var(--brass)]">0.00</span>
+              <span id="n_ppsi_drift" class="font-mono text-[9px] text-[var(--muted)]">Δ 0.00%</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-alt rounded-md p-3 space-y-2">
+          <p class="text-[10px] uppercase tracking-widest text-[var(--muted)] font-mono">Total mechanical energy</p>
+          <div id="eq_energy" class="text-center"></div>
+          <div class="flex flex-col items-center pt-1">
+            <svg width="88" height="88" viewBox="0 0 88 88" class="gauge-ring">
+              <circle cx="44" cy="44" r="37" fill="none" stroke-width="6" class="gauge-track"/>
+              <circle id="gauge_E" cx="44" cy="44" r="37" fill="none" stroke-width="6" class="gauge-fill" stroke-linecap="round" stroke-dasharray="232.5" stroke-dashoffset="232.5"/>
+            </svg>
+            <span class="text-[9px] text-[var(--muted)] font-mono -mt-14 mb-11">E</span>
+            <span id="n_E" class="font-mono text-sm text-[var(--brass)]">0.00 J</span>
+            <span id="n_E_drift" class="font-mono text-[9px] text-[var(--muted)]">drift Δ 0.00%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: PLOTS -->
+      <div data-panel="plots" class="space-y-5 hidden">
+        <p class="font-display text-sm text-[var(--brass)] italic">Real-Time Trajectory Plots</p>
+        <div class="panel-alt rounded-md p-3">
+          <p class="text-[10px] uppercase tracking-widest text-[var(--muted)] font-mono mb-2">Nutation angle θ(t)</p>
+          <canvas id="thetaChart" height="150"></canvas>
+        </div>
+        <div class="panel-alt rounded-md p-3">
+          <p class="text-[10px] uppercase tracking-widest text-[var(--muted)] font-mono mb-2">Energy conservation drift</p>
+          <canvas id="energyChart" height="150"></canvas>
+        </div>
+      </div>
+
+    </div>
+  </aside>
+</main>
+
+<script>
+(function(){
+
+// ===================== DESIGN / SCENE CONSTANTS =====================
+const COL = { omega:0x4fa88a, H:0xc1502e, torque:0x4f8fc0, axis:0xc9a227, trace:0xe9e6dc, ground:0x1a2130 };
+
+// ===================== STATE =====================
+let params = { I:0.5, I0:1.0, M:1.0, zG:0.3, g:9.8 };
+let ic = { theta0: 45*Math.PI/180, thetadot0: 0, phidot0: 2, psidot0: 100 };
+let state = null;      // { theta, thetadot, phi, psi }
+let pPhi = 0, pPsi = 0, pPhi0 = 0, pPsi0 = 0, E0 = 0;
+let simTime = 0;
+let running = false;
+let speed = 1.0;
+let thetaHistory = [];   // {t, theta}
+let energyHistory = [];  // {t, drift}
+
+function toRad(d){ return d*Math.PI/180; }
+
+function computeMomenta(th, thd, phd, psd){
+  const s = Math.sin(th), c = Math.cos(th);
+  const pphi = (params.I0*s*s + params.I*c*c)*phd + params.I*psd*c;
+  const ppsi = params.I*(psd + phd*c);
+  return {pphi, ppsi};
+}
+
+function energyOf(th, thd, phd, psd){
+  const s = Math.sin(th), c = Math.cos(th);
+  return 0.5*params.I0*(phd*phd*s*s + thd*thd) + 0.5*params.I*Math.pow(phd*c+psd,2) + params.M*params.g*params.zG*c;
+}
+
+function initSim(){
+  state = { theta: ic.theta0, thetadot: ic.thetadot0, phi: 0, psi: 0 };
+  const m = computeMomenta(ic.theta0, ic.thetadot0, ic.phidot0, ic.psidot0);
+  pPhi = pPhi0 = m.pphi;
+  pPsi = ppsi_init(m.ppsi);
+  pPsi0 = pPsi;
+  E0 = energyOf(ic.theta0, ic.thetadot0, ic.phidot0, ic.psidot0);
+  simTime = 0;
+  thetaHistory = [];
+  energyHistory = [];
+  trailPoints = [];
+  updateGaugeScales();
+}
+function ppsi_init(v){ return v; }
+
+// derivative of state given constant pPhi,pPsi
+function derivs(y){
+  const [theta, thetadot, phi, psi] = y;
+  let s = Math.sin(theta); if (Math.abs(s) < 1e-4) s = (s>=0?1:-1)*1e-4;
+  const c = Math.cos(theta);
+  const phidot = (pPhi - pPsi*c) / (params.I0*s*s);
+  const psidot = pPsi/params.I - phidot*c;
+  const term1 = (params.M*params.g*params.zG/params.I0) * s;
+  const A = (pPhi/params.I0 - (pPsi/params.I)*c);
+  const B = (pPsi/params.I - (pPhi*c)/params.I0);
+  const thetaddot = term1 - (1/(s*s*s)) * A * B;
+  return [thetadot, thetaddot, phidot, psidot];
+}
+
+function rk4Step(dt){
+  const y0 = [state.theta, state.thetadot, state.phi, state.psi];
+  const k1 = derivs(y0);
+  const y1 = y0.map((v,i)=>v + dt/2*k1[i]);
+  const k2 = derivs(y1);
+  const y2 = y0.map((v,i)=>v + dt/2*k2[i]);
+  const k3 = derivs(y2);
+  const y3 = y0.map((v,i)=>v + dt*k3[i]);
+  const k4 = derivs(y3);
+  const yN = y0.map((v,i)=> v + dt/6*(k1[i] + 2*k2[i] + 2*k3[i] + k4[i]));
+  // clamp theta to valid open range to avoid singularities
+  let th = yN[0];
+  const lim = toRad(0.05);
+  if (th < lim) th = lim;
+  if (th > Math.PI - lim) th = Math.PI - lim;
+  state = { theta: th, thetadot: yN[1], phi: yN[2], psi: yN[3] };
+}
+
+// ===================== THREE.JS SCENE =====================
+const container = document.getElementById('threeContainer');
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x0b0e14, 0.028);
+
+const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+camera.position.set(3.4, 2.6, 3.6);
+
+const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:false });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.setClearColor(0x0b0e14, 1);
+container.appendChild(renderer.domElement);
+
+let controls;
+function makeControls(){
+  if (typeof THREE.OrbitControls === 'function'){
+    controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.target.set(0,0.6,0);
+    controls.minDistance = 1.5;
+    controls.maxDistance = 14;
+  } else {
+    // minimal no-op fallback so render loop never crashes even if the
+    // controls script failed to load from every CDN source
+    controls = { update(){} };
+  }
+}
+
+// lighting
+scene.add(new THREE.AmbientLight(0x8899aa, 0.55));
+const key = new THREE.DirectionalLight(0xfff2d0, 1.15);
+key.position.set(4,6,3);
+key.castShadow = true;
+key.shadow.mapSize.set(1024,1024);
+key.shadow.camera.left=-4; key.shadow.camera.right=4; key.shadow.camera.top=4; key.shadow.camera.bottom=-4;
+scene.add(key);
+const rim = new THREE.DirectionalLight(0x4f8fc0, 0.5);
+rim.position.set(-4,2,-3);
+scene.add(rim);
+
+// ground
+const groundGeo = new THREE.CircleGeometry(6, 64);
+const groundMat = new THREE.MeshStandardMaterial({ color: COL.ground, roughness:0.9, metalness:0.05 });
+const ground = new THREE.Mesh(groundGeo, groundMat);
+ground.rotation.x = -Math.PI/2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+const grid = new THREE.GridHelper(6, 24, 0x8a7220, 0x232a3a);
+grid.position.y = 0.002;
+scene.add(grid);
+
+// pivot marker
+const pivotGeo = new THREE.SphereGeometry(0.035, 16, 16);
+const pivotMat = new THREE.MeshStandardMaterial({ color:0xc9a227, metalness:0.8, roughness:0.25, emissive:0x2a2005 });
+const pivot = new THREE.Mesh(pivotGeo, pivotMat);
+pivot.position.set(0,0.05,0);
+pivot.castShadow = true;
+scene.add(pivot);
+
+// top group (orientation only: precession+nutation)
+const topGroup = new THREE.Group();
+topGroup.position.copy(pivot.position);
+scene.add(topGroup);
+
+const axleLen = 1.0;
+const axleGeo = new THREE.CylinderGeometry(0.018, 0.018, axleLen, 16);
+axleGeo.translate(0, axleLen/2, 0);
+const axleMat = new THREE.MeshStandardMaterial({ color:0xb8bcc4, metalness:0.85, roughness:0.28 });
+const axle = new THREE.Mesh(axleGeo, axleMat);
+axle.castShadow = true;
+topGroup.add(axle);
+
+// rotor group (spins about local axis = psi)
+const rotorGroup = new THREE.Group();
+rotorGroup.position.set(0, axleLen*0.62, 0);
+topGroup.add(rotorGroup);
+
+const rotorMat = new THREE.MeshStandardMaterial({ color:0xd8b23a, metalness:0.9, roughness:0.2, emissive:0x1a1000 });
+const rotorGeo = new THREE.CylinderGeometry(0.26,0.26,0.09,48);
+const rotor = new THREE.Mesh(rotorGeo, rotorMat);
+rotor.castShadow = true;
+rotorGroup.add(rotor);
+// spin marker stripe
+const stripeGeo = new THREE.BoxGeometry(0.05,0.1,0.02);
+const stripeMat = new THREE.MeshStandardMaterial({ color:0xc1502e, metalness:0.5, roughness:0.4 });
+const stripe = new THREE.Mesh(stripeGeo, stripeMat);
+stripe.position.set(0.24,0,0);
+rotorGroup.add(stripe);
+
+// vector arrows
+function makeArrow(color){
+  const a = new THREE.ArrowHelper(new THREE.Vector3(0,1,0), new THREE.Vector3(0,0.05,0), 0.5, color, 0.09, 0.05);
+  scene.add(a);
+  return a;
+}
+const arrowOmega = makeArrow(COL.omega);
+const arrowH = makeArrow(COL.H);
+const arrowTorque = makeArrow(COL.torque);
+
+// precession (Z) axis + body (z) axis lines
+const zAxisGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0.05,0), new THREE.Vector3(0,2.2,0)]);
+const zAxisMat = new THREE.LineDashedMaterial({ color:0xc9a227, dashSize:0.06, gapSize:0.05, transparent:true, opacity:0.5 });
+const zAxisLine = new THREE.Line(zAxisGeo, zAxisMat);
+zAxisLine.computeLineDistances();
+scene.add(zAxisLine);
+
+const bodyAxisGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0), new THREE.Vector3(0,1,0)]);
+const bodyAxisMat = new THREE.LineBasicMaterial({ color:0xc9a227, transparent:true, opacity:0.9 });
+const bodyAxisLine = new THREE.Line(bodyAxisGeo, bodyAxisMat);
+scene.add(bodyAxisLine);
+
+// trajectory tracer (glowing ribbon of tip path)
+const TRACE_MAX = 600;
+let trailPoints = [];
+const traceGeo = new THREE.BufferGeometry();
+const tracePositions = new Float32Array(TRACE_MAX*3);
+traceGeo.setAttribute('position', new THREE.BufferAttribute(tracePositions,3));
+traceGeo.setDrawRange(0,0);
+const traceMat = new THREE.LineBasicMaterial({ color:0xe9e6dc, transparent:true, opacity:0.75, blending: THREE.AdditiveBlending });
+const traceLine = new THREE.Line(traceGeo, traceMat);
+scene.add(traceLine);
+
+const sphereR = axleLen*0.62 + 0.05; // approx tip radius reference (rotor position)
+
+function resizeRenderer(){
+  const w = container.clientWidth, h = container.clientHeight;
+  renderer.setSize(w,h,false);
+  camera.aspect = w/h;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resizeRenderer);
+
+// ===================== AUDIO =====================
+let audioCtx=null, osc=null, gainNode=null, audioOn=false;
+function ensureAudio(){
+  if (!audioCtx){
+    audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+    osc = audioCtx.createOscillator();
+    gainNode = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = 80;
+    gainNode.gain.value = 0;
+    osc.connect(gainNode).connect(audioCtx.destination);
+    osc.start();
+  }
+}
+document.getElementById('audioBtn').addEventListener('click', function(){
+  ensureAudio();
+  audioOn = !audioOn;
+  this.textContent = audioOn ? '🔊' : '🔇';
+  if (!audioOn) gainNode.gain.setTargetAtTime(0, audioCtx.currentTime, 0.05);
+});
+
+// ===================== VECTOR / KINEMATIC COMPUTATION =====================
+const Y_AXIS = new THREE.Vector3(0,1,0);
+const X_AXIS = new THREE.Vector3(1,0,0);
+
+function computeFrame(){
+  const {theta, thetadot, phi, psi} = state;
+  const qPhi = new THREE.Quaternion().setFromAxisAngle(Y_AXIS, phi);
+  const qThetaLocal = new THREE.Quaternion().setFromAxisAngle(X_AXIS, theta);
+  const qPT = qPhi.clone().multiply(qThetaLocal);
+
+  const axisBody = Y_AXIS.clone().applyQuaternion(qPT).normalize();
+  const lineOfNodes = X_AXIS.clone().applyQuaternion(qPhi).normalize();
+  const perp = axisBody.clone().cross(lineOfNodes).normalize();
+
+  const s = Math.sin(theta), c = Math.cos(theta);
+  const phidot = (pPhi - pPsi*c) / (params.I0*s*s);
+  const psidot = pPsi/params.I - phidot*c;
+
+  const w1 = thetadot, w2 = phidot*s, w3 = phidot*c + psidot;
+  const omegaVec = lineOfNodes.clone().multiplyScalar(w1)
+    .add(perp.clone().multiplyScalar(w2))
+    .add(axisBody.clone().multiplyScalar(w3));
+
+  const H1 = params.I0*w1, H2 = params.I0*w2, H3 = params.I*w3;
+  const Hvec = lineOfNodes.clone().multiplyScalar(H1)
+    .add(perp.clone().multiplyScalar(H2))
+    .add(axisBody.clone().multiplyScalar(H3));
+
+  const r = axisBody.clone().multiplyScalar(params.zG);
+  const F = new THREE.Vector3(0, -params.M*params.g, 0);
+  const torque = new THREE.Vector3().crossVectors(r,F);
+
+  return { qPT, axisBody, phidot, psidot, w1,w2,w3, omegaVec, Hvec, torque };
+}
+
+// ===================== UI: SLIDERS =====================
+function bindSlider(id, valId, fmt, onChange){
+  const el = document.getElementById(id), out = document.getElementById(valId);
+  el.addEventListener('input', ()=>{
+    const v = parseFloat(el.value);
+    out.textContent = fmt(v);
+    onChange(v);
+  });
+}
+bindSlider('s_I','v_I', v=>v.toFixed(2), v=>{ params.I=v; });
+bindSlider('s_I0','v_I0', v=>v.toFixed(2), v=>{ params.I0=v; });
+bindSlider('s_M','v_M', v=>v.toFixed(2)+' kg', v=>{ params.M=v; rotor.scale.setScalar(Math.pow(v,1/3)); });
+bindSlider('s_zG','v_zG', v=>v.toFixed(2)+' m', v=>{ params.zG=v; rotorGroup.position.set(0, Math.min(axleLen*0.9, v*2+0.15),0); });
+bindSlider('s_g','v_g', v=>v.toFixed(2)+' m/s²', v=>{ params.g=v; });
+
+bindSlider('s_theta0','v_theta0', v=>v.toFixed(1)+'°', v=>{ ic.theta0=toRad(v); });
+bindSlider('s_thetadot0','v_thetadot0', v=>v.toFixed(2)+' rad/s', v=>{ ic.thetadot0=v; });
+bindSlider('s_phidot0','v_phidot0', v=>v.toFixed(2)+' rad/s', v=>{ ic.phidot0=v; });
+bindSlider('s_psidot0','v_psidot0', v=>v.toFixed(1)+' rad/s', v=>{ ic.psidot0=v; });
+
+function syncSlidersFromState(){
+  document.getElementById('s_I').value=params.I; document.getElementById('v_I').textContent=params.I.toFixed(2);
+  document.getElementById('s_I0').value=params.I0; document.getElementById('v_I0').textContent=params.I0.toFixed(2);
+  document.getElementById('s_M').value=params.M; document.getElementById('v_M').textContent=params.M.toFixed(2)+' kg';
+  document.getElementById('s_zG').value=params.zG; document.getElementById('v_zG').textContent=params.zG.toFixed(2)+' m';
+  document.getElementById('s_g').value=params.g; document.getElementById('v_g').textContent=params.g.toFixed(2)+' m/s²';
+
+  document.getElementById('s_theta0').value=(ic.theta0*180/Math.PI); document.getElementById('v_theta0').textContent=(ic.theta0*180/Math.PI).toFixed(1)+'°';
+  document.getElementById('s_thetadot0').value=ic.thetadot0; document.getElementById('v_thetadot0').textContent=ic.thetadot0.toFixed(2)+' rad/s';
+  document.getElementById('s_phidot0').value=ic.phidot0; document.getElementById('v_phidot0').textContent=ic.phidot0.toFixed(2)+' rad/s';
+  document.getElementById('s_psidot0').value=ic.psidot0; document.getElementById('v_psidot0').textContent=ic.psidot0.toFixed(1)+' rad/s';
+
+  rotor.scale.setScalar(Math.pow(params.M,1/3));
+  rotorGroup.position.set(0, Math.min(axleLen*0.9, params.zG*2+0.15),0);
+}
+
+// ===================== PRESETS =====================
+function applyPreset(name){
+  if (name==='steady'){
+    params = {I:0.5, I0:1.0, M:1.0, zG:0.3, g:9.8};
+    ic.theta0 = toRad(45); ic.thetadot0 = 0; ic.psidot0 = 150;
+    ic.phidot0 = (params.M*params.g*params.zG)/(params.I*ic.psidot0);
+  } else if (name==='cuspidal'){
+    params = {I:0.5, I0:1.0, M:1.0, zG:0.3, g:9.8};
+    ic.theta0 = toRad(50); ic.thetadot0 = 0; ic.phidot0 = 0; ic.psidot0 = 120;
+  } else if (name==='looping'){
+    params = {I:0.5, I0:1.0, M:1.0, zG:0.3, g:9.8};
+    ic.theta0 = toRad(42); ic.thetadot0 = 0; ic.psidot0 = 100;
+    const steady = (params.M*params.g*params.zG)/(params.I*ic.psidot0);
+    ic.phidot0 = -0.6*steady;
+  } else if (name==='unidirectional'){
+    params = {I:0.5, I0:1.0, M:1.0, zG:0.3, g:9.8};
+    ic.theta0 = toRad(35); ic.thetadot0 = 0; ic.psidot0 = 100;
+    const steady = (params.M*params.g*params.zG)/(params.I*ic.psidot0);
+    ic.phidot0 = 0.55*steady;
+  } else if (name==='gyrocompass'){
+    params = {I:1.2, I0:0.3, M:1.0, zG:0.2, g:9.8};
+    ic.theta0 = toRad(70); ic.thetadot0 = 0; ic.phidot0 = 0; ic.psidot0 = 180;
+  } else { return; }
+  syncSlidersFromState();
+  initSim();
+  render(true);
+}
+document.getElementById('presetSelect').addEventListener('change', e=>{ applyPreset(e.target.value); });
+document.querySelectorAll('#presetButtons [data-preset]').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    applyPreset(btn.dataset.preset);
+    document.getElementById('presetSelect').value = btn.dataset.preset;
+  });
+});
+
+// ===================== PLAY / PAUSE / RESET / SPEED =====================
+const playBtn = document.getElementById('playBtn');
+playBtn.addEventListener('click', ()=>{
+  running = !running;
+  playBtn.textContent = running ? '⏸ Pause' : '▶ Play';
+  if (audioOn && gainNode) gainNode.gain.setTargetAtTime(running?0.035:0, audioCtx.currentTime, 0.08);
+});
+document.getElementById('resetBtn').addEventListener('click', ()=>{
+  initSim();
+  render(true);
+});
+bindSlider('speedSlider','speedVal', v=>v.toFixed(2)+'×', v=>{ speed=v; });
+
+// ===================== TABS =====================
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('[data-panel]').forEach(p=>p.classList.add('hidden'));
+    document.querySelector('[data-panel="'+btn.dataset.tab+'"]').classList.remove('hidden');
+  });
+});
+
+// ===================== TOGGLES =====================
+const toggles = {
+  omega: document.getElementById('toggleOmega'),
+  H: document.getElementById('toggleH'),
+  torque: document.getElementById('toggleTorque'),
+  axes: document.getElementById('toggleAxes'),
+  trace: document.getElementById('toggleTrace'),
+};
+
+// ===================== KATEX RENDER (static formulas) =====================
+function ktx(id, tex, display){
+  katex.render(tex, document.getElementById(id), { throwOnError:false, displayMode: !!display });
+}
+ktx('eq_omega', "\\omega_x=\\dot\\theta,\\quad \\omega_y=\\dot\\phi\\sin\\theta,\\quad \\omega_z=\\dot\\phi\\cos\\theta+\\dot\\psi", true);
+ktx('eq_pphi', "p_\\phi=(I_0\\sin^2\\theta+I\\cos^2\\theta)\\dot\\phi+I\\dot\\psi\\cos\\theta", true);
+ktx('eq_ppsi', "p_\\psi=I(\\dot\\psi+\\dot\\phi\\cos\\theta)", true);
+ktx('eq_energy', "E=\\tfrac12 I_0(\\dot\\phi^2\\sin^2\\theta+\\dot\\theta^2)+\\tfrac12 I(\\dot\\phi\\cos\\theta+\\dot\\psi)^2+Mgz_G\\cos\\theta", true);
+
+// ===================== GAUGES =====================
+const CIRC_SMALL = 2*Math.PI*30;
+const CIRC_BIG = 2*Math.PI*37;
+function updateGaugeScales(){ /* placeholder if ranges need dynamic scaling */ }
+function setGauge(el, circumference, frac){
+  const clamped = Math.max(0, Math.min(1, frac));
+  el.setAttribute('stroke-dasharray', circumference.toFixed(1));
+  el.setAttribute('stroke-dashoffset', (circumference*(1-clamped)).toFixed(1));
+}
+
+// ===================== CHARTS =====================
+Chart.defaults.color = '#8b93a1';
+Chart.defaults.font.family = "IBM Plex Mono";
+Chart.defaults.borderColor = '#232a3a';
+
+const thetaChart = new Chart(document.getElementById('thetaChart'), {
+  type:'line',
+  data:{ datasets:[{ label:'θ (deg)', data:[], borderColor:'#c9a227', backgroundColor:'rgba(201,162,39,0.08)', borderWidth:1.5, pointRadius:0, tension:0.15, fill:true }]},
+  options:{ animation:false, responsive:true, scales:{ x:{type:'linear', ticks:{maxTicksLimit:5}, title:{display:true,text:'t (s)',font:{size:9}}}, y:{ title:{display:true,text:'θ (deg)',font:{size:9}} } }, plugins:{legend:{display:false}} }
+});
+const energyChart = new Chart(document.getElementById('energyChart'), {
+  type:'line',
+  data:{ datasets:[{ label:'ΔE %', data:[], borderColor:'#c1502e', backgroundColor:'rgba(193,80,46,0.08)', borderWidth:1.5, pointRadius:0, tension:0.15, fill:true }]},
+  options:{ animation:false, responsive:true, scales:{ x:{type:'linear', ticks:{maxTicksLimit:5}, title:{display:true,text:'t (s)',font:{size:9}}}, y:{ title:{display:true,text:'drift (%)',font:{size:9}} } }, plugins:{legend:{display:false}} }
+});
+
+let chartTickCounter = 0;
+function pushHistory(t, thetaDeg, drift){
+  thetaHistory.push({x:t,y:thetaDeg});
+  energyHistory.push({x:t,y:drift});
+  const MAXPTS = 300;
+  if (thetaHistory.length>MAXPTS) thetaHistory.shift();
+  if (energyHistory.length>MAXPTS) energyHistory.shift();
+  chartTickCounter++;
+  if (chartTickCounter % 4 === 0){
+    thetaChart.data.datasets[0].data = thetaHistory;
+    thetaChart.update('none');
+    energyChart.data.datasets[0].data = energyHistory;
+    energyChart.update('none');
+  }
+}
+
+// ===================== MAIN LOOP =====================
+const clock = new THREE.Clock();
+const MAX_SUBSTEPS = 60;
+const DT = 0.001;
+
+function stepPhysics(frameDt){
+  let remaining = frameDt*speed;
+  let subs = Math.min(MAX_SUBSTEPS, Math.max(1, Math.round(remaining/DT)));
+  const dt = subs>0 ? remaining/subs : 0;
+  for(let i=0;i<subs;i++){
+    rk4Step(dt);
+    simTime += dt;
+  }
+}
+
+let domTick = 0;
+function render(forceOnce){
+  const frameDt = Math.min(0.033, clock.getDelta());
+  if (running || forceOnce){
+    if (running) stepPhysics(frameDt);
+
+    const f = computeFrame();
+    topGroup.quaternion.copy(f.qPT);
+    rotorGroup.quaternion.setFromAxisAngle(Y_AXIS, state.psi);
+
+    // vectors
+    const scaleV = 0.55, scaleH = 0.02, scaleT = 0.35;
+    const origin = pivot.position;
+    arrowOmega.visible = toggles.omega.checked;
+    arrowH.visible = toggles.H.checked;
+    arrowTorque.visible = toggles.torque.checked;
+    zAxisLine.visible = toggles.axes.checked;
+    bodyAxisLine.visible = toggles.axes.checked;
+    traceLine.visible = toggles.trace.checked;
+
+    if (toggles.omega.checked){
+      const len = Math.min(2.2, f.omegaVec.length()*0.012+0.15);
+      arrowOmega.setDirection(f.omegaVec.clone().normalize());
+      arrowOmega.setLength(len, len*0.16, len*0.09);
+      arrowOmega.position.copy(origin);
+    }
+    if (toggles.H.checked){
+      const len = Math.min(2.2, f.Hvec.length()*0.35+0.15);
+      arrowH.setDirection(f.Hvec.clone().normalize());
+      arrowH.setLength(len, len*0.16, len*0.09);
+      arrowH.position.copy(origin);
+    }
+    if (toggles.torque.checked){
+      const tlen = f.torque.length();
+      if (tlen>1e-5){
+        const len = Math.min(1.6, tlen*0.25+0.1);
+        arrowTorque.setDirection(f.torque.clone().normalize());
+        arrowTorque.setLength(len, len*0.18, len*0.1);
+        arrowTorque.position.copy(origin);
+        arrowTorque.visible = true;
+      } else { arrowTorque.visible=false; }
+    }
+
+    // body axis line update
+    const bodyPts = bodyAxisLine.geometry.attributes.position.array;
+    const tip = f.axisBody.clone().multiplyScalar(axleLen);
+    bodyPts[0]=0; bodyPts[1]=0; bodyPts[2]=0;
+    bodyPts[3]=tip.x; bodyPts[4]=tip.y; bodyPts[5]=tip.z;
+    bodyAxisLine.geometry.attributes.position.needsUpdate = true;
+    bodyAxisLine.position.copy(origin);
+
+    // trajectory tracer (tip of rotor point along axisBody)
+    if (running){
+      const tipPos = origin.clone().add(f.axisBody.clone().multiplyScalar(rotorGroup.position.y));
+      trailPoints.push(tipPos);
+      if (trailPoints.length>TRACE_MAX) trailPoints.shift();
+      const posAttr = traceGeo.attributes.position.array;
+      for (let i=0;i<trailPoints.length;i++){
+        posAttr[i*3] = trailPoints[i].x;
+        posAttr[i*3+1] = trailPoints[i].y;
+        posAttr[i*3+2] = trailPoints[i].z;
+      }
+      traceGeo.attributes.position.needsUpdate = true;
+      traceGeo.setDrawRange(0, trailPoints.length);
+    }
+
+    // audio pitch
+    if (audioOn && osc){
+      const freq = 70 + Math.min(400, Math.abs(f.psidot)*1.6);
+      osc.frequency.setTargetAtTime(freq, audioCtx.currentTime, 0.06);
+    }
+
+    // DOM updates throttled
+    domTick++;
+    if (domTick % 3 === 0 || forceOnce){
+      document.getElementById('simTime').textContent = simTime.toFixed(2);
+      document.getElementById('n_wx').textContent = f.w1.toFixed(2);
+      document.getElementById('n_wy').textContent = f.w2.toFixed(2);
+      document.getElementById('n_wz').textContent = f.w3.toFixed(2);
+
+      document.getElementById('n_pphi').textContent = pPhi.toFixed(3);
+      document.getElementById('n_ppsi').textContent = pPsi.toFixed(3);
+      const driftPphi = pPhi0!==0 ? ((pPhi-pPhi0)/Math.abs(pPhi0))*100 : 0;
+      const driftPpsi = pPsi0!==0 ? ((pPsi-pPsi0)/Math.abs(pPsi0))*100 : 0;
+      document.getElementById('n_pphi_drift').textContent = 'Δ '+driftPphi.toFixed(3)+'%';
+      document.getElementById('n_ppsi_drift').textContent = 'Δ '+driftPpsi.toFixed(3)+'%';
+      setGauge(document.getElementById('gauge_pphi'), CIRC_SMALL, 0.5 + Math.max(-0.5,Math.min(0.5, driftPphi/2)));
+      setGauge(document.getElementById('gauge_ppsi'), CIRC_SMALL, 0.5 + Math.max(-0.5,Math.min(0.5, driftPpsi/2)));
+
+      const Enow = energyOf(state.theta, state.thetadot, f.phidot, f.psidot);
+      const driftE = E0!==0 ? ((Enow-E0)/Math.abs(E0))*100 : 0;
+      document.getElementById('n_E').textContent = Enow.toFixed(4)+' J';
+      document.getElementById('n_E_drift').textContent = 'drift Δ '+driftE.toFixed(4)+'%';
+      setGauge(document.getElementById('gauge_E'), CIRC_BIG, 0.5 + Math.max(-0.5,Math.min(0.5, driftE/2)));
+
+      pushHistory(simTime, state.theta*180/Math.PI, driftE);
+    }
+  }
+
+  controls.update();
+  renderer.render(scene, camera);
+  if (!forceOnce) requestAnimationFrame(render);
+}
+
+// ===================== INIT =====================
+function boot(){
+  makeControls();
+  resizeRenderer();
+  initSim();
+  clock.start();
+  render(true);
+  requestAnimationFrame(render);
+}
+
+function waitForOrbitControls(triesLeft){
+  if (typeof THREE.OrbitControls === 'function' || triesLeft<=0){
+    boot();
+  } else {
+    setTimeout(()=>waitForOrbitControls(triesLeft-1), 100);
+  }
+}
+window.addEventListener('load', ()=>waitForOrbitControls(30)); // up to ~3s for CDN fallback to land
+if (document.readyState === 'complete') waitForOrbitControls(30);
+
+})();
+</script>
+</body>
+</html>

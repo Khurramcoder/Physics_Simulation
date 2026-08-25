@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SystemaPhysics 3D — System of Particles & Dynamics Simulator</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='5' fill='%23fbbf24'/><ellipse cx='16' cy='16' rx='14' ry='6' fill='none' stroke='%2322d3ee' stroke-width='2' transform='rotate(-25 16 16)'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/katex.min.css">
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+:root{
+  --bg:#070b15; --panel:rgba(12,19,35,.88); --panel2:#0f1930; --panel3:#131f3b;
+  --line:#1c2a46; --line2:#28395c; --text:#e7eef9; --mut:#8ea3c4; --mut2:#5b7095;
+  --acc:#22d3ee; --acc2:#7ce7ff; --gold:#fbbf24; --red:#f87171; --green:#4ade80; --blue:#60a5fa; --violet:#a78bfa;
+  --ovbg:rgba(6,11,23,.74); --glow:0 0 16px rgba(34,211,238,.28);
+}
+[data-theme="light"]{
+  --bg:#e8edf5; --panel:rgba(255,255,255,.9); --panel2:#f3f6fb; --panel3:#e9eef7;
+  --line:#cdd8e8; --line2:#b7c6dd; --text:#131c2e; --mut:#4c6081; --mut2:#7b8db0;
+  --acc:#0794b3; --acc2:#0e7490; --gold:#c77d05; --red:#dc2626; --green:#16a34a; --blue:#2563eb; --violet:#7c3aed;
+  --ovbg:rgba(255,255,255,.82); --glow:0 0 14px rgba(7,148,179,.22);
+}
+html,body{height:100%}
+body{font-family:'Space Grotesk',sans-serif;color:var(--text);background:var(--bg);
+  display:flex;flex-direction:column;overflow:hidden;
+  background-image:radial-gradient(1100px 620px at 10% -10%,rgba(34,211,238,.10),transparent 55%),
+    radial-gradient(900px 560px at 108% 115%,rgba(251,191,36,.09),transparent 55%);}
+body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:linear-gradient(rgba(140,160,190,.055) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(140,160,190,.055) 1px,transparent 1px);
+  background-size:46px 46px;mask-image:radial-gradient(120% 100% at 50% 30%,#000 40%,transparent 100%);}
+header,main,footer{position:relative;z-index:1}
+.font-mono{font-family:'JetBrains Mono',monospace}
+header{height:66px;flex:none;display:flex;align-items:center;gap:18px;padding:0 16px;
+  border-bottom:1px solid var(--line);background:var(--panel);backdrop-filter:blur(8px)}
+.brand{display:flex;align-items:center;gap:11px;min-width:0}
+.brand h1{font-size:1.06rem;font-weight:700;letter-spacing:.02em;white-space:nowrap;line-height:1.05}
+.brand .tagline{font-size:.56rem;letter-spacing:.32em;color:var(--mut2);white-space:nowrap;font-family:'JetBrains Mono',monospace}
+.goldtxt{color:var(--gold)}
+#modTabs{display:flex;gap:4px;margin-left:6px;overflow-x:auto;scrollbar-width:none}
+#modTabs::-webkit-scrollbar{display:none}
+.mtab{position:relative;display:flex;align-items:center;gap:8px;padding:8px 13px;border-radius:9px;
+  border:1px solid transparent;background:transparent;color:var(--mut);font-size:.78rem;font-weight:600;
+  cursor:pointer;white-space:nowrap;transition:.18s;font-family:'Space Grotesk',sans-serif}
+.mtab .n{font-family:'JetBrains Mono',monospace;font-size:.62rem;color:var(--mut2)}
+.mtab:hover{color:var(--text);background:var(--panel2)}
+.mtab.on{color:var(--acc);background:var(--panel2);border-color:var(--line2);box-shadow:var(--glow)}
+.mtab.on::after{content:'';position:absolute;left:12px;right:12px;bottom:-1px;height:2px;border-radius:2px;
+  background:linear-gradient(90deg,var(--acc),var(--gold))}
+.hdr-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.btn{display:inline-flex;align-items:center;gap:.45rem;padding:.45rem .75rem;border-radius:.55rem;
+  border:1px solid var(--line2);background:var(--panel3);color:var(--text);font-size:.75rem;font-weight:600;
+  font-family:'Space Grotesk',sans-serif;cursor:pointer;transition:.16s;white-space:nowrap}
+.btn:hover{border-color:var(--acc);box-shadow:var(--glow);transform:translateY(-1px)}
+.btn:active{transform:none}
+.btn-acc{background:linear-gradient(135deg,#0e7490,var(--acc));color:#03141c;border-color:transparent}
+.btn-acc:hover{filter:brightness(1.12)}
+.btn-gold{background:linear-gradient(135deg,#b45309,var(--gold));color:#1c1202;border-color:transparent}
+.btn-ic{padding:.45rem .6rem}
+.btn.sm{padding:.3rem .55rem;font-size:.7rem}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.52fr) minmax(340px,1fr);gap:12px;padding:12px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+#viewport{position:relative}
+#three-host{position:absolute;inset:0}
+#viewport::after{content:'';position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(125% 95% at 50% 38%,transparent 62%,rgba(2,6,16,.38))}
+[data-theme="light"] #viewport::after{background:radial-gradient(125% 95% at 50% 38%,transparent 62%,rgba(90,110,140,.16))}
+.ov{background:var(--ovbg);border:1px solid var(--line2);border-radius:10px;backdrop-filter:blur(6px)}
+.chip{display:inline-flex;align-items:center;gap:6px;font-family:'JetBrains Mono',monospace;font-size:.66rem;
+  padding:3px 9px;border-radius:7px;background:var(--ovbg);border:1px solid var(--line2);color:var(--text)}
+.chip b{font-weight:700;color:var(--acc);letter-spacing:.04em}
+.chip.g b{color:var(--gold)}.chip.r b{color:var(--red)}.chip.v b{color:var(--green)}
+#caption{position:absolute;left:12px;bottom:64px;max-width:min(430px,72%);padding:9px 12px;z-index:5}
+#caption .cap-t{font-size:.78rem;font-weight:700;letter-spacing:.03em}
+#caption .cap-f{font-family:'JetBrains Mono',monospace;font-size:.66rem;color:var(--gold);margin-top:3px}
+#caption .cap-d{font-size:.68rem;color:var(--mut);margin-top:3px;line-height:1.45}
+#legend{position:absolute;top:12px;right:12px;z-index:5;padding:8px 11px;display:flex;flex-direction:column;gap:4px}
+.lg{display:flex;align-items:center;gap:7px;font-size:.62rem;color:var(--mut);font-family:'JetBrains Mono',monospace}
+.lg i{width:9px;height:9px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c)}
+#transport{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:6;
+  display:flex;align-items:center;gap:8px;padding:8px 12px}
+#transport .speed{display:flex;align-items:center;gap:7px;padding-left:10px;margin-left:2px;border-left:1px solid var(--line2)}
+#transport input[type=range]{width:110px}
+footer{flex:none;height:34px;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:0 16px;border-top:1px solid var(--line);background:var(--panel);
+  font-family:'JetBrains Mono',monospace;font-size:.62rem;color:var(--mut2);letter-spacing:.05em}
+aside{display:flex;flex-direction:column;min-height:0}
+#rtabs{display:flex;gap:6px;padding:10px 12px 0;border-bottom:1px solid var(--line)}
+.rtab{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;padding:8px 4px 10px;
+  background:none;border:none;border-bottom:2px solid transparent;color:var(--mut);
+  font-size:.72rem;font-weight:700;font-family:'Space Grotesk',sans-serif;cursor:pointer;transition:.15s}
+.rtab:hover{color:var(--text)}
+.rtab.on{color:var(--acc);border-bottom-color:var(--acc)}
+#pane{flex:1;overflow-y:auto;padding:14px;min-height:0}
+#pane::-webkit-scrollbar{width:8px}#pane::-webkit-scrollbar-thumb{background:var(--line2);border-radius:8px}
+.sec-h{display:flex;align-items:center;gap:9px;font-family:'JetBrains Mono',monospace;font-size:.62rem;
+  letter-spacing:.26em;color:var(--mut2);margin:16px 0 9px}
+.sec-h:first-child{margin-top:0}
+.sec-h::before{content:'';width:14px;height:2px;background:var(--acc);border-radius:2px}
+.ctl{margin-bottom:9px}
+.ctl-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:3px}
+.ctl-label{font-size:.72rem;color:var(--mut)}
+.ctl-val{font-family:'JetBrains Mono',monospace;font-size:.68rem;color:var(--acc2)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:4px;border-radius:4px;
+  background:var(--line2);outline:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;
+  background:var(--acc);border:2px solid #06121c;box-shadow:0 0 9px rgba(34,211,238,.65);transition:transform .15s}
+input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.25)}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--acc);border:2px solid #06121c}
+.tgl{display:flex;align-items:center;gap:8px;font-size:.72rem;color:var(--mut);cursor:pointer;padding:3px 0;user-select:none}
+.tgl input{accent-color:var(--acc);width:14px;height:14px}
+.seg{display:flex;gap:5px;background:var(--panel3);border:1px solid var(--line);padding:4px;border-radius:9px;margin-bottom:12px;flex-wrap:wrap}
+.seg button{flex:1;min-width:80px;padding:6px 8px;border:none;border-radius:6px;background:transparent;color:var(--mut);
+  font-size:.68rem;font-weight:700;font-family:'Space Grotesk',sans-serif;cursor:pointer;transition:.15s}
+.seg button:hover{color:var(--text)}
+.seg button.on{background:var(--acc);color:#04141c;box-shadow:var(--glow)}
+.pcard{border:1px solid var(--line);border-radius:10px;background:var(--panel2);margin-bottom:9px;overflow:hidden}
+.pcard summary{display:flex;align-items:center;gap:8px;padding:8px 11px;cursor:pointer;font-size:.74rem;font-weight:700;list-style:none}
+.pcard summary::-webkit-details-marker{display:none}
+.pcard summary .mass{margin-left:auto;font-family:'JetBrains Mono',monospace;font-size:.66rem;color:var(--mut)}
+.pcard summary .chev{color:var(--mut2);font-size:.6rem;transition:.2s}
+.pcard[open] summary .chev{transform:rotate(90deg)}
+.pcard .body{padding:4px 11px 10px;border-top:1px solid var(--line)}
+.pdot{width:10px;height:10px;border-radius:50%}
+.pane-title{font-weight:700;font-size:.92rem;margin-bottom:12px;letter-spacing:.02em}
+.dstep{border:1px solid var(--line);border-radius:11px;background:var(--panel2);padding:13px 14px;margin-bottom:11px;transition:.18s}
+.dstep:hover{border-color:var(--line2);box-shadow:var(--glow)}
+.dstep-h{display:flex;align-items:center;gap:9px;font-size:.76rem;font-weight:700;margin-bottom:7px}
+.dstep-n{flex:none;width:21px;height:21px;display:grid;place-items:center;border-radius:6px;
+  background:rgba(34,211,238,.14);color:var(--acc);font-family:'JetBrains Mono',monospace;font-size:.66rem;font-weight:700}
+.mathline{overflow-x:auto;padding:3px 0;font-size:.92rem}
+.mathline::-webkit-scrollbar{height:5px}.mathline::-webkit-scrollbar-thumb{background:var(--line2);border-radius:4px}
+.katex{color:var(--text)}
+.callout{margin-top:9px;padding:9px 12px;border-left:3px solid var(--gold);border-radius:0 8px 8px 0;
+  background:rgba(251,191,36,.07);font-size:.72rem;line-height:1.5;color:var(--mut)}
+.callout.cy{border-left-color:var(--acc);background:rgba(34,211,238,.06)}
+.srow{border:1px solid var(--line);border-radius:10px;background:var(--panel2);padding:10px 13px;margin-bottom:9px}
+.srow .slab{font-family:'JetBrains Mono',monospace;font-size:.6rem;letter-spacing:.18em;color:var(--mut2);margin-bottom:5px}
+.fade-in{animation:rise .4s cubic-bezier(.2,.7,.3,1)}
+@keyframes rise{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+@keyframes pulseDot{0%,100%{opacity:1}50%{opacity:.35}}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);animation:pulseDot 1.6s infinite;display:inline-block}
+.graphbox{border:1px solid var(--line);border-radius:10px;background:var(--panel2);padding:8px;margin-bottom:10px}
+.graphbox canvas{width:100%;height:112px;display:block}
+.graphlab{font-family:'JetBrains Mono',monospace;font-size:.6rem;letter-spacing:.16em;color:var(--mut2);margin-bottom:4px}
+.note{font-size:.68rem;color:var(--mut2);line-height:1.5}
+@media (max-width:1080px){
+  body{overflow:auto}
+  main{grid-template-columns:1fr;height:auto}
+  #viewport{height:60vh;min-height:420px}
+  aside{min-height:640px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <svg width="38" height="38" viewBox="0 0 40 40" fill="none">
+      <ellipse cx="20" cy="20" rx="17" ry="7.5" stroke="#22d3ee" stroke-width="1.6" transform="rotate(-24 20 20)"/>
+      <ellipse cx="20" cy="20" rx="17" ry="7.5" stroke="#60a5fa" stroke-width="1.2" opacity=".55" transform="rotate(38 20 20)"/>
+      <circle cx="20" cy="20" r="5.4" fill="#fbbf24"/><circle cx="20" cy="20" r="8.4" stroke="#fbbf24" stroke-width=".8" opacity=".4"/>
+      <circle cx="34.5" cy="13" r="2" fill="#22d3ee"/>
+    </svg>
+    <div>
+      <h1>SystemaPhysics <span class="goldtxt">3D</span></h1>
+      <div class="tagline">SYSTEM OF PARTICLES · VARIABLE-MASS DYNAMICS</div>
+    </div>
+  </div>
+  <nav id="modTabs">
+    <button class="mtab" data-mod="particles"><span class="n">01</span><i class="fa-solid fa-atom"></i>Particles &amp; COM</button>
+    <button class="mtab" data-mod="bodies"><span class="n">02</span><i class="fa-solid fa-compact-disc"></i>Continua &amp; Cavities</button>
+    <button class="mtab" data-mod="internal"><span class="n">03</span><i class="fa-solid fa-left-right"></i>Internal Motion</button>
+    <button class="mtab" data-mod="rocket"><span class="n">04</span><i class="fa-solid fa-rocket"></i>Rocketry</button>
+  </nav>
+  <div class="hdr-right">
+    <button class="btn sm" id="ps1" title="Preset: 3-Mass System"><i class="fa-solid fa-atom"></i><span class="hidden md:inline">3-Mass</span></button>
+    <button class="btn sm" id="ps2" title="Preset: Plate with Hole"><i class="fa-solid fa-compact-disc"></i><span class="hidden md:inline">Plate+Hole</span></button>
+    <button class="btn sm btn-gold" id="ps3" title="Preset: Ideal Rocket Launch"><i class="fa-solid fa-rocket"></i><span class="hidden md:inline">Ideal Rocket</span></button>
+    <button class="btn btn-ic" id="themeBtn" title="Toggle dark / light"><i class="fa-solid fa-sun"></i></button>
+  </div>
+</header>
+
+<main>
+  <section id="viewport" class="panel">
+    <div id="three-host"></div>
+    <div id="telemetry" style="position:absolute;top:12px;left:12px;z-index:5;display:flex;flex-wrap:wrap;gap:6px;max-width:68%"></div>
+    <div id="legend" class="ov">
+      <div class="lg" style="--c:var(--blue)"><i></i>position r⃗</div>
+      <div class="lg" style="--c:var(--green)"><i></i>velocity v⃗</div>
+      <div class="lg" style="--c:var(--red)"><i></i>force F⃗</div>
+      <div class="lg" style="--c:var(--gold)"><i></i>center of mass</div>
+    </div>
+    <div id="caption" class="ov">
+      <div class="cap-t" id="capT"></div>
+      <div class="cap-f" id="capF"></div>
+      <div class="cap-d" id="capD"></div>
+    </div>
+    <div id="transport" class="ov">
+      <button class="btn btn-acc btn-ic" id="btnPlay" title="Play / Pause — Space"><i class="fa-solid fa-pause"></i></button>
+      <button class="btn btn-ic" id="btnStep" title="Step forward — S"><i class="fa-solid fa-forward-step"></i></button>
+      <button class="btn btn-ic" id="btnReset" title="Reset — R"><i class="fa-solid fa-rotate-left"></i></button>
+      <div class="speed">
+        <i class="fa-solid fa-gauge-high" style="font-size:.7rem;color:var(--mut)"></i>
+        <input type="range" id="speed" min="0.1" max="3" step="0.05" value="1">
+        <span class="font-mono" id="speedVal" style="font-size:.66rem;color:var(--acc2)">×1.00</span>
+      </div>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <nav id="rtabs">
+      <button class="rtab on" data-tab="controls"><i class="fa-solid fa-sliders"></i>Controls</button>
+      <button class="rtab" data-tab="deriv"><i class="fa-solid fa-book-open"></i>Derivations</button>
+      <button class="rtab" data-tab="solver"><i class="fa-solid fa-square-root-variable"></i>Solver</button>
+    </nav>
+    <div id="pane"></div>
+  </aside>
+</main>
+
+<footer>
+  <span id="ftMod">MODULE 01 — DISCRETE PARTICLE SYSTEMS</span>
+  <span>INTEGRATOR: SEMI-IMPLICIT EULER · Δt = 8.33 ms · 120 Hz | <span id="ftSub"></span></span>
+  <span>THREE.js r128 · KATEX · CANVAS-2D TELEMETRY</span>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/katex.min.js"></script>
+<script>
+'use strict';
+/* =====================================================================
+   SystemaPhysics 3D — full engine
+   ===================================================================== */
+const $=s=>document.querySelector(s);
+function el(h){const d=document.createElement('div');d.innerHTML=h.trim();return d.firstElementChild;}
+function clear(n){while(n.firstChild)n.removeChild(n.firstChild);return n;}
+function tex(node,str,disp){if(window.katex){try{katex.render(str,node,{displayMode:!!disp,throwOnError:false});return;}catch(e){}}node.textContent=str;}
+const fmt=(x,d=2)=>{const v=Math.abs(x)<5e-10?0:x;return v.toFixed(d);};
+const V3=THREE.Vector3;
+const S={module:'particles',rtab:'controls',running:true,speed:1,theme:'dark',fps:60};
+let solveDirtyFlag=true,lastSolve=0,lastGraph=0;
+
+/* ---------------- three core ---------------- */
+let scene,camera,renderer,controls,envGroup,stars;
+const _v=new V3(),_w=new V3(),ORIGIN=new V3(0,0,0);
+const COL={pos:0x60a5fa,vel:0x4ade80,for:0xf87171,com:0xfbbf24};
+
+function initThree(){
+  scene=new THREE.Scene();
+  scene.fog=new THREE.FogExp2(0x070b15,.013);
+  camera=new THREE.PerspectiveCamera(55,1,.1,600);camera.position.set(10.5,7.6,13.5);
+  renderer=new THREE.WebGLRenderer({antialias:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.outputEncoding=THREE.sRGBEncoding;
+  $('#three-host').appendChild(renderer.domElement);
+  controls=new THREE.OrbitControls(camera,renderer.domElement);
+  controls.enableDamping=true;controls.dampingFactor=.08;
+  controls.maxPolarAngle=Math.PI*.495;controls.minDistance=3;controls.maxDistance=90;
+  controls.target.set(0,1.5,0);
+  scene.add(new THREE.HemisphereLight(0xbcd7ff,0x0b1020,.8));
+  const key=new THREE.DirectionalLight(0xffffff,.95);key.position.set(9,15,7);key.castShadow=true;
+  key.shadow.mapSize.set(2048,2048);
+  key.shadow.camera.left=-15;key.shadow.camera.right=15;key.shadow.camera.top=15;key.shadow.camera.bottom=-15;
+  key.shadow.camera.near=1;key.shadow.camera.far=45;scene.add(key);
+  const rim=new THREE.DirectionalLight(0x22d3ee,.22);rim.position.set(-11,6,-9);scene.add(rim);
+  envGroup=new THREE.Group();scene.add(envGroup);
+  buildEnv();
+}
+function buildEnv(){
+  while(envGroup.children.length){const c=envGroup.children.pop();if(c.geometry)c.geometry.dispose();if(c.material)c.material.dispose&&c.material.dispose();}
+  const dark=S.theme==='dark';
+  const grid=new THREE.GridHelper(30,30,dark?0x2b4a6b:0x8fa6c4,dark?0x152238:0xc2d0e4);
+  grid.material.transparent=true;grid.material.opacity=dark?.75:.9;envGroup.add(grid);
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(80,80),new THREE.ShadowMaterial({opacity:dark?.3:.22}));
+  ground.rotation.x=-Math.PI/2;ground.position.y=-.01;ground.receiveShadow=true;envGroup.add(ground);
+  const axes=new THREE.AxesHelper(1.9);axes.material.transparent=true;axes.material.opacity=.5;envGroup.add(axes);
+  const n=420,p=new Float32Array(n*3);
+  for(let i=0;i<n;i++){const r=55+Math.random()*70,th=Math.random()*Math.PI*2,ph=Math.acos(2*Math.random()-1);
+    p[i*3]=r*Math.sin(ph)*Math.cos(th);p[i*3+1]=Math.abs(r*Math.cos(ph))*.8+2;p[i*3+2]=r*Math.sin(ph)*Math.sin(th);}
+  const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.BufferAttribute(p,3));
+  stars=new THREE.Points(sg,new THREE.PointsMaterial({color:dark?0xcdd8ee:0x5c7093,size:.5,sizeAttenuation:true,transparent:true,opacity:dark?.8:.4}));
+  envGroup.add(stars);
+  renderer.setClearColor(dark?0x070b15:0xe8edf5);
+  scene.fog.color.set(dark?0x070b15:0xe8edf5);
+}
+function resize(){const h=$('#three-host');const w=h.clientWidth||640,ht=h.clientHeight||420;
+  renderer.setSize(w,ht);camera.aspect=w/ht;camera.updateProjectionMatrix();}
+
+/* ---------------- three helpers ---------------- */
+function wipe(g){for(let i=g.children.length-1;i>=0;i--){const c=g.children[i];g.remove(c);
+  c.traverse(o=>{if(o.geometry)o.geometry.dispose();
+    if(o.userData.own&&o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m.map)m.map.dispose();m.dispose();});});}}
+function setArrow(a,origin,dir,len,on){
+  if(!(on&&len>1e-3)){a.visible=false;return;}
+  a.visible=true;a.position.copy(origin);a.setDirection(dir);
+  a.setLength(len,Math.min(.34,len*.42),Math.min(.16,len*.24));
+}
+function textSprite(str,color,sc=1){
+  const cv=document.createElement('canvas');cv.width=512;cv.height=128;
+  const g=cv.getContext('2d');g.font='700 52px "Space Grotesk",sans-serif';g.textAlign='center';g.textBaseline='middle';
+  g.shadowColor=color;g.shadowBlur=16;g.fillStyle=color;g.fillText(str,256,64);
+  const t=new THREE.CanvasTexture(cv);t.minFilter=THREE.LinearFilter;
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false}));
+  sp.scale.set(2.6*sc,.65*sc,1);sp.userData.own=true;return sp;
+}
+function dashedCircle(r,x,y,z,color,op=.7){
+  const pts=[];for(let i=0;i<=72;i++){const a=i/72*Math.PI*2;pts.push(new V3(x+r*Math.cos(a),y+r*Math.sin(a),z));}
+  const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
+    new THREE.LineDashedMaterial({color,dashSize:.28,gapSize:.16,transparent:true,opacity:op}));
+  line.computeLineDistances();line.userData.own=true;return line;
+}
+function dashedSeg(a,b,color){
+  const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([a,b]),
+    new THREE.LineDashedMaterial({color,dashSize:.2,gapSize:.12,transparent:true,opacity:.85}));
+  line.computeLineDistances();line.userData.own=true;return line;
+}
+function makeTrail(color,max=800){
+  const pos=new Float32Array(max*3);
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setDrawRange(0,0);
+  const line=new THREE.Line(g,new THREE.LineBasicMaterial({color,transparent:true,opacity:.85}));
+  line.frustumCulled=false;
+  return{line,count:0,
+    push(v){if(this.count<max){pos.set([v.x,v.y,v.z],this.count*3);this.count++;}
+      else{pos.copyWithin(0,3);pos.set([v.x,v.y,v.z],(max-1)*3);}
+      g.attributes.position.needsUpdate=true;g.setDrawRange(0,this.count);},
+    clear(){this.count=0;g.setDrawRange(0,0);}};
+}
+const shadowOf=m=>{m.castShadow=true;return m;};
+const MSTD=(c,met=.5,ro=.4,e=0x000000,ei=.15)=>new THREE.MeshStandardMaterial({color:c,metalness:met,roughness:ro,emissive:e,emissiveIntensity:ei});
+
+/* ---------------- UI widgets ---------------- */
+function ctlSlider(root,o){
+  const w=el('<div class="ctl"><div class="ctl-head"><span class="ctl-label">'+o.label+'</span><span class="ctl-val"></span></div>'+
+    '<input type="range" min="'+o.min+'" max="'+o.max+'" step="'+o.step+'" value="'+o.val+'"></div>');
+  const inp=w.querySelector('input'),out=w.querySelector('.ctl-val');
+  const paint=()=>{out.textContent=(o.fmt?o.fmt(+inp.value):fmt(+inp.value))+(o.unit?' '+o.unit:'');};
+  paint();
+  inp.addEventListener('input',()=>{paint();if(o.cb)o.cb(+inp.value);solveDirtyFlag=true;});
+  root.append(w);
+  return{set(v){inp.value=v;paint();},get:()=>+inp.value};
+}
+function ctlToggle(root,o){
+  const l=el('<label class="tgl"><input type="checkbox" '+(o.val?'checked':'')+'>'+o.label+'</label>');
+  l.querySelector('input').addEventListener('change',e=>{o.cb(e.target.checked);solveDirtyFlag=true;});
+  root.append(l);return l;
+}
+function ctlSeg(root,opts,cur,cb){
+  const s=el('<div class="seg">'+opts.map(o=>'<button data-id="'+o.id+'" class="'+(o.id===cur?'on':'')+'">'+o.label+'</button>').join('')+'</div>');
+  s.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
+    s.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');cb(b.dataset.id);}));
+  root.append(s);return s;
+}
+function ctlBtns(root,btns){
+  const r=el('<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">'+btns.map(b=>'<button class="btn '+(b.cls||'')+'">'+(b.icon?'<i class="fa-solid '+b.icon+'"></i>':'')+b.label+'</button>').join('')+'</div>');
+  r.querySelectorAll('button').forEach((b,i)=>b.addEventListener('click',btns[i].cb));
+  root.append(r);
+}
+const secH=(root,t)=>root.append(el('<div class="sec-h">'+t+'</div>'));
+const noteP=(root,t)=>root.append(el('<p class="note" style="margin-top:8px">'+t+'</p>'));
+
+function derivPane(root,title,intro,steps){
+  clear(root);
+  const w=el('<div class="fade-in"><div class="pane-title"><i class="fa-solid fa-book-open" style="color:var(--acc);margin-right:8px"></i>'+title+'</div></div>');
+  if(intro)w.append(el('<div class="callout cy" style="margin-bottom:13px">'+intro+'</div>'));
+  steps.forEach((s,i)=>{
+    const d=el('<div class="dstep"><div class="dstep-h"><span class="dstep-n">'+(i+1)+'</span><span>'+s.h+'</span></div><div class="dm"></div>'+(s.note?'<div class="callout">'+s.note+'</div>':'')+'</div>');
+    const dm=d.querySelector('.dm');
+    s.tex.forEach(t=>{const m=el('<div class="mathline"></div>');tex(m,t,true);dm.append(m);});
+    w.append(d);
+  });
+  root.append(w);
+}
+function solverPane(root,title,rows){
+  clear(root);
+  const w=el('<div class="fade-in"><div class="pane-title"><i class="fa-solid fa-square-root-variable" style="color:var(--gold);margin-right:8px"></i>'+title+
+    ' <span class="font-mono" style="font-size:.6rem;color:var(--green);margin-left:8px">● LIVE SUBSTITUTION</span></div></div>');
+  rows.forEach(r=>{
+    const d=el('<div class="srow"><div class="slab">'+r.lab+'</div></div>');
+    r.tex.forEach(t=>{const m=el('<div class="mathline"></div>');tex(m,t,r.disp!==false);d.append(m);});
+    if(r.note)d.append(el('<div class="note" style="margin-top:4px">'+r.note+'</div>'));
+    w.append(d);
+  });
+  root.append(w);
+}
+
+/* =====================================================================
+   MODULE 1 — DISCRETE PARTICLE SYSTEMS & CENTER OF MASS
+   ===================================================================== */
+const M1=(()=>{
+  const group=new THREE.Group();
+  const PAL=[0x22d3ee,0xa78bfa,0xfb7185,0xa3e635,0xfb923c];
+  const DEF=[
+    {m:2.0,p:[-3.2,1.6,.5],v:[1.15,.35,-.2],f:[0,-1.6,0]},
+    {m:3.2,p:[2.7,2.4,-1.2],v:[-.7,.1,.45],f:[2.6,0,0]},
+    {m:1.6,p:[.4,1.1,2.3],v:[.2,.5,-.6],f:[0,0,2.1]}
+  ];
+  const BND={x:7.3,z:7.3,y0:.3,y1:8.6};
+  let ps=[],t=0;
+  const show={vel:true,force:true,pos:true,trail:true};
+  const comMesh=shadowOf(new THREE.Mesh(new THREE.SphereGeometry(.2,24,24),MSTD(0xfbbf24,.4,.3,0xfbbf24,.7)));
+  const comLight=new THREE.PointLight(0xfbbf24,.8,7);comMesh.add(comLight);
+  const comLabel=textSprite('COM','#fbbf24',.9);comLabel.position.set(0,.75,0);comMesh.add(comLabel);
+  const trail=makeTrail(COL.com);
+  group.add(comMesh,trail.line);
+
+  function radius(m){return .28*Math.cbrt(m);}
+  function build(cfgs){
+    ps.forEach(q=>{[q.mesh,q.aPos,q.aVel,q.aFor].forEach(o=>group.remove(o));wipe(q.mesh);wipe(q.aPos);wipe(q.aVel);wipe(q.aFor);});
+    ps=[];
+    cfgs.forEach((c,i)=>{
+      const col=PAL[i%PAL.length];
+      const mesh=shadowOf(new THREE.Mesh(new THREE.SphereGeometry(1,26,26),MSTD(col,.45,.35,col,.28)));
+      mesh.scale.setScalar(radius(c.m));
+      const mk=cc=>{const a=new THREE.ArrowHelper(new V3(1,0,0),ORIGIN,1,cc,.3,.15);a.traverse(o=>o.userData.own=true);return a;};
+      const q={m:c.m,p:new V3(...c.p),v:new V3(...c.v),f:new V3(...c.f),
+        p0:new V3(...c.p),v0:new V3(...c.v),mesh,aPos:mk(COL.pos),aVel:mk(COL.vel),aFor:mk(COL.for)};
+      group.add(mesh,q.aPos,q.aVel,q.aFor);
+      ps.push(q);
+    });
+    trail.clear();t=0;
+  }
+  build(DEF);
+
+  function compute(){
+    let M=0;const R=new V3(),Vv=new V3(),F=new V3();
+    ps.forEach(q=>{M+=q.m;R.addScaledVector(q.p,q.m);Vv.addScaledVector(q.v,q.m);F.add(q.f);});
+    R.divideScalar(M);Vv.divideScalar(M);
+    return{M,R,V:Vv,F,A:F.clone().divideScalar(M)};
+  }
+  function update(dt){
+    t+=dt;
+    ps.forEach(q=>{
+      _v.copy(q.f).divideScalar(q.m);
+      q.v.addScaledVector(_v,dt);
+      q.p.addScaledVector(q.v,dt);
+      if(q.p.x>BND.x){q.p.x=BND.x;q.v.x*=-1;}if(q.p.x<-BND.x){q.p.x=-BND.x;q.v.x*=-1;}
+      if(q.p.z>BND.z){q.p.z=BND.z;q.v.z*=-1;}if(q.p.z<-BND.z){q.p.z=-BND.z;q.v.z*=-1;}
+      if(q.p.y<BND.y0){q.p.y=BND.y0;q.v.y*=-1;}if(q.p.y>BND.y1){q.p.y=BND.y1;q.v.y*=-1;}
+    });
+    const c=compute();
+    ps.forEach(q=>{
+      q.mesh.position.copy(q.p);
+      setArrow(q.aPos,ORIGIN,_v.copy(q.p).normalize(),Math.min(q.p.length(),9),show.pos);
+      setArrow(q.aVel,q.p,_v.copy(q.v).normalize(),Math.min(q.v.length()*.55,5),show.vel);
+      setArrow(q.aFor,q.p,_v.copy(q.f).normalize(),Math.min(q.f.length()*.3,5),show.force);
+    });
+    comMesh.position.copy(c.R);
+    trail.line.visible=show.trail;
+    if(show.trail&&(!M1._lp||M1._lp.distanceTo(c.R)>.03)){trail.push(c.R);M1._lp=c.R.clone();}
+  }
+  function ambient(time){
+    const s=1+.18*Math.sin(time*5);comMesh.scale.setScalar(s);
+    comLight.intensity=.7+.25*Math.sin(time*5);
+  }
+  function controls(root){
+    secH(root,'SYSTEM CONFIGURATION');
+    const nrow=el('<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><span class="ctl-label">Number of particles N</span>'+
+      '<button class="btn btn-ic sm" id="nMinus">−</button><span class="font-mono" id="nVal" style="color:var(--acc2);min-width:16px;text-align:center"></span>'+
+      '<button class="btn btn-ic sm" id="nPlus">+</button></div>');
+    root.append(nrow);
+    const paintN=()=>nrow.querySelector('#nVal').textContent=ps.length;paintN();
+    nrow.querySelector('#nPlus').onclick=()=>{if(ps.length<5){ps.length;const i=ps.length;
+      build([...snapshot(),{m:1.5+i*.4,p:[Math.cos(i*2.1)*3,1+i*.7,Math.sin(i*2.1)*3],v:[.3,-.2,.4],f:[1,1,-1]}]);refresh();}};
+    nrow.querySelector('#nMinus').onclick=()=>{if(ps.length>2){build(snapshot().slice(0,-1));refresh();}};
+    ctlToggle(root,{label:'Show velocity vectors v⃗ᵢ',val:show.vel,cb:v=>show.vel=v});
+    ctlToggle(root,{label:'Show force vectors F⃗ᵢ',val:show.force,cb:v=>show.force=v});
+    ctlToggle(root,{label:'Show position vectors r⃗ᵢ',val:show.pos,cb:v=>show.pos=v});
+    ctlToggle(root,{label:'Show COM trail (gold)',val:show.trail,cb:v=>{show.trail=v;if(!v)trail.clear();}});
+    secH(root,'PARTICLE STATES — drag to steer');
+    ps.forEach((q,i)=>{
+      const hex='#'+PAL[i%PAL.length].toString(16).padStart(6,'0');
+      const d=el('<details class="pcard" '+(i===0?'open':'')+'><summary><i class="fa-solid fa-chevron-right chev"></i>'+
+        '<span class="pdot" style="background:'+hex+';box-shadow:0 0 8px '+hex+'"></span>Particle '+(i+1)+
+        '<span class="mass">m = '+fmt(q.m)+' kg</span></summary><div class="body"></div></details>');
+      const body=d.querySelector('.body');
+      const massOut=d.querySelector('.mass');
+      ctlSlider(body,{label:'mass m'+(i+1),min:.4,max:8,step:.1,val:q.m,unit:'kg',cb:v=>{q.m=v;q.mesh.scale.setScalar(radius(v));massOut.textContent='m = '+fmt(v)+' kg';}});
+      [['x',0],['y',1],['z',2]].forEach(([ax,k])=>{
+        ctlSlider(body,{label:'position '+ax+'_'+(i+1),min:-6,max:6,step:.1,val:q.p.getComponent(k),unit:'m',
+          cb:v=>{q.p.setComponent(k,v);q.p0.setComponent(k,v);}});
+      });
+      [['x',0],['y',1],['z',2]].forEach(([ax,k])=>{
+        ctlSlider(body,{label:'force F'+ax+'_'+(i+1),min:-10,max:10,step:.1,val:q.f.getComponent(k),unit:'N',
+          cb:v=>q.f.setComponent(k,v)});
+      });
+      root.append(d);
+    });
+    noteP(root,'External forces act constantly on each particle; walls are perfectly elastic, so internal bounces conserve momentum. Watch the gold COM obey F⃗<sub>ext</sub> = M·a⃗<sub>cm</sub>.');
+    function refresh(){if(S.rtab==='controls')buildPane();solveDirtyFlag=true;setCaption();}
+  }
+  function snapshot(){return ps.map(q=>({m:q.m,p:[q.p0.x,q.p0.y,q.p0.z],v:[q.v0.x,q.v0.y,q.v0.z],f:[q.f.x,q.f.y,q.f.z]}));}
+  function reset(){const s=snapshot();build(s);}
+  function deriv(root){
+    derivPane(root,'Newton’s Second Law for a System of Particles',
+      'Internal forces cancel pairwise; only external forces steer the center of mass.',
+      [
+        {h:'Define the center of mass',tex:[String.raw`\vec R_{cm}=\frac{1}{M}\sum_{i=1}^{N} m_i\,\vec r_i,\qquad M=\sum_{i=1}^{N}m_i`],
+         note:'The COM is the mass-weighted average position — the point where the first moment of mass vanishes.'},
+        {h:'Differentiate once → COM velocity',tex:[String.raw`\vec V_{cm}=\frac{d\vec R_{cm}}{dt}=\frac{1}{M}\sum_i m_i\frac{d\vec r_i}{dt}=\frac{1}{M}\sum_i m_i\vec v_i=\frac{\vec P_{tot}}{M}`],
+         note:'Masses are constant, so the derivative passes through. Total momentum equals total mass times COM velocity.'},
+        {h:'Differentiate again → COM acceleration',tex:[String.raw`M\vec A_{cm}=\frac{d\vec P_{tot}}{dt}=\sum_i m_i\vec a_i=\sum_i \vec F_i`],
+         note:'ΣFᵢ collects every force on every particle — external and internal alike.'},
+        {h:'Newton’s 3rd law annihilates internal forces',tex:[String.raw`\sum_i\vec F_i=\sum_i\vec F_i^{\,ext}+\sum_i\sum_{j\neq i}\vec f_{ij},\qquad \vec f_{ij}=-\vec f_{ji}\;\Rightarrow\;\sum_{i,j}\vec f_{ij}=\vec 0`],
+         note:'Every internal pair appears twice with opposite sign — springs, collisions, explosions: none can move the COM.'},
+        {h:'Newton’s 2nd law for the whole system',tex:[String.raw`\boxed{\;\vec F_{ext}=M\,\vec A_{cm}\;}`],
+         note:'The system translates as if all mass sat at the COM with all external forces acting there. If F⃗_ext = 0 then V⃗_cm = const — momentum conservation, regardless of internal chaos.'}
+      ]);
+  }
+  function solve(root){
+    const c=compute();
+    let Sr=new V3(),Sv=new V3();ps.forEach(q=>{Sr.addScaledVector(q.p,q.m);Sv.addScaledVector(q.v,q.m);});
+    const vec=v=>String.raw`\begin{pmatrix}`+fmt(v.x)+String.raw`\\`+fmt(v.y)+String.raw`\\`+fmt(v.z)+String.raw`\end{pmatrix}`;
+    solverPane(root,'Discrete System — Numerical Evaluation',[
+      {lab:'TOTAL MASS',tex:[String.raw`M=\sum_i m_i=`+ps.map(q=>fmt(q.m,1)).join('+')+`=${fmt(c.M)}\ \mathrm{kg}`]},
+      {lab:'FIRST MOMENT  Σ mᵢ r⃗ᵢ',tex:[String.raw`\sum_i m_i\vec r_i = `+vec(Sr)]},
+      {lab:'CENTER OF MASS',tex:[String.raw`\vec R_{cm}=\frac{\sum m_i\vec r_i}{M}=\frac{1}{`+fmt(c.M)+`}`+vec(Sr)+`=`+vec(c.R)]},
+      {lab:'COM VELOCITY',tex:[String.raw`\vec V_{cm}=\frac{\sum m_i\vec v_i}{M}=`+vec(c.V)+`,\qquad |\vec V_{cm}|=`+fmt(c.V.length())+`\ \mathrm{m/s}`]},
+      {lab:'NET EXTERNAL FORCE',tex:[String.raw`\vec F_{ext}=\sum_i\vec F_i=`+vec(c.F)+`,\qquad |\vec F_{ext}|=`+fmt(c.F.length())+`\ \mathrm{N}`]},
+      {lab:'COM ACCELERATION',tex:[String.raw`\vec A_{cm}=\frac{\vec F_{ext}}{M}=`+vec(c.A)+`,\qquad |\vec A_{cm}|=`+fmt(c.A.length())+`\ \mathrm{m/s^2}`],
+       note:'Verify in the viewport: the gold point accelerates exactly along the red net-force direction.'}
+    ]);
+  }
+  function telemetry(){
+    const c=compute();
+    return[
+      {l:'t',v:fmt(t,1)+' s'},
+      {l:'M',v:fmt(c.M)+' kg'},
+      {l:'|F⃗ext|',v:fmt(c.F.length())+' N'},
+      {l:'COM',v:'('+fmt(c.R.x,1)+', '+fmt(c.R.y,1)+', '+fmt(c.R.z,1)+')',cls:'g'},
+      {l:'|V⃗cm|',v:fmt(c.V.length())+' m/s',cls:'v'},
+      {l:'|A⃗cm|',v:fmt(c.A.length())+' m/s²',cls:'r'}
+    ];
+  }
+  function caption(){
+    $('#capT').textContent='Module 01 · Discrete Particle System — N = '+ps.length;
+    $('#capF').textContent='R⃗_cm = Σmᵢr⃗ᵢ/M    ·    F⃗_ext = M·A⃗_cm';
+    $('#capD').textContent='Blue: position r⃗ᵢ · Green: velocity v⃗ᵢ · Red: external F⃗ᵢ · Gold: pulsing center of mass with its trajectory trail.';
+  }
+  return{id:'particles',group,update,ambient,controls,deriv,solve,reset,telemetry,caption,
+    name:'MODULE 01 — DISCRETE PARTICLE SYSTEMS',cam:[0,2,0]};
+})();
+
+/* =====================================================================
+   MODULE 2 — CONTINUOUS BODIES & GEOMETRIC CUTOUTS
+   ===================================================================== */
+const M2=(()=>{
+  const group=new THREE.Group();
+  const gWire=new THREE.Group(),gDisc=new THREE.Group(),gCav=new THREE.Group();
+  group.add(gWire,gDisc,gCav);
+  let mode='wire',t=0;
+  const st={R:3,Rm:4,Rh:2,x0:2,y0:0};
+  let uiHandles={};
+  const matWire=MSTD(0x67e8f9,.7,.25,0x0e7490,.3);
+  const matDisc=MSTD(0x38bdf8,.4,.45,0x075985,.2);
+  const matPlate=MSTD(0x93c5fd,.45,.5,0x1e3a8a,.15);
+
+  function marker(pos,label){
+    const s=shadowOf(new THREE.Mesh(new THREE.SphereGeometry(.15,20,20),MSTD(0xfbbf24,.4,.3,0xfbbf24,.8)));
+    s.position.copy(pos);
+    const sp=textSprite(label,'#fbbf24',1.05);sp.position.set(0,.62,0);s.add(sp);s.userData.own=true;
+    return s;
+  }
+  function rebuild(){
+    wipe(gWire);wipe(gDisc);wipe(gCav);
+    gWire.visible=mode==='wire';gDisc.visible=mode==='disc';gCav.visible=mode==='cavity';
+    if(mode==='wire'){
+      const R=st.R;
+      const tor=shadowOf(new THREE.Mesh(new THREE.TorusGeometry(R,.06,14,100,Math.PI),matWire));gWire.add(tor);
+      [[-R,0],[R,0]].forEach(([x,y])=>{const s=shadowOf(new THREE.Mesh(new THREE.SphereGeometry(.11,14,14),matWire));s.position.set(x,y,0);gWire.add(s);});
+      const bead=new THREE.Mesh(new THREE.SphereGeometry(.13,16,16),MSTD(0xfbbf24,.3,.3,0xfbbf24,.9));bead.name='bead';gWire.add(bead);
+      const ycm=2*R/Math.PI;
+      gWire.add(marker(new V3(0,ycm,0),'y = 2R/π = '+fmt(ycm)));
+      gWire.add(dashedSeg(new V3(0,0,0),new V3(0,ycm,0),0xfbbf24));
+    }
+    if(mode==='disc'){
+      const R=st.R;
+      const sh=new THREE.Shape();sh.absarc(0,0,R,0,Math.PI,false);sh.closePath();
+      const geo=new THREE.ExtrudeGeometry(sh,{depth:.16,bevelEnabled:false,curveSegments:72});geo.translate(0,0,-.08);
+      gDisc.add(shadowOf(new THREE.Mesh(geo,matDisc)));
+      gDisc.add(dashedCircle(R,0,0,.12,0x60a5fa,.35));
+      const ycm=4*R/(3*Math.PI);
+      gDisc.add(marker(new V3(0,ycm,0),'y = 4R/3π = '+fmt(ycm)));
+      gDisc.add(dashedSeg(new V3(0,0,0),new V3(0,ycm,0),0xfbbf24));
+    }
+    if(mode==='cavity'){
+      const{Rm,Rh,x0,y0}=st;
+      const sh=new THREE.Shape();sh.absarc(0,0,Rm,0,Math.PI*2,false);
+      const hp=new THREE.Path();hp.absarc(x0,y0,Rh,0,Math.PI*2,true);sh.holes.push(hp);
+      const geo=new THREE.ExtrudeGeometry(sh,{depth:.16,bevelEnabled:false,curveSegments:80});geo.translate(0,0,-.08);
+      gCav.add(shadowOf(new THREE.Mesh(geo,matPlate)));
+      gCav.add(dashedCircle(Rh,x0,y0,.13,0xf87171,.9));
+      const holeArrow=new THREE.ArrowHelper(new V3(1,0,0),ORIGIN,1,COL.pos,.3,.15);holeArrow.traverse(o=>o.userData.own=true);
+      setArrow(holeArrow,ORIGIN,_v.set(x0,y0,0).normalize(),Math.hypot(x0,y0),true);gCav.add(holeArrow);
+      const den=Rm*Rm-Rh*Rh;
+      const xc=-Rh*Rh*x0/den,yc=-Rh*Rh*y0/den;
+      gCav.add(marker(new V3(xc,yc,.15),'COM ('+fmt(xc)+', '+fmt(yc)+')'));
+      const a2=new THREE.ArrowHelper(new V3(1,0,0),ORIGIN,1,COL.com,.3,.15);a2.traverse(o=>o.userData.own=true);
+      setArrow(a2,ORIGIN,_v.set(xc,yc,0).normalize(),Math.hypot(xc,yc),true);gCav.add(a2);
+    }
+  }
+  rebuild();
+  function clampHole(){
+    const lim=Math.max(.05,st.Rm-st.Rh-.06);
+    const d=Math.hypot(st.x0,st.y0);
+    if(d>lim){st.x0*=lim/d;st.y0*=lim/d;
+      if(uiHandles.x0)uiHandles.x0.set(st.x0);if(uiHandles.y0)uiHandles.y0.set(st.y0);}
+  }
+  function update(dt){t+=dt;}
+  function ambient(time){
+    const bead=gWire.getObjectByName('bead');
+    if(bead){const u=Math.sin(time*.9)*.5+.5,a=u*Math.PI;bead.position.set(st.R*Math.cos(a),st.R*Math.sin(a),.09);}
+    [gWire,gDisc,gCav].forEach(g=>{if(!g.visible)return;g.children.forEach(c=>{if(c.material&&c.material.emissive&&c.geometry&&c.geometry.type==='SphereGeometry'&&c.userData.own){c.scale.setScalar(1+.15*Math.sin(time*5));}});});
+  }
+  function controls(root){
+    ctlSeg(root,[{id:'wire',label:'Semicirc. Wire'},{id:'disc',label:'Semicirc. Disc'},{id:'cavity',label:'Plate + Cavity'}],mode,m=>{
+      mode=m;rebuild();refreshSide();setCaption();});
+    uiHandles={};
+    if(mode!=='cavity'){
+      secH(root,'GEOMETRY');
+      ctlSlider(root,{label:'Radius R',min:1,max:5,step:.05,val:st.R,unit:'m',cb:v=>{st.R=v;rebuild();}});
+      noteP(root,'Uniform density '+(mode==='wire'?'λ = 1 kg/m (wire)' : 'σ = 1 kg/m² (plate)')+' — density scales the mass but never shifts the COM.');
+    }else{
+      secH(root,'PLATE GEOMETRY');
+      uiHandles.Rm=ctlSlider(root,{label:'Main disc radius R_m',min:2,max:5,step:.05,val:st.Rm,unit:'m',cb:v=>{st.Rm=v;clampHole();rebuild();}});
+      uiHandles.Rh=ctlSlider(root,{label:'Cavity radius R_h',min:.4,max:2.4,step:.05,val:st.Rh,unit:'m',cb:v=>{st.Rh=v;clampHole();rebuild();}});
+      uiHandles.x0=ctlSlider(root,{label:'Cavity offset x₀',min:-4,max:4,step:.05,val:st.x0,unit:'m',cb:v=>{st.x0=v;clampHole();rebuild();}});
+      uiHandles.y0=ctlSlider(root,{label:'Cavity offset y₀',min:-4,max:4,step:.05,val:st.y0,unit:'m',cb:v=>{st.y0=v;clampHole();rebuild();}});
+      noteP(root,'Red dashed ring = removed material. Blue arrow = hole position vector. Gold = COM of what remains, pushed directly away from the hole.');
+    }
+    function refreshSide(){if(S.rtab==='deriv'||S.rtab==='controls')buildPane();solveDirtyFlag=true;}
+  }
+  function reset(){st.R=3;st.Rm=4;st.Rh=2;st.x0=2;st.y0=0;rebuild();}
+  function deriv(root){
+    if(mode==='wire')derivPane(root,'Semicircular Wire — y_cm = 2R/π',
+      'A uniform arc of radius R, linear density λ. The animated gold bead is the integration element dm.',
+      [
+        {h:'Element at angle θ',tex:[String.raw`\vec r(\theta)=(R\cos\theta,\ R\sin\theta),\qquad dm=\lambda\,ds=\lambda R\,d\theta,\qquad M=\lambda\pi R`]},
+        {h:'Symmetry fixes x',tex:[String.raw`x_{cm}=0\quad\text{(mirror symmetry about the }y\text{-axis)}`]},
+        {h:'Integrate y',tex:[String.raw`y_{cm}=\frac{1}{M}\int y\,dm=\frac{1}{\lambda\pi R}\int_0^{\pi}(R\sin\theta)(\lambda R\,d\theta)=\frac{R}{\pi}\int_0^{\pi}\sin\theta\,d\theta`]},
+        {h:'Evaluate',tex:[String.raw`\int_0^{\pi}\sin\theta\,d\theta=\big[-\cos\theta\big]_0^{\pi}=2`]},
+        {h:'Result',tex:[String.raw`\boxed{\;y_{cm}=\frac{2R}{\pi}\approx0.637\,R\;}`],
+         note:'Every gram of wire sits at full radius R, so the arc’s COM climbs high — almost two-thirds of the radius.'}
+      ]);
+    else if(mode==='disc')derivPane(root,'Solid Semicircular Disc — y_cm = 4R/3π',
+      'Uniform lamina, surface density σ, integrated in polar coordinates.',
+      [
+        {h:'Area element in polars',tex:[String.raw`dm=\sigma\,dA=\sigma\,r\,dr\,d\theta,\qquad y=r\sin\theta,\qquad M=\sigma\frac{\pi R^2}{2}`]},
+        {h:'Double integral',tex:[String.raw`y_{cm}=\frac{1}{M}\iint y\,dm=\frac{2}{\pi R^2}\int_0^{\pi}\sin\theta\,d\theta\int_0^{R}r^2\,dr`]},
+        {h:'Evaluate the factors',tex:[String.raw`\int_0^{\pi}\sin\theta\,d\theta=2,\qquad \int_0^{R}r^2\,dr=\frac{R^3}{3}`]},
+        {h:'Result',tex:[String.raw`\boxed{\;y_{cm}=\frac{2}{\pi R^2}\cdot\frac{2R^3}{3}=\frac{4R}{3\pi}\approx0.424\,R\;}`],
+         note:'Lower than the wire’s 2R/π: horizontal strips are widest near the diameter, packing more area at small heights.'}
+      ]);
+    else derivPane(root,'Disc with a Hole — the Negative-Mass Method',
+      'Removing mass is linearly identical to adding negative mass — superposition does the rest.',
+      [
+        {h:'Superposition',tex:[String.raw`\text{remaining plate}=\text{full disc}(+\sigma)\;+\;\text{hole disc}(-\sigma)`],
+         note:'The COM functional is linear in the mass distribution, so subtraction ≡ addition of negative mass.'},
+        {h:'The three masses',tex:[String.raw`m_{full}=\sigma\pi R_m^2,\qquad m_{hole}=\sigma\pi R_h^2,\qquad m_{rem}=\sigma\pi(R_m^2-R_h^2)`]},
+        {h:'Weighted average with a negative term',tex:[String.raw`x_{cm}=\frac{m_{full}\cdot 0-m_{hole}\cdot x_0}{m_{full}-m_{hole}}=\frac{-\sigma\pi R_h^2\,x_0}{\sigma\pi(R_m^2-R_h^2)}`]},
+        {h:'Result',tex:[String.raw`\boxed{\;x_{cm}=-\frac{R_h^2\,x_0}{R_m^2-R_h^2},\qquad y_{cm}=-\frac{R_h^2\,y_0}{R_m^2-R_h^2}\;}`],
+         note:'The COM shifts directly away from the hole; density σ cancels — pure geometry.'},
+        {h:'Classic limit',tex:[String.raw`R_m=2R,\ R_h=R,\ x_0=R\ \Rightarrow\ x_{cm}=-\frac{R^2\cdot R}{4R^2-R^2}=-\frac{R}{3}`]}
+      ]);
+  }
+  function solve(root){
+    if(mode==='wire'){
+      const y=2*st.R/Math.PI;
+      solverPane(root,'Semicircular Wire — Evaluation',[
+        {lab:'MASS',tex:[String.raw`M=\lambda\pi R=\pi\cdot`+fmt(st.R)+`=${fmt(Math.PI*st.R)}\ \mathrm{kg}`]},
+        {lab:'COM HEIGHT',tex:[String.raw`y_{cm}=\frac{2R}{\pi}=\frac{2\cdot`+fmt(st.R)+`}{\pi}=`+fmt(y)+`\ \mathrm{m}`]}
+      ]);
+    }else if(mode==='disc'){
+      const y=4*st.R/(3*Math.PI);
+      solverPane(root,'Semicircular Disc — Evaluation',[
+        {lab:'MASS',tex:[String.raw`M=\sigma\frac{\pi R^2}{2}=\frac{\pi\cdot`+fmt(st.R)+`^2}{2}=${fmt(Math.PI*st.R*st.R/2)}\ \mathrm{kg}`]},
+        {lab:'COM HEIGHT',tex:[String.raw`y_{cm}=\frac{4R}{3\pi}=\frac{4\cdot`+fmt(st.R)+`}{3\pi}=`+fmt(y)+`\ \mathrm{m}`]}
+      ]);
+    }else{
+      const{Rm,Rh,x0,y0}=st,den=Rm*Rm-Rh*Rh;
+      const mf=Math.PI*Rm*Rm,mh=Math.PI*Rh*Rh;
+      const xc=-Rh*Rh*x0/den,yc=-Rh*Rh*y0/den;
+      solverPane(root,'Cavity Plate — Negative-Mass Evaluation',[
+        {lab:'MASSES (σ = 1)',tex:[String.raw`m_{full}=\pi R_m^2=`+fmt(mf)+`,\qquad m_{hole}=\pi R_h^2=`+fmt(mh)+`,\qquad m_{rem}=`+fmt(mf-mh)+`\ \mathrm{kg}`]},
+        {lab:'x-COORDINATE',tex:[String.raw`x_{cm}=\frac{-R_h^2\,x_0}{R_m^2-R_h^2}=\frac{-`+fmt(Rh*Rh)+`\cdot(`+fmt(x0)+`)}{`+fmt(den)+`}=`+fmt(xc)+`\ \mathrm{m}`]},
+        {lab:'y-COORDINATE',tex:[String.raw`y_{cm}=\frac{-R_h^2\,y_0}{R_m^2-R_h^2}=`+fmt(yc)+`\ \mathrm{m}`]},
+        {lab:'SHIFT MAGNITUDE',tex:[String.raw`|\vec r_{cm}|=`+fmt(Math.hypot(xc,yc))+`\ \mathrm{m}\ \text{away from the hole}`]}
+      ]);
+    }
+  }
+  function telemetry(){
+    if(mode==='wire')return[{l:'R',v:fmt(st.R)+' m'},{l:'M',v:fmt(Math.PI*st.R)+' kg'},{l:'y_cm',v:fmt(2*st.R/Math.PI)+' m',cls:'g'},{l:'ratio',v:fmt(2/Math.PI,3)+' R'}];
+    if(mode==='disc')return[{l:'R',v:fmt(st.R)+' m'},{l:'M',v:fmt(Math.PI*st.R*st.R/2)+' kg'},{l:'y_cm',v:fmt(4*st.R/(3*Math.PI))+' m',cls:'g'},{l:'ratio',v:fmt(4/(3*Math.PI),3)+' R'}];
+    const{Rm,Rh,x0,y0}=st,den=Rm*Rm-Rh*Rh,xc=-Rh*Rh*x0/den,yc=-Rh*Rh*y0/den;
+    return[{l:'R_m',v:fmt(Rm)+' m'},{l:'R_h',v:fmt(Rh)+' m'},{l:'M_rem',v:fmt(Math.PI*den)+' kg'},{l:'COM',v:'('+fmt(xc)+', '+fmt(yc)+')',cls:'g'}];
+  }
+  function caption(){
+    if(mode==='wire'){$('#capT').textContent='Module 02 · Semicircular Wire';$('#capF').textContent='y_cm = 2R/π ≈ 0.637 R';
+      $('#capD').textContent='Gold bead = integration element dm = λR dθ sweeping the arc. Dashed gold stem marks the COM height.';}
+    else if(mode==='disc'){$('#capT').textContent='Module 02 · Solid Semicircular Disc';$('#capF').textContent='y_cm = 4R/3π ≈ 0.424 R';
+      $('#capD').textContent='Faint blue circle = parent disc. More area sits low, so the lamina’s COM is below the wire’s.';}
+    else{$('#capT').textContent='Module 02 · Plate with Circular Cavity';$('#capF').textContent='x_cm = −R²ₕ·x₀ / (R²ₘ − R²ₕ)';
+      $('#capD').textContent='Negative-mass method: full disc + (− hole). Drag offsets and watch the gold COM flee the hole.';}
+  }
+  return{id:'bodies',group,update,ambient,controls,deriv,solve,reset,telemetry,caption,
+    name:'MODULE 02 — CONTINUOUS BODIES & CAVITIES',cam:[0,2,8.5]};
+})();
+
+/* =====================================================================
+   MODULE 3 — INTERNAL DYNAMICS & MOMENTUM CONSERVATION
+   ===================================================================== */
+const M3=(()=>{
+  const group=new THREE.Group();
+  const gBlocks=new THREE.Group(),gRing=new THREE.Group();
+  group.add(gBlocks,gRing);
+  let mode='blocks',t=0;
+
+  /* ---- blocks & spring ---- */
+  const b={m1:2,m2:5,k:40,L0:3,comp:1.3,detach:true,ghost:true,spring:true};
+  let x1,x2,v1,v2,x10,x20,armedB,separated,meshB1,meshB2,ghost1,ghost2,arr1,arr2,springLine;
+  const springPos=new Float32Array(66*3);
+  function sizeOf(m){return .68+.22*Math.cbrt(m);}
+  function bInit(){
+    const d=Math.max(.4,b.L0-b.comp);
+    x10=-d*b.m2/(b.m1+b.m2);x20=d*b.m1/(b.m1+b.m2);
+    x1=x10;x2=x20;v1=0;v2=0;armedB=true;separated=false;
+  }
+  (function buildBlocks(){
+    const mk=(c)=>shadowOf(new THREE.Mesh(new THREE.BoxGeometry(1,1,1),MSTD(c,.35,.45,c,.18)));
+    meshB1=mk(0x22d3ee);meshB2=mk(0xa78bfa);
+    const l1=textSprite('m₁','#7ce7ff',.8);meshB1.add(l1);
+    const l2=textSprite('m₂','#c4b5fd',.8);meshB2.add(l2);
+    const eg=new THREE.EdgesGeometry(new THREE.BoxGeometry(1,1,1));
+    const gm=new THREE.LineBasicMaterial({color:0x8ea3c4,transparent:true,opacity:.35});
+    ghost1=new THREE.LineSegments(eg,gm);ghost2=new THREE.LineSegments(eg.clone(),gm.clone());
+    arr1=new THREE.ArrowHelper(new V3(1,0,0),ORIGIN,1,COL.pos,.25,.12);arr2=arr1.clone();
+    [arr1,arr2].forEach(a=>a.traverse(o=>o.userData.own=true));
+    const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.BufferAttribute(springPos,3));
+    springLine=new THREE.Line(sg,new THREE.LineBasicMaterial({color:0x22d3ee}));
+    const comM=shadowOf(new THREE.Mesh(new THREE.SphereGeometry(.14,18,18),MSTD(0xfbbf24,.4,.3,0xfbbf24,.8)));
+    const cl=textSprite('COM — fixed','#fbbf24',.95);cl.position.set(0,1.1,0);comM.add(cl);
+    gBlocks.add(meshB1,meshB2,ghost1,ghost2,arr1,arr2,springLine,comM);
+    bInit();
+  })();
+  function paintBlocks(){
+    const w1=sizeOf(b.m1),w2=sizeOf(b.m2),h1=.55+.12*Math.cbrt(b.m1),h2=.55+.12*Math.cbrt(b.m2);
+    meshB1.scale.set(w1,h1,.8);meshB1.position.set(x1,h1/2,0);
+    meshB2.scale.set(w2,h2,.8);meshB2.position.set(x2,h2/2,0);
+    ghost1.visible=b.ghost;ghost2.visible=b.ghost;
+    ghost1.scale.set(w1,h1,.8);ghost1.position.set(x10,h1/2,0);
+    ghost2.scale.set(w2,h2,.8);ghost2.position.set(x20,h2/2,0);
+    const L=x2-x1;
+    springLine.visible=b.spring&&!separated;
+    const a=x1+w1/2,bx=x2-w2/2,n=66,amp=.22*Math.min(1,b.L0/Math.max(L,.3));
+    for(let i=0;i<n;i++){const u=i/(n-1);let off=0;
+      if(i>1&&i<n-2)off=((i%2)?amp:-amp);
+      springPos[i*3]=a+(bx-a)*u;springPos[i*3+1]=h1/2+off;springPos[i*3+2]=off*.4;}
+    springLine.geometry.attributes.position.needsUpdate=true;
+    const d1=x1-x10,d2=x2-x20;
+    setArrow(arr1,new V3(x10,.06,1.1),_v.set(Math.sign(d1)||1,0,0),Math.abs(d1),Math.abs(d1)>.05);
+    setArrow(arr2,new V3(x20,.06,1.1),_v.set(Math.sign(d2)||1,0,0),Math.abs(d2),Math.abs(d2)>.05);
+  }
+  function bUpdate(dt){
+    if(armedB)return;
+    t+=dt;
+    const L=x2-x1;
+    let F=b.k*(b.L0-L);
+    if(b.detach&&L>=b.L0){if(v2>=v1&&!separated)separated=true;if(separated)F=0;}
+    v1+=(-F/b.m1)*dt;v2+=(F/b.m2)*dt;
+    x1+=v1*dt;x2+=v2*dt;
+  }
+
+  /* ---- ball inside ring ---- */
+  const r={m:1,M:4,R:2,rr:.6,th0:80*Math.PI/180,damp:.1};
+  let th,thd,s0,armedR,meshBall,meshRing,ghostRing,shiftArr,ballGlow;
+  function rParams(){const rho=r.R-r.rr,beta=r.m*rho/(r.M+r.m);return{rho,beta};}
+  function rInit(){th=r.th0;thd=0;const{beta}=rParams();s0=-beta*Math.sin(r.th0);}
+  (function buildRing(){
+    meshRing=shadowOf(new THREE.Mesh(new THREE.TorusGeometry(1,.09,16,90),MSTD(0x64748b,.75,.3,0x1e293b,.2)));
+    meshBall=shadowOf(new THREE.Mesh(new THREE.SphereGeometry(1,24,24),MSTD(0xfbbf24,.5,.35,0xb45309,.35)));
+    const gl=new THREE.PointLight(0xfbbf24,.6,5);meshBall.add(gl);
+    const pts=[];for(let i=0;i<=72;i++){const a=i/72*Math.PI*2;pts.push(new V3(Math.cos(a),Math.sin(a),0));}
+    ghostRing=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
+      new THREE.LineDashedMaterial({color:0x8ea3c4,dashSize:.3,gapSize:.2,transparent:true,opacity:.35}));
+    ghostRing.computeLineDistances();
+    shiftArr=new THREE.ArrowHelper(new V3(1,0,0),ORIGIN,1,COL.pos,.3,.15);shiftArr.traverse(o=>o.userData.own=true);
+    const comM=shadowOf(new THREE.Mesh(new THREE.SphereGeometry(.13,16,16),MSTD(0xfbbf24,.4,.3,0xfbbf24,.85)));
+    comM.position.set(0,.35,0);
+    const cl=textSprite('COM — fixed','#fbbf24',.9);cl.position.set(0,.9,0);comM.add(cl);
+    gRing.add(meshRing,meshBall,ghostRing,shiftArr,comM);
+    rInit();
+  })();
+  function paintRing(){
+    const{rho,beta}=rParams();
+    meshRing.scale.setScalar(r.R);meshRing.position.set(s(),r.R,0);
+    meshRing.geometry.parameters; // scale-based sizing
+    meshBall.scale.setScalar(r.rr);
+    meshBall.position.set(s()+rho*Math.sin(th),r.R-rho*Math.cos(th),0);
+    ghostRing.scale.setScalar(r.R);ghostRing.position.set(s0,r.R,0);
+    const ds=s()-s0;
+    setArrow(shiftArr,new V3(s0,2*r.R+.5,0),_v.set(Math.sign(ds)||1,0,0),Math.abs(ds),Math.abs(ds)>.03);
+  }
+  function s(){const{beta}=rParams();return s0+beta*(Math.sin(r.th0)-Math.sin(th));}
+  function rUpdate(dt){
+    if(armedR)return;
+    t+=dt;
+    const{rho,beta}=rParams();
+    const num=-(9.81*Math.sin(th)+beta*Math.sin(th)*Math.cos(th)*thd*thd)-r.damp*thd;
+    const denom=rho-beta*Math.cos(th)*Math.cos(th);
+    const thdd=num/denom;
+    thd+=thdd*dt;th+=thd*dt;
+    if(Math.abs(th)<.04&&Math.abs(thd)<.1){th*=.94;thd*=.9;}
+  }
+
+  let armedAny=true;
+  function update(dt){if(mode==='blocks')bUpdate(dt);else rUpdate(dt);}
+  function ambient(time){
+    if(mode==='blocks')paintBlocks();else paintRing();
+  }
+  function controls(root){
+    ctlSeg(root,[{id:'blocks',label:'Blocks + Spring'},{id:'ball',label:'Ball in Shell'}],mode,m=>{
+      mode=m;t=0;gBlocks.visible=m==='blocks';gRing.visible=m!=='blocks';
+      if(mode==='blocks')bInit();else rInit();
+      if(S.rtab!=='solver')buildPane();setCaption();buildTelemetryChips();solveDirtyFlag=true;});
+    gBlocks.visible=mode==='blocks';gRing.visible=mode!=='blocks';
+    if(mode==='blocks'){
+      secH(root,'BLOCKS & SPRING');
+      ctlBtns(root,[
+        {label:'Release spring',icon:'fa-play',cls:'btn-acc',cb:()=>{if(armedB){armedB=false;S.running=true;syncPlayBtn();}}},
+        {label:'Re-arm',icon:'fa-rotate-left',cb:()=>{bInit();t=0;}}
+      ]);
+      ctlSlider(root,{label:'mass m₁',min:.5,max:8,step:.1,val:b.m1,unit:'kg',cb:v=>{b.m1=v;bInit();t=0;}});
+      ctlSlider(root,{label:'mass m₂',min:.5,max:8,step:.1,val:b.m2,unit:'kg',cb:v=>{b.m2=v;bInit();t=0;}});
+      ctlSlider(root,{label:'spring constant k',min:5,max:120,step:1,val:b.k,unit:'N/m',cb:v=>b.k=v});
+      ctlSlider(root,{label:'natural length L₀',min:2,max:4.5,step:.05,val:b.L0,unit:'m',cb:v=>{b.L0=v;bInit();t=0;}});
+      ctlSlider(root,{label:'compression Δ',min:.2,max:2,step:.05,val:b.comp,unit:'m',cb:v=>{b.comp=v;bInit();t=0;}});
+      ctlToggle(root,{label:'Blocks separate at natural length',val:b.detach,cb:v=>b.detach=v});
+      ctlToggle(root,{label:'Show ghost start positions + Δx arrows',val:b.ghost,cb:v=>b.ghost=v});
+      noteP(root,'Frictionless floor, zero external horizontal force. The gold COM is bolted to x = 0 while the blocks trade momentum.');
+    }else{
+      secH(root,'BALL ROLLING IN A SHELL');
+      ctlBtns(root,[
+        {label:'Roll the ball',icon:'fa-play',cls:'btn-acc',cb:()=>{if(armedR){armedR=false;S.running=true;syncPlayBtn();}}},
+        {label:'Re-arm',icon:'fa-rotate-left',cb:()=>{rInit();t=0;}}
+      ]);
+      ctlSlider(root,{label:'ball mass m',min:.2,max:5,step:.1,val:r.m,unit:'kg',cb:v=>{r.m=v;rInit();t=0;}});
+      ctlSlider(root,{label:'shell mass M',min:1,max:12,step:.1,val:r.M,unit:'kg',cb:v=>{r.M=v;rInit();t=0;}});
+      ctlSlider(root,{label:'shell radius R',min:1.2,max:3,step:.05,val:r.R,unit:'m',cb:v=>{r.R=v;if(r.rr>r.R-.2){r.rr=r.R-.2;}rInit();t=0;}});
+      ctlSlider(root,{label:'ball radius r',min:.25,max:2,step:.05,val:r.rr,unit:'m',cb:v=>{r.rr=Math.min(v,r.R-.2);rInit();t=0;}});
+      ctlSlider(root,{label:'release angle θ₀',min:30,max:89,step:1,val:r.th0*180/Math.PI,unit:'°',fmt:v=>v.toFixed(0),cb:v=>{r.th0=v*Math.PI/180;rInit();t=0;}});
+      ctlSlider(root,{label:'internal damping',min:0,max:.6,step:.01,val:r.damp,unit:'',cb:v=>r.damp=v});
+      noteP(root,'The shell recoils as the ball swings so the horizontal COM never moves. With damping the ball settles at the bottom — final shift Δx = m(R−r)sinθ₀/(M+m).');
+    }
+  }
+  function reset(){t=0;if(mode==='blocks')bInit();else rInit();}
+  function deriv(root){
+    if(mode==='blocks')derivPane(root,'Two Blocks, One Spring — the Frozen COM',
+      'Whatever the spring does internally, F_ext,x = 0 locks the center of mass.',
+      [
+        {h:'No external horizontal force',tex:[String.raw`F_{ext,x}=0\ \Rightarrow\ A_{cm,x}=0\ \Rightarrow\ V_{cm,x}=\text{const}=0\ \Rightarrow\ \Delta X_{cm}=0`],
+         note:'Frictionless surface; weights and normals are vertical. The COM cannot budge horizontally.'},
+        {h:'Expand the frozen COM',tex:[String.raw`\Delta X_{cm}=\frac{m_1\Delta x_1+m_2\Delta x_2}{m_1+m_2}=0\quad\Longrightarrow\quad m_1\Delta x_1=-m_2\Delta x_2`]},
+        {h:'Displacement ratio',tex:[String.raw`\boxed{\;\dfrac{\Delta x_1}{\Delta x_2}=-\dfrac{m_2}{m_1}\;}`],
+         note:'Displacements divide inversely as the masses — the lighter block travels farther. Momenta stay equal and opposite at every instant.'}
+      ]);
+    else derivPane(root,'Ball in a Shell — Recoil from COM Conservation',
+      'Horizontally isolated: ground normal and gravity are both vertical.',
+      [
+        {h:'Horizontal COM is frozen',tex:[String.raw`(M+m)X_{cm}=M\,x_c+m\,x_b=\text{const}`]},
+        {h:'Rolling constraint',tex:[String.raw`x_b=x_c+(R-r)\sin\theta`]},
+        {h:'Eliminate the ball coordinate',tex:[String.raw`X_{cm}=x_c+\frac{m}{M+m}(R-r)\sin\theta=\text{const}`]},
+        {h:'Shell recoil at any instant',tex:[String.raw`\boxed{\;\Delta x_c=-\frac{m(R-r)}{M+m}\big(\sin\theta_f-\sin\theta_0\big)\;}`]},
+        {h:'Settled at the bottom (θ_f = 0)',tex:[String.raw`\big|\Delta x_c\big|=\frac{m(R-r)}{M+m}\sin\theta_0\ \xrightarrow{\ \theta_0=90^\circ\ }\ \frac{m(R-r)}{M+m}`],
+         note:'The cylinder slides opposite the ball. The gold marker proves it: it never moves.'}
+      ]);
+  }
+  function solve(root){
+    if(mode==='blocks'){
+      const d1=x1-x10,d2=x2-x20,Mm=b.m1+b.m2;
+      const check=b.m1*d1+b.m2*d2;
+      const vcm=(b.m1*v1+b.m2*v2)/Mm;
+      solverPane(root,'Blocks — Conservation Check (live)',[
+        {lab:'DISPLACEMENTS',tex:[String.raw`\Delta x_1=`+fmt(d1,3)+`\ \mathrm{m},\qquad \Delta x_2=`+fmt(d2,3)+`\ \mathrm{m}`]},
+        {lab:'WEIGHTED SUM — must stay 0',tex:[String.raw`m_1\Delta x_1+m_2\Delta x_2=`+fmt(b.m1,1)+`(`+fmt(d1,3)+`)+`+fmt(b.m2,1)+`(`+fmt(d2,3)+`)={`+fmt(check,4)+`}`],
+         note:armedB?'Release the spring to start the exchange.':'Floating-point residue only — the physics says exactly zero.'},
+        {lab:'COM VELOCITY',tex:[String.raw`V_{cm}=\frac{m_1v_1+m_2v_2}{m_1+m_2}=`+fmt(vcm,4)+`\ \mathrm{m/s}`]},
+        {lab:'RATIO',tex:[String.raw`\frac{\Delta x_1}{\Delta x_2}=`+(Math.abs(d2)>1e-4?fmt(d1/d2,3):'—')+`,\qquad -\frac{m_2}{m_1}=`+fmt(-b.m2/b.m1,3)]}
+      ]);
+    }else{
+      const{rho,beta}=rParams();
+      const ds=s()-s0,pred=beta*Math.sin(r.th0);
+      const comX=s()+beta*Math.sin(th);
+      solverPane(root,'Ball-in-Shell — Recoil Evaluation (live)',[
+        {lab:'COUPLING CONSTANT',tex:[String.raw`\beta=\frac{m(R-r)}{M+m}=\frac{`+fmt(r.m,1)+`\cdot`+fmt(rho)+`}{`+fmt(r.M+r.m,1)+`}=`+fmt(beta,3)+`\ \mathrm{m}`]},
+        {lab:'CURRENT SHELL SHIFT',tex:[String.raw`\Delta x_c=\beta(\sin\theta_0-\sin\theta)=`+fmt(ds,3)+`\ \mathrm{m}\qquad(\theta=`+fmt(th*180/Math.PI,1)+`^\circ)`]},
+        {lab:'PREDICTED FINAL SHIFT',tex:[String.raw`\Delta x_{c,f}=\beta\sin\theta_0=`+fmt(pred,3)+`\ \mathrm{m}`]},
+        {lab:'COM DRIFT — should be 0',tex:[String.raw`X_{cm}=x_c+\beta\sin\theta={`+fmt(comX,4)+`}`]}
+      ]);
+    }
+  }
+  function telemetry(){
+    if(mode==='blocks'){
+      const d1=x1-x10,d2=x2-x20;
+      return[{l:'t',v:fmt(t,1)+' s'},{l:'Δx₁',v:fmt(d1)+' m'},{l:'Δx₂',v:fmt(d2)+' m'},
+        {l:'ΣmΔx',v:fmt(b.m1*d1+b.m2*d2,4),cls:'g'},
+        {l:'state',v:armedB?'ARMED':(separated?'SEPARATED':'COUPLED')}];
+    }
+    const{beta}=rParams();
+    return[{l:'t',v:fmt(t,1)+' s'},{l:'θ',v:fmt(th*180/Math.PI,1)+'°'},
+      {l:'Δx_cyl',v:fmt(s()-s0)+' m',cls:'g'},{l:'final',v:fmt(beta*Math.sin(r.th0))+' m'},
+      {l:'state',v:armedR?'ARMED':'ROLLING'}];
+  }
+  function caption(){
+    if(mode==='blocks'){$('#capT').textContent='Module 03 · Two Blocks + Compressed Spring';
+      $('#capF').textContent='m₁Δx₁ + m₂Δx₂ = 0    ·    ΔX_cm = 0';
+      $('#capD').textContent='Press RELEASE: the spring pushes the blocks apart, yet the gold COM stays pinned. Blue arrows track Δx₁, Δx₂.';}
+    else{$('#capT').textContent='Module 03 · Ball Rolling Inside a Shell';
+      $('#capF').textContent='Δx_shell = m(R−r)·sinθ₀ / (M+m)';
+      $('#capD').textContent='Press ROLL: the shell recoils left as the ball swings right. Horizontal COM (gold) never moves.';}
+  }
+  bInit();rInit();
+  return{id:'internal',group,update,ambient,controls,deriv,solve,reset,telemetry,caption,
+    name:'MODULE 03 — INTERNAL MOTION & CONSERVATION',cam:[0,1.6,0]};
+})();
+
+/* =====================================================================
+   MODULE 4 — VARIABLE MASS / ROCKET PROPULSION
+   ===================================================================== */
+const M4=(()=>{
+  const group=new THREE.Group();
+  const SCALE=.02; /* 1 world unit = 50 m */
+  const st={m0:1000,alpha:8,vrel:2800,g:9.81,struct:.18};
+  let t=0,y=0,v=0,m=st.m0,launched=false,landed=false,pts=[],nextSample=0;
+  const ui={};
+
+  /* rocket mesh */
+  const rocket=new THREE.Group();
+  (function(){
+    const body=shadowOf(new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,2.6,28),MSTD(0xe2e8f0,.6,.35)));body.position.y=1.8;
+    const nose=shadowOf(new THREE.Mesh(new THREE.ConeGeometry(.5,1.1,28),MSTD(0xf97316,.4,.4,0x7c2d12,.25)));nose.position.y=3.65;
+    const win=new THREE.Mesh(new THREE.SphereGeometry(.16,16,16),MSTD(0x22d3ee,.2,.15,0x22d3ee,.6));win.position.set(0,2.5,.46);
+    rocket.add(body,nose,win);
+    for(let i=0;i<3;i++){
+      const fin=shadowOf(new THREE.Mesh(new THREE.BoxGeometry(.08,.9,.62),MSTD(0x334155,.5,.5)));
+      const a=i/3*Math.PI*2;
+      fin.position.set(Math.cos(a)*.52,.55,Math.sin(a)*.52);fin.rotation.y=-a;rocket.add(fin);
+    }
+    const flame=new THREE.Mesh(new THREE.ConeGeometry(.3,1.3,18),
+      new THREE.MeshBasicMaterial({color:0xffa63c,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false}));
+    flame.rotation.x=Math.PI;flame.position.y=-.55;flame.name='flame';rocket.add(flame);
+  })();
+  group.add(rocket);
+
+  /* launch pad */
+  const pad=shadowOf(new THREE.Mesh(new THREE.CylinderGeometry(1.7,1.9,.25,32),MSTD(0x334155,.6,.5)));pad.position.y=.12;group.add(pad);
+  const tower=new THREE.Mesh(new THREE.BoxGeometry(.22,4.6,.22),MSTD(0x475569,.6,.5));tower.position.set(-1.5,2.4,0);group.add(tower);
+  for(let i=0;i<4;i++){const arm=new THREE.Mesh(new THREE.BoxGeometry(.8,.07,.07),MSTD(0x475569,.6,.5));arm.position.set(-1.1,1+i*1.1,0);group.add(arm);}
+
+  /* exhaust particles */
+  const N=700;
+  const exPos=new Float32Array(N*3),exVel=new Float32Array(N*3),exLife=new Float32Array(N),exCol=new Float32Array(N*3);
+  let exHead=0;
+  const exGeo=new THREE.BufferGeometry();
+  exGeo.setAttribute('position',new THREE.BufferAttribute(exPos,3));
+  exGeo.setAttribute('color',new THREE.BufferAttribute(exCol,3));
+  const exPts=new THREE.Points(exGeo,new THREE.PointsMaterial({size:.24,vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));
+  exPts.frustumCulled=false;group.add(exPts);
+  exPos.fill(-999);
+  function spawnEx(wx,wy){
+    const i=exHead;exHead=(exHead+1)%N;
+    exPos[i*3]=wx+(Math.random()-.5)*.3;exPos[i*3+1]=wy;exPos[i*3+2]=(Math.random()-.5)*.3;
+    exVel[i*3]=(Math.random()-.5)*2.6;exVel[i*3+1]=-15-Math.random()*10;exVel[i*3+2]=(Math.random()-.5)*2.6;
+    exLife[i]=1;
+  }
+  function exUpdate(dt){
+    for(let i=0;i<N;i++){
+      if(exLife[i]<=0)continue;
+      exLife[i]-=dt/.75;
+      exPos[i*3]+=exVel[i*3]*dt;exPos[i*3+1]+=exVel[i*3+1]*dt;exPos[i*3+2]+=exVel[i*3+2]*dt;
+      const L=Math.max(exLife[i],0);
+      exCol[i*3]=L*1.2;exCol[i*3+1]=L*.55*Math.max(L,.2);exCol[i*3+2]=L*.12;
+      if(exLife[i]<=0)exPos[i*3+1]=-999;
+    }
+    exGeo.attributes.position.needsUpdate=true;exGeo.attributes.color.needsUpdate=true;
+  }
+
+  const mStruct=()=>st.struct*st.m0;
+  const burnTime=()=>Math.max(.01,(st.m0-mStruct())/st.alpha);
+  const worldY=()=>.25+y*SCALE;
+
+  function resetSim(keepParams){
+    t=0;y=0;v=0;m=st.m0;launched=false;landed=false;pts=[];nextSample=0;
+    exLife.fill(0);exPos.fill(-999);
+    exGeo.attributes.position.needsUpdate=true;
+  }
+  function launch(){resetSim();launched=true;S.running=true;syncPlayBtn();}
+
+  function update(dt){
+    if(!launched||landed)return;
+    t+=dt;
+    const burning=m>mStruct()+1e-6;
+    const thrust=burning?st.alpha*st.vrel:0;
+    const a=thrust/m-st.g;
+    v+=a*dt;y+=v*dt;
+    if(burning)m=Math.max(m-st.alpha*dt,mStruct());
+    if(y<=0&&t>.2){y=0;if(v<0){v=0;landed=true;}}
+    if(y<=0&&v<0)v=0;
+    if(t>=nextSample){pts.push({t,v,m});nextSample+=.06;
+      if(pts.length>1400){for(let i=0;i<pts.length;i++)pts[i]=pts[i*2];pts.length=Math.floor(pts.length/2);}}
+  }
+  function ambient(time){
+    rocket.position.y=worldY();
+    const flame=rocket.getObjectByName('flame');
+    const burning=launched&&!landed&&m>mStruct()+1e-6;
+    flame.visible=burning;
+    if(burning){
+      flame.scale.set(1+.25*Math.sin(time*42)+Math.random()*.2,1+.35*Math.sin(time*31)+Math.random()*.3,1+.25*Math.cos(time*37));
+      for(let i=0;i<Math.min(14,Math.ceil(S.speed*10));i++)spawnEx(rocket.position.x,rocket.position.y-.3);
+    }
+    exUpdate(1/60);
+  }
+  function follow(){
+    const ty=Math.min(rocket.position.y+1.4,42);
+    controls.target.y+=(ty-controls.target.y)*.06;
+  }
+  function status(){return landed?'LANDED':(!launched?'ON PAD':(m>mStruct()+1e-6?'POWERED':'COASTING'));}
+
+  function drawGraph(cv,key,color,lab,unit){
+    if(!cv)return;
+    const dpr=devicePixelRatio||1,W=cv.clientWidth||300,H=cv.clientHeight||112;
+    if(cv.width!==Math.round(W*dpr)){cv.width=W*dpr;cv.height=H*dpr;}
+    const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
+    const mut=getComputedStyle(document.documentElement).getPropertyValue('--mut2').trim()||'#666';
+    const line=getComputedStyle(document.documentElement).getPropertyValue('--line').trim()||'#333';
+    if(pts.length<2){g.fillStyle=mut;g.font='11px "JetBrains Mono"';g.fillText('awaiting ignition…',12,60);return;}
+    const pl=44,pr=10,pt=16,pb=20;
+    let tmax=Math.max(pts[pts.length-1].t,.5),vmin=Infinity,vmax=-Infinity;
+    pts.forEach(p=>{const vv=p[key];if(vv<vmin)vmin=vv;if(vv>vmax)vmax=vv;});
+    if(vmax-vmin<1e-6){vmax+=1;vmin-=1;}
+    const pad2=(vmax-vmin)*.12;vmin-=pad2;vmax+=pad2;
+    const X=tt=>pl+(W-pl-pr)*tt/tmax,Y=vv=>pt+(H-pt-pb)*(1-(vv-vmin)/(vmax-vmin));
+    g.strokeStyle=line;g.fillStyle=mut;g.font='9px "JetBrains Mono"';g.lineWidth=1;
+    for(let i=0;i<=4;i++){const yy=pt+(H-pt-pb)*i/4;g.beginPath();g.moveTo(pl,yy);g.lineTo(W-pr,yy);g.stroke();
+      g.fillText(fmt(vmax-(vmax-vmin)*i/4,vmax>100?0:1),4,yy+3);}
+    g.fillText('0',pl-12,H-6);g.fillText(fmt(tmax,1)+'s',W-pr-24,H-6);
+    const tb=burnTime();
+    if(tb<tmax){g.setLineDash([4,3]);g.strokeStyle=color;g.globalAlpha=.5;g.beginPath();g.moveTo(X(tb),pt);g.lineTo(X(tb),H-pb);g.stroke();g.setLineDash([]);g.globalAlpha=1;}
+    g.strokeStyle=color;g.lineWidth=1.8;g.shadowColor=color;g.shadowBlur=8;g.beginPath();
+    pts.forEach((p,i)=>{const xx=X(p.t),yy=Y(p[key]);i?g.lineTo(xx,yy):g.moveTo(xx,yy);});
+    g.stroke();g.shadowBlur=0;
+    g.fillStyle=color;g.font='700 11px "JetBrains Mono"';
+    g.fillText(lab+' = '+fmt(pts[pts.length-1][key],vmax>100?0:2)+' '+unit,pl+6,12);
+  }
+  function drawGraphs(){
+    drawGraph(ui.gv,'v','#4ade80','v(t)','m/s');
+    drawGraph(ui.gm,'m','#fbbf24','m(t)','kg');
+  }
+
+  function controls(root){
+    secH(root,'MISSION PARAMETERS');
+    ctlBtns(root,[
+      {label:launched?'Relaunch':'Ignition & Liftoff',icon:'fa-rocket',cls:'btn-gold',cb:launch},
+      {label:'Reset pad',icon:'fa-rotate-left',cb:()=>{resetSim();}}
+    ]);
+    ctlSlider(root,{label:'initial mass m₀',min:200,max:3000,step:10,val:st.m0,unit:'kg',fmt:v=>v.toFixed(0),cb:v=>{st.m0=v;resetSim();}});
+    ctlSlider(root,{label:'structural fraction',min:.08,max:.4,step:.01,val:st.struct,fmt:v=>(v*100).toFixed(0)+'%',cb:v=>{st.struct=v;resetSim();}});
+    ctlSlider(root,{label:'burn rate α = |dm/dt|',min:1,max:50,step:.5,val:st.alpha,unit:'kg/s',cb:v=>{st.alpha=v;resetSim();}});
+    ctlSlider(root,{label:'exhaust velocity v_rel',min:400,max:4500,step:20,val:st.vrel,unit:'m/s',fmt:v=>v.toFixed(0),cb:v=>{st.vrel=v;resetSim();}});
+    ctlSlider(root,{label:'gravity g',min:0,max:25,step:.1,val:st.g,unit:'m/s²',cb:v=>{st.g=v;resetSim();}});
+    const T0=st.alpha*st.vrel,W0=st.m0*st.g;
+    noteP(root,'Thrust T = α·v<sub>rel</sub> = '+(T0/1000).toFixed(1)+' kN vs weight '+(W0/1000).toFixed(1)+' kN → '+(T0>W0?'<span style="color:var(--green)">liftoff possible ✓</span>':'<span style="color:var(--red)">too heavy to lift off ✗</span>'));
+    secH(root,'FLIGHT DATA — CANVAS 2D');
+    const b1=el('<div class="graphbox"><div class="graphlab">VELOCITY vs TIME</div><canvas></canvas></div>');
+    const b2=el('<div class="graphbox"><div class="graphlab">MASS vs TIME</div><canvas></canvas></div>');
+    root.append(b1,b2);
+    ui.gv=b1.querySelector('canvas');ui.gm=b2.querySelector('canvas');
+    drawGraphs();
+  }
+  function reset(){resetSim();}
+  function deriv(root){
+    derivPane(root,'Tsiolkovsky Rocket Equation — Full Proof',
+      'A variable-mass body analyzed with momentum bookkeeping over an infinitesimal burn dt.',
+      [
+        {h:'State at time t',tex:[String.raw`p_i=m\,v`]},
+        {h:'After dt — eject (−dm) of propellant at relative speed v_rel',tex:[String.raw`p_f=(m+dm)(v+dv)+(-dm)(v-v_{rel})`],
+         note:'dm < 0 during the burn; −dm > 0 is the expelled mass, leaving at ground-frame speed v − v_rel.'},
+        {h:'Expand, drop the 2nd-order term dm·dv',tex:[String.raw`p_f=mv+m\,dv+v\,dm-v\,dm+v_{rel}\,dm=mv+m\,dv+v_{rel}\,dm`]},
+        {h:'Momentum conservation p_i = p_f',tex:[String.raw`m\,dv=-v_{rel}\,dm\quad\Rightarrow\quad dv=-v_{rel}\frac{dm}{m}`]},
+        {h:'Integrate (v₀,m₀) → (v,m)',tex:[String.raw`v-v_0=-v_{rel}\int_{m_0}^{m}\frac{dm'}{m'}=v_{rel}\ln\frac{m_0}{m}`]},
+        {h:'Add gravity — vertical flight, constant g, dm/dt = −α',tex:[String.raw`m\frac{dv}{dt}=-v_{rel}\frac{dm}{dt}-mg,\qquad m(t)=m_0-\alpha t`]},
+        {h:'Tsiolkovsky with gravity loss',tex:[String.raw`\boxed{\;v(t)=v_0+v_{rel}\ln\!\Big(\frac{m_0}{m(t)}\Big)-g\,t\;}`],
+         note:'Thrust T = α·v_rel; lift-off needs T > m₀g. The Δv budget depends only on exhaust speed and mass ratio — the currency of spaceflight.'}
+      ]);
+  }
+  function solve(root){
+    const ms=mStruct(),tb=burnTime();
+    const burning=launched&&!landed&&t<tb;
+    const T=burning?st.alpha*st.vrel:0;
+    const ratio=st.m0/Math.max(m,1e-9);
+    const van=st.vrel*Math.log(ratio)-st.g*t;
+    solverPane(root,'Rocket — Real-Time Evaluation',[
+      {lab:'MISSION CLOCK / MASS',tex:[String.raw`t=`+fmt(t,2)+`\ \mathrm{s},\qquad m(t)=m_0-\alpha t=`+fmt(m,1)+`\ \mathrm{kg}\quad(t_{burn}=`+fmt(tb,2)+`\ \mathrm{s})`]},
+      {lab:'Tsiolkovsky substitution',tex:[String.raw`v=v_{rel}\ln\frac{m_0}{m}-gt=`+fmt(st.vrel,0)+`\cdot\ln`+fmt(ratio,3)+`-`+fmt(st.g,2)+`\cdot`+fmt(t,2)+`=`+fmt(van,1)+`\ \mathrm{m/s}`],
+       note:t>tb&&!landed?'Coasting: mass frozen, v decays at −g.':'Valid during powered flight.'},
+      {lab:'NUMERICAL INTEGRATOR',tex:[String.raw`v_{sim}=`+fmt(v,1)+`\ \mathrm{m/s},\qquad h=`+fmt(y,0)+`\ \mathrm{m}`],
+       note:'Semi-implicit Euler at 120 Hz — agreement with the analytic value confirms the derivation.'},
+      {lab:'THRUST & ACCELERATION',tex:[String.raw`T=\alpha v_{rel}=`+fmt(T/1000,1)+`\ \mathrm{kN},\qquad a=\frac{T}{m}-g=`+fmt(T/Math.max(m,1e-9)-st.g,2)+`\ \mathrm{m/s^2}`]},
+      {lab:'Δv BUDGET (ideal, no gravity)',tex:[String.raw`\Delta v=v_{rel}\ln\frac{m_0}{m_{struct}}=`+fmt(st.vrel*Math.log(st.m0/ms),0)+`\ \mathrm{m/s}\ \ (\text{ratio }`+fmt(st.m0/ms,2)+`)`]}
+    ]);
+  }
+  function telemetry(){
+    return[{l:'t',v:fmt(t,1)+' s'},{l:'status',v:status()},
+      {l:'h',v:fmt(y,0)+' m',cls:'g'},{l:'v',v:fmt(v,0)+' m/s',cls:'v'},
+      {l:'m',v:fmt(m,0)+' kg'},{l:'T',v:(launched&&!landed&&m>mStruct()+1e-6?fmt(st.alpha*st.vrel/1000,1)+' kN':'—'),cls:'r'}];
+  }
+  function caption(){
+    $('#capT').textContent='Module 04 · Variable-Mass Flight — '+status();
+    $('#capF').textContent='v(t) = v₀ + v_rel·ln(m₀/m) − g·t    ·    T = α·v_rel';
+    $('#capD').textContent='Display scale 1 : 50. Camera tracks the vehicle; exhaust is a 700-particle additive system. Ignite from the Controls tab or the header preset.';
+  }
+  return{id:'rocket',group,update,ambient:amb2,controls,deriv,solve,reset,telemetry,caption,follow,drawGraphs,
+    name:'MODULE 04 — VARIABLE MASS & ROCKETRY',cam:[0,2.4,0],launch};
+  function amb2(time){ambient(time);}
+})();
+
+/* =====================================================================
+   REGISTRY, CHROME, LOOP
+   ===================================================================== */
+const MODULES={particles:M1,bodies:M2,internal:M3,rocket:M4};
+let chips=[];
+
+function buildTelemetryChips(){
+  const box=clear($('#telemetry'));
+  chips=[{el:mk('FPS'),get:()=>S.fps.toFixed(0)}];
+  MODULES[S.module].telemetry().forEach(c=>chips.push({el:mk(c.l,c.cls),get:null,stat:c}));
+  function mk(l,cls){const s=el('<span class="chip '+(cls||'')+'"><b>'+l+'</b><span>—</span></span>');box.append(s);return s.querySelector('span:last-child');}
+}
+function updateTelemetry(){
+  const list=MODULES[S.module].telemetry();
+  chips[0].el.textContent=S.fps.toFixed(0);
+  for(let i=1;i<chips.length&&i-1<list.length;i++)chips[i].el.textContent=list[i-1].v;
+}
+function setCaption(){MODULES[S.module].caption();$('#ftMod').textContent=MODULES[S.module].name;}
+function buildPane(){
+  const M=MODULES[S.module],root=$('#pane');
+  if(S.rtab==='controls')M.controls(root);
+  else if(S.rtab==='deriv')M.deriv(root);
+  else{M.solve(root);lastSolve=performance.now();}
+}
+function setModule(id){
+  S.module=id;
+  Object.values(MODULES).forEach(m=>m.group.visible=(m.id===id));
+  document.querySelectorAll('.mtab').forEach(b=>b.classList.toggle('on',b.dataset.mod===id));
+  const c=MODULES[id].cam;controls.target.set(c[0],c[1],c[2]);
+  $('#ftSub').textContent=id==='rocket'?('SCALE 1:50'):id==='bodies'?'ANALYTIC GEOMETRY':'Δt = 8.33 ms';
+  buildTelemetryChips();setCaption();buildPane();solveDirtyFlag=true;
+}
+function syncPlayBtn(){$('#btnPlay').innerHTML='<i class="fa-solid '+(S.running?'fa-pause':'fa-play')+'"></i>';}
+function togglePlay(){S.running=!S.running;syncPlayBtn();}
+function stepOnce(){if(S.running)togglePlay();const M=MODULES[S.module];M.update(1/120);M.update(1/120);solveDirtyFlag=true;}
+function doReset(){MODULES[S.module].reset();solveDirtyFlag=true;}
+
+/* wiring */
+document.querySelectorAll('.mtab').forEach(b=>b.addEventListener('click',()=>setModule(b.dataset.mod)));
+document.querySelectorAll('.rtab').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.rtab').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+  S.rtab=b.dataset.tab;buildPane();}));
+$('#btnPlay').onclick=togglePlay;
+$('#btnStep').onclick=stepOnce;
+$('#btnReset').onclick=doReset;
+$('#speed').addEventListener('input',e=>{S.speed=+e.target.value;$('#speedVal').textContent='×'+S.speed.toFixed(2);});
+$('#themeBtn').onclick=()=>{
+  S.theme=S.theme==='dark'?'light':'dark';
+  document.documentElement.dataset.theme=S.theme;
+  $('#themeBtn').innerHTML='<i class="fa-solid '+(S.theme==='dark'?'fa-sun':'fa-moon')+'"></i>';
+  buildEnv();
+};
+$('#ps1').onclick=()=>{setModule('particles');M1.reset();S.running=true;syncPlayBtn();};
+$('#ps2').onclick=()=>{setModule('bodies');
+  const seg=$('#pane .seg');if(seg)seg.querySelectorAll('button')[2].click();
+  buildPane();};
+$('#ps3').onclick=()=>{setModule('rocket');M4.launch();};
+addEventListener('keydown',e=>{
+  if(e.target.matches('input,textarea,select'))return;
+  if(e.code==='Space'){e.preventDefault();togglePlay();}
+  else if(e.key==='s'||e.key==='S')stepOnce();
+  else if(e.key==='r'||e.key==='R')doReset();
+});
+
+/* main loop */
+let lastNow=performance.now(),acc=0;
+function loop(now){
+  requestAnimationFrame(loop);
+  const dms=Math.min(now-lastNow,60);lastNow=now;
+  S.fps=S.fps*.92+(1000/Math.max(dms,1))*.08;
+  const M=MODULES[S.module];
+  if(S.running){
+    acc+=dms/1000*S.speed;
+    const h=1/120;let n=0;
+    while(acc>=h&&n<30){M.update(h);acc-=h;n++;}
+    if(n===30)acc=0;
+  }
+  M.ambient(now/1000);
+  if(S.module==='rocket')M.follow();
+  controls.update();
+  renderer.render(scene,camera);
+  updateTelemetry();
+  if(S.rtab==='solver'&&(solveDirtyFlag||S.running)&&now-lastSolve>180){
+    lastSolve=now;solveDirtyFlag=false;M.solve($('#pane'));
+  }
+  if(S.rtab==='controls'&&S.module==='rocket'&&now-lastGraph>220){lastGraph=now;M.drawGraphs&&M.drawGraphs();}
+}
+
+/* boot */
+try{
+  initThree();
+  scene.add(M1.group,M2.group,M3.group,M4.group);
+  Object.values(MODULES).forEach(m=>m.group.visible=false);
+  new ResizeObserver(resize).observe($('#three-host'));
+  resize();
+  setModule('particles');
+  syncPlayBtn();
+  requestAnimationFrame(loop);
+}catch(err){
+  document.body.innerHTML='<div style="padding:40px;font-family:monospace;color:#f87171">Initialization error: '+err.message+'</div>';
+}
+</script>
+</body>
+</html>

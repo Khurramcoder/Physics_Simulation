@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Interactive 3D Relativity Lab &amp; Math Explainer</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>window.MathJax = { tex: { inlineMath: [['\\(','\\)']], displayMath: [['$$','$$']] }, svg: { fontCache: 'global' } };</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" id="MathJax-script" async></script>
+
+<style>
+  :root{
+    --void:#05070c;
+    --panel: rgba(13,19,38,0.72);
+    --panel-solid:#0b1020;
+    --border: rgba(120,150,255,0.16);
+    --border-strong: rgba(120,150,255,0.32);
+    --cyan:#4fd8ff;
+    --cyan-dim: rgba(79,216,255,0.15);
+    --violet:#b967ff;
+    --violet-dim: rgba(185,103,255,0.15);
+    --amber:#ffb347;
+    --amber-dim: rgba(255,179,71,0.15);
+    --red:#ff5f7e;
+    --text:#e6ecfb;
+    --muted:#8791ab;
+    --muted-dim:#5c6683;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    background:
+      radial-gradient(ellipse 90% 60% at 15% -10%, rgba(79,216,255,0.08), transparent 60%),
+      radial-gradient(ellipse 80% 60% at 100% 110%, rgba(185,103,255,0.08), transparent 60%),
+      var(--void);
+    color:var(--text);
+    font-family:'IBM Plex Sans', sans-serif;
+    overflow:hidden;
+  }
+  ::-webkit-scrollbar{width:8px;height:8px;}
+  ::-webkit-scrollbar-track{background:transparent;}
+  ::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:4px;}
+
+  h1,h2,h3,.display{font-family:'Space Grotesk', sans-serif;}
+  .mono{font-family:'IBM Plex Mono', monospace;}
+
+  .app{ display:flex; flex-direction:column; height:100vh; }
+
+  /* ---------- HEADER ---------- */
+  header{
+    display:flex; align-items:center; gap:22px;
+    padding:10px 20px;
+    background:linear-gradient(180deg, rgba(11,16,32,0.95), rgba(11,16,32,0.75));
+    border-bottom:1px solid var(--border);
+    backdrop-filter:blur(10px);
+    flex-wrap:wrap;
+    z-index:20;
+    position:relative;
+  }
+  .brand{ display:flex; align-items:center; gap:10px; margin-right:6px;}
+  .brand .mark{
+    width:30px;height:30px;border-radius:8px;
+    background:conic-gradient(from 210deg, var(--cyan), var(--violet), var(--amber), var(--cyan));
+    box-shadow:0 0 16px rgba(79,216,255,0.5);
+    flex-shrink:0;
+  }
+  .brand-title{ font-size:14.5px; font-weight:600; letter-spacing:.2px; line-height:1.15;}
+  .brand-sub{ font-size:10.5px; color:var(--muted); letter-spacing:.5px; text-transform:uppercase;}
+
+  .frame-switch{
+    display:flex; background:rgba(255,255,255,0.04); border:1px solid var(--border);
+    border-radius:10px; padding:3px; gap:2px;
+  }
+  .frame-switch button{
+    border:none; background:transparent; color:var(--muted); font-family:'IBM Plex Mono';
+    font-size:12.5px; padding:6px 14px; border-radius:7px; cursor:pointer; transition:.18s;
+  }
+  .frame-switch button.active.S{ background:var(--cyan-dim); color:var(--cyan); box-shadow:0 0 0 1px rgba(79,216,255,.35) inset;}
+  .frame-switch button.active.Sp{ background:var(--violet-dim); color:var(--violet); box-shadow:0 0 0 1px rgba(185,103,255,.35) inset;}
+
+  .hdr-slider{ display:flex; align-items:center; gap:10px; min-width:230px; flex:1;}
+  .hdr-slider label{ font-size:11px; color:var(--muted); white-space:nowrap;}
+  input[type=range]{
+    -webkit-appearance:none; appearance:none; height:4px; flex:1; border-radius:3px;
+    background:linear-gradient(90deg, var(--cyan), var(--violet));
+    outline:none; cursor:pointer;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none; width:15px; height:15px; border-radius:50%;
+    background:#fff; border:3px solid var(--cyan); cursor:pointer;
+    box-shadow:0 0 8px rgba(79,216,255,0.8);
+  }
+  .readout{ font-family:'IBM Plex Mono'; font-size:12.5px; color:var(--cyan); min-width:52px; text-align:right;}
+
+  /* gamma gauge - signature element */
+  .gauge-wrap{ display:flex; align-items:center; gap:8px; padding-left:14px; border-left:1px solid var(--border);}
+  .gauge-label{ font-size:9.5px; letter-spacing:1px; color:var(--muted); text-transform:uppercase; text-align:right; line-height:1.3;}
+  .gauge-val{ font-family:'IBM Plex Mono'; font-size:15px; color:var(--amber); font-weight:600;}
+  #gaugeSvg circle.ring{ transition: transform .05s linear; transform-origin:32px 32px;}
+
+  /* ---------- LAYOUT ---------- */
+  .main{ flex:1; display:flex; min-height:0; }
+
+  nav.rail{
+    width:210px; flex-shrink:0; border-right:1px solid var(--border);
+    background:rgba(8,11,22,0.55); padding:14px 10px; overflow-y:auto;
+  }
+  .rail-title{ font-size:10px; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted-dim); padding:4px 10px 10px;}
+  .nav-item{
+    display:flex; align-items:flex-start; gap:10px; padding:10px 10px; border-radius:10px;
+    cursor:pointer; margin-bottom:4px; border:1px solid transparent; transition:.15s;
+  }
+  .nav-item:hover{ background:rgba(255,255,255,0.04); }
+  .nav-item.active{ background:linear-gradient(135deg, var(--cyan-dim), transparent); border-color:var(--border-strong);}
+  .nav-num{ font-family:'IBM Plex Mono'; font-size:10.5px; color:var(--muted-dim); margin-top:2px;}
+  .nav-item.active .nav-num{ color:var(--cyan);}
+  .nav-name{ font-size:12.8px; font-weight:500; line-height:1.3;}
+  .nav-desc{ font-size:10.5px; color:var(--muted); line-height:1.3; margin-top:1px;}
+
+  .viewport-col{ flex:1.35; position:relative; min-width:0; border-right:1px solid var(--border);}
+  #viewport{ position:absolute; inset:0; }
+  .vp-overlay-top{
+    position:absolute; top:14px; left:14px; right:14px; display:flex; justify-content:space-between;
+    align-items:flex-start; gap:12px; pointer-events:none;
+  }
+  .vp-title-card{
+    pointer-events:auto; background:var(--panel); border:1px solid var(--border); border-radius:12px;
+    padding:10px 16px; backdrop-filter:blur(8px); max-width:420px;
+  }
+  .vp-title-card h2{ margin:0 0 3px; font-size:15px;}
+  .vp-title-card p{ margin:0; font-size:11.5px; color:var(--muted); line-height:1.4;}
+  .vp-controls{
+    pointer-events:auto; display:flex; flex-direction:column; gap:8px; align-items:flex-end;
+  }
+  .chip-row{ display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end;}
+  .chip{
+    font-family:'IBM Plex Mono'; font-size:11px; padding:6px 11px; border-radius:20px;
+    background:var(--panel); border:1px solid var(--border); color:var(--muted); cursor:pointer; transition:.15s;
+    backdrop-filter:blur(8px);
+  }
+  .chip.on{ color:var(--void); background:var(--cyan); border-color:var(--cyan); font-weight:600;}
+  .vp-legend{
+    position:absolute; bottom:14px; left:14px; background:var(--panel); border:1px solid var(--border);
+    border-radius:12px; padding:10px 14px; backdrop-filter:blur(8px); font-size:11px; color:var(--muted);
+    display:flex; gap:14px; flex-wrap:wrap; max-width:60%;
+  }
+  .vp-legend span{ display:inline-flex; align-items:center; gap:6px;}
+  .dot{ width:8px; height:8px; border-radius:50%; display:inline-block;}
+  .vp-readouts{
+    position:absolute; bottom:14px; right:14px; background:var(--panel); border:1px solid var(--border);
+    border-radius:12px; padding:10px 14px; backdrop-filter:blur(8px); font-family:'IBM Plex Mono'; font-size:12px;
+    text-align:right; min-width:150px;
+  }
+  .vp-readouts .row{ display:flex; justify-content:space-between; gap:14px; margin:2px 0;}
+  .vp-readouts .row span:first-child{ color:var(--muted);}
+
+  aside.proofs{ width:400px; flex-shrink:0; overflow-y:auto; background:rgba(8,11,22,0.55); padding:18px 18px 60px;}
+  .proof-header{ margin-bottom:14px;}
+  .proof-header h2{ font-size:16px; margin:0 0 4px;}
+  .proof-header p{ font-size:12px; color:var(--muted); margin:0; line-height:1.45;}
+
+  .proof-tabs{ display:flex; gap:4px; margin:14px 0 6px; background:rgba(255,255,255,0.03); padding:3px; border-radius:9px;}
+  .proof-tab{
+    flex:1; text-align:center; padding:7px 4px; font-size:11.5px; border-radius:7px; cursor:pointer;
+    color:var(--muted); transition:.15s; font-family:'IBM Plex Mono';
+  }
+  .proof-tab.active{ background:var(--panel-solid); color:var(--cyan); box-shadow:0 0 0 1px var(--border-strong) inset;}
+
+  .card{
+    background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:14px 16px; margin-bottom:12px;
+  }
+  .card h3{ font-size:12.5px; margin:0 0 8px; color:var(--cyan); letter-spacing:.3px; display:flex; align-items:center; gap:7px;}
+  .card h3 .n{ font-family:'IBM Plex Mono'; font-size:10px; background:var(--cyan-dim); color:var(--cyan); padding:2px 6px; border-radius:5px;}
+  .card p{ font-size:12.3px; color:var(--muted); line-height:1.55; margin:0 0 8px;}
+  .eq{ overflow-x:auto; padding:6px 2px; }
+  .eq mjx-container{ color:var(--text) !important; font-size:104% !important;}
+  .step-note{ font-size:11px; color:var(--muted-dim); border-left:2px solid var(--border-strong); padding-left:8px; margin:6px 0;}
+  .result-badge{
+    display:inline-block; margin-top:4px; font-family:'IBM Plex Mono'; font-size:11.5px;
+    background:var(--amber-dim); color:var(--amber); padding:5px 10px; border-radius:7px; border:1px solid rgba(255,179,71,0.3);
+  }
+
+  .calc-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .calc-field label{ font-size:10.5px; color:var(--muted); display:block; margin-bottom:4px;}
+  .calc-field input{
+    width:100%; background:rgba(255,255,255,0.04); border:1px solid var(--border); border-radius:8px;
+    color:var(--text); font-family:'IBM Plex Mono'; padding:7px 9px; font-size:12.5px;
+  }
+  .calc-out{ margin-top:10px; display:flex; flex-direction:column; gap:6px;}
+  .calc-out .line{ display:flex; justify-content:space-between; font-family:'IBM Plex Mono'; font-size:12.5px; padding:6px 10px; background:rgba(255,255,255,0.03); border-radius:7px;}
+  .calc-out .line b{ color:var(--amber); }
+
+  @media (max-width: 980px){
+    nav.rail{ width:150px; }
+    aside.proofs{ width:320px; }
+    .vp-legend{ max-width:90%;}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ===================== HEADER ===================== -->
+  <header>
+    <div class="brand">
+      <div class="mark"></div>
+      <div>
+        <div class="brand-title">Interactive 3D Relativity Lab</div>
+        <div class="brand-sub">Math Explainer · Hamid &amp; Ahmad Notes</div>
+      </div>
+    </div>
+
+    <div class="frame-switch" id="frameSwitch">
+      <button class="active S" data-frame="S">S · Rest Frame</button>
+      <button class="Sp" data-frame="Sp">S′ · Moving Frame</button>
+    </div>
+
+    <div class="hdr-slider">
+      <label class="mono">v / c</label>
+      <input type="range" id="vSlider" min="0" max="0.999" step="0.001" value="0.6">
+      <span class="readout" id="vReadout">0.600c</span>
+    </div>
+
+    <div class="hdr-slider" style="min-width:150px; flex:0.6;">
+      <label class="mono">scale</label>
+      <input type="range" id="scaleSlider" min="0.5" max="2" step="0.05" value="1">
+      <span class="readout" id="scaleReadout">1.00×</span>
+    </div>
+
+    <div class="gauge-wrap">
+      <div class="gauge-label">Lorentz<br>Factor γ</div>
+      <svg id="gaugeSvg" width="64" height="64" viewBox="0 0 64 64">
+        <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="3"/>
+        <circle class="ring" cx="32" cy="32" r="26" fill="none" stroke="url(#gaugeGrad)" stroke-width="3" stroke-linecap="round"/>
+        <defs>
+          <linearGradient id="gaugeGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#4fd8ff"/>
+            <stop offset="100%" stop-color="#b967ff"/>
+          </linearGradient>
+        </defs>
+      </svg>
+      <span class="gauge-val" id="gammaVal">1.25</span>
+    </div>
+  </header>
+
+  <!-- ===================== MAIN ===================== -->
+  <div class="main">
+
+    <!-- LEFT NAV -->
+    <nav class="rail" id="rail">
+      <div class="rail-title">Modules</div>
+      <div class="nav-item active" data-module="1">
+        <div class="nav-num">01</div>
+        <div><div class="nav-name">Lorentz &amp; Minkowski</div><div class="nav-desc">Transformations · light cone · invariant interval</div></div>
+      </div>
+      <div class="nav-item" data-module="2">
+        <div class="nav-num">02</div>
+        <div><div class="nav-name">Michelson–Morley</div><div class="nav-desc">Interferometer · the ether myth</div></div>
+      </div>
+      <div class="nav-item" data-module="3">
+        <div class="nav-num">03</div>
+        <div><div class="nav-name">Dilation &amp; Contraction</div><div class="nav-desc">Light clock · relativistic rod</div></div>
+      </div>
+      <div class="nav-item" data-module="4">
+        <div class="nav-num">04</div>
+        <div><div class="nav-name">Velocity Addition</div><div class="nav-desc">4-vectors · the speed limit c</div></div>
+      </div>
+    </nav>
+
+    <!-- CENTER 3D VIEWPORT -->
+    <div class="viewport-col">
+      <div id="viewport"></div>
+
+      <div class="vp-overlay-top">
+        <div class="vp-title-card">
+          <h2 id="vpTitle">Galilean vs. Lorentz Transformations</h2>
+          <p id="vpDesc">Drag to orbit · scroll to zoom. The amber event is fixed in space; watch how frame S′ (violet) slides beneath it as v changes.</p>
+        </div>
+        <div class="vp-controls">
+          <div class="chip-row" id="vpChips"></div>
+        </div>
+      </div>
+
+      <div class="vp-legend" id="vpLegend"></div>
+      <div class="vp-readouts" id="vpReadouts"></div>
+    </div>
+
+    <!-- RIGHT PROOFS PANEL -->
+    <aside class="proofs" id="proofsPanel"></aside>
+
+  </div>
+</div>
+
+<script>
+/* =====================================================================
+   GLOBAL STATE
+===================================================================== */
+const state = {
+  v: 0.6,          // fraction of c
+  frame: 'S',
+  module: 1,
+  scale: 1,
+  m2_hypothesis: 'relativistic', // 'ether' | 'relativistic'
+  m3_L0: 10, m3_dt0: 5,
+};
+function gamma(v){ return 1/Math.sqrt(1-v*v); }
+
+/* =====================================================================
+   THREE.JS CORE SETUP
+===================================================================== */
+const vpEl = document.getElementById('viewport');
+const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+vpEl.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x05070c, 0.012);
+const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 2000);
+camera.position.set(26,18,30);
+camera.lookAt(0,0,0);
+
+// minimal orbit controls (self-contained, no extra CDN dependency)
+function makeOrbitControls(camera, domEl){
+  const c = { theta: 0.9, phi: 1.1, radius: 42, target: new THREE.Vector3(0,2,0) };
+  let dragging=false, lastX=0,lastY=0;
+  domEl.addEventListener('pointerdown', e=>{dragging=true; lastX=e.clientX; lastY=e.clientY;});
+  window.addEventListener('pointerup', ()=>dragging=false);
+  window.addEventListener('pointermove', e=>{
+    if(!dragging) return;
+    const dx=e.clientX-lastX, dy=e.clientY-lastY;
+    lastX=e.clientX; lastY=e.clientY;
+    c.theta -= dx*0.006;
+    c.phi = Math.min(Math.max(c.phi - dy*0.006, 0.15), Math.PI-0.15);
+    update();
+  });
+  domEl.addEventListener('wheel', e=>{
+    e.preventDefault();
+    c.radius = Math.min(Math.max(c.radius + e.deltaY*0.03, 8), 120);
+    update();
+  }, {passive:false});
+  function update(){
+    const x = c.target.x + c.radius*Math.sin(c.phi)*Math.sin(c.theta);
+    const y = c.target.y + c.radius*Math.cos(c.phi);
+    const z = c.target.z + c.radius*Math.sin(c.phi)*Math.cos(c.theta);
+    camera.position.set(x,y,z);
+    camera.lookAt(c.target);
+  }
+  update();
+  return { update, params:c };
+}
+const controls = makeOrbitControls(camera, renderer.domElement);
+
+scene.add(new THREE.AmbientLight(0x8899ff, 0.55));
+const key = new THREE.DirectionalLight(0xffffff, 0.7);
+key.position.set(20,30,10);
+scene.add(key);
+const rim = new THREE.PointLight(0x4fd8ff, 0.8, 200);
+rim.position.set(-20,10,-20);
+scene.add(rim);
+
+function resize(){
+  const w = vpEl.clientWidth, h = vpEl.clientHeight;
+  renderer.setSize(w,h);
+  camera.aspect = w/h;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+
+/* helper: starfield */
+function makeStars(){
+  const g = new THREE.BufferGeometry();
+  const N=900, pos=new Float32Array(N*3);
+  for(let i=0;i<N;i++){
+    const r=80+Math.random()*220, th=Math.random()*Math.PI*2, ph=Math.acos(2*Math.random()-1);
+    pos[i*3]=r*Math.sin(ph)*Math.cos(th);
+    pos[i*3+1]=r*Math.cos(ph);
+    pos[i*3+2]=r*Math.sin(ph)*Math.sin(th);
+  }
+  g.setAttribute('position', new THREE.BufferAttribute(pos,3));
+  return new THREE.Points(g, new THREE.PointsMaterial({color:0x445077, size:1.1, transparent:true, opacity:0.7}));
+}
+scene.add(makeStars());
+
+/* helper: grid frame builder used across modules */
+function makeGridFrame(color, size=16, div=16){
+  const grp = new THREE.Group();
+  const grid = new THREE.GridHelper(size, div, color, color);
+  grid.material.transparent = true; grid.material.opacity = 0.35;
+  grp.add(grid);
+  const edges = new THREE.LineSegments(
+    new THREE.EdgesGeometry(new THREE.BoxGeometry(size,0.01,size)),
+    new THREE.LineBasicMaterial({color, transparent:true, opacity:0.5})
+  );
+  grp.add(edges);
+  return grp;
+}
+
+/* =====================================================================
+   MODULE GROUPS  (built once, toggled visible/invisible)
+===================================================================== */
+const M = { 1:new THREE.Group(), 2:new THREE.Group(), 3:new THREE.Group(), 4:new THREE.Group() };
+Object.values(M).forEach(g=>scene.add(g));
+
+/* --------------------------------------------------------------- *
+ * MODULE 1 — Galilean/Lorentz frames + light cone
+ * --------------------------------------------------------------- */
+const mod1 = {};
+(function build(){
+  const gS = makeGridFrame(0x4fd8ff, 16, 16);
+  gS.position.y = 0;
+  M[1].add(gS);
+
+  const gSp = makeGridFrame(0xb967ff, 16, 16);
+  gSp.position.y = 0.02;
+  M[1].add(gSp);
+  mod1.gSp = gSp;
+
+  // event particle
+  const event = new THREE.Mesh(
+    new THREE.SphereGeometry(0.45,24,24),
+    new THREE.MeshStandardMaterial({color:0xffb347, emissive:0xffb347, emissiveIntensity:1.1})
+  );
+  event.position.set(4, 1.2, 2);
+  M[1].add(event);
+  const eventGlow = new THREE.PointLight(0xffb347, 1.2, 12);
+  event.add(eventGlow);
+  mod1.event = event;
+
+  // light cone (double nappe)
+  const coneMat = new THREE.MeshBasicMaterial({color:0x4fd8ff, transparent:true, opacity:0.14, side:THREE.DoubleSide, wireframe:false});
+  const coneWire = new THREE.MeshBasicMaterial({color:0x4fd8ff, transparent:true, opacity:0.5, wireframe:true});
+  const upCone = new THREE.Mesh(new THREE.ConeGeometry(9,9,32,1,true), coneMat);
+  upCone.position.y = 4.5; 
+  const upWire = new THREE.Mesh(new THREE.ConeGeometry(9,9,24,1,true), coneWire);
+  upWire.position.y = 4.5;
+  const downCone = upCone.clone(); downCone.rotation.x = Math.PI; downCone.position.y = -4.5;
+  const downWire = upWire.clone(); downWire.rotation.x = Math.PI; downWire.position.y = -4.5;
+  M[1].add(upCone, upWire, downCone, downWire);
+
+  // axis labels via small colored bars (x-axis, ct-axis)
+  const axisMat = new THREE.LineBasicMaterial({color:0x8791ab});
+  const axisGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,-9,0), new THREE.Vector3(0,9,0)]);
+  M[1].add(new THREE.Line(axisGeo, axisMat));
+
+  M[1].position.y = 2;
+})();
+
+/* --------------------------------------------------------------- *
+ * MODULE 2 — Michelson–Morley interferometer
+ * --------------------------------------------------------------- */
+const mod2 = { pulses: [] };
+(function build(){
+  const baseMat = new THREE.MeshStandardMaterial({color:0x1a2140, metalness:0.6, roughness:0.4});
+  const base = new THREE.Mesh(new THREE.BoxGeometry(16,0.4,16), baseMat);
+  base.position.y=-0.2;
+  M[2].add(base);
+
+  // source
+  const source = new THREE.Mesh(new THREE.CylinderGeometry(0.4,0.4,1,16), new THREE.MeshStandardMaterial({color:0xffb347, emissive:0xffb347, emissiveIntensity:0.6}));
+  source.position.set(-6,0.7,6);
+  M[2].add(source);
+
+  // beam splitter (45deg mirror) at origin
+  const splitter = new THREE.Mesh(new THREE.BoxGeometry(2.6,1.6,0.12), new THREE.MeshPhysicalMaterial({color:0xbcd4ff, transparent:true, opacity:0.55, metalness:0.2, roughness:0.05, transmission:0.4}));
+  splitter.rotation.y = Math.PI/4;
+  splitter.position.set(0,0.7,0);
+  M[2].add(splitter);
+
+  // longitudinal arm mirror M1 (along x, direction of ether wind)
+  const m1 = new THREE.Mesh(new THREE.BoxGeometry(1.6,1.6,0.15), new THREE.MeshStandardMaterial({color:0x4fd8ff, metalness:0.8, roughness:0.2, emissive:0x0c3a44}));
+  m1.position.set(7,0.7,0);
+  M[2].add(m1);
+
+  // transverse arm mirror M2 (along z)
+  const m2 = new THREE.Mesh(new THREE.BoxGeometry(1.6,1.6,0.15), new THREE.MeshStandardMaterial({color:0xb967ff, metalness:0.8, roughness:0.2, emissive:0x3a0c44}));
+  m2.rotation.y = Math.PI/2;
+  m2.position.set(0,0.7,-7);
+  M[2].add(m2);
+
+  // detector
+  const detector = new THREE.Mesh(new THREE.ConeGeometry(0.5,1,16), new THREE.MeshStandardMaterial({color:0x8791ab}));
+  detector.rotation.x = Math.PI;
+  detector.position.set(-6,0.7,-1.2);
+  M[2].add(detector);
+
+  // arm guide lines
+  const lm = new THREE.LineBasicMaterial({color:0x3a4260});
+  function line(a,b){ return new THREE.Line(new THREE.BufferGeometry().setFromPoints([a,b]), lm); }
+  M[2].add(line(new THREE.Vector3(-6,0.7,6), new THREE.Vector3(0,0.7,0)));
+  M[2].add(line(new THREE.Vector3(0,0.7,0), new THREE.Vector3(7,0.7,0)));
+  M[2].add(line(new THREE.Vector3(0,0.7,0), new THREE.Vector3(0,0.7,-7)));
+  M[2].add(line(new THREE.Vector3(0,0.7,0), new THREE.Vector3(-6,0.7,-1.2)));
+
+  // moving ether-wind arrow
+  const windGeo = new THREE.ConeGeometry(0.25,0.7,8);
+  const windMat = new THREE.MeshBasicMaterial({color:0xff5f7e});
+  mod2.windArrows = new THREE.Group();
+  for(let i=0;i<3;i++){
+    const a = new THREE.Mesh(windGeo, windMat);
+    a.rotation.z = -Math.PI/2;
+    a.position.set(-9+i*1.4, 2.4, 8);
+    mod2.windArrows.add(a);
+  }
+  M[2].add(mod2.windArrows);
+
+  // pulses (two small glowing spheres traveling to mirrors and back)
+  function makePulse(color){
+    const s = new THREE.Mesh(new THREE.SphereGeometry(0.22,12,12), new THREE.MeshBasicMaterial({color}));
+    M[2].add(s);
+    return s;
+  }
+  mod2.pLong = makePulse(0x4fd8ff);
+  mod2.pTrans = makePulse(0xb967ff);
+  mod2.pLong.userData = { t:0, path:[[0,0.7,0],[7,0.7,0],[0,0.7,0],[-6,0.7,-1.2]] };
+  mod2.pTrans.userData = { t:0.5, path:[[0,0.7,0],[0,0.7,-7],[0,0.7,0],[-6,0.7,-1.2]] };
+
+  M[2].source = source;
+})();
+
+/* --------------------------------------------------------------- *
+ * MODULE 3 — Light clock + relativistic rod
+ * --------------------------------------------------------------- */
+const mod3 = {};
+(function build(){
+  function buildClock(xOff, color){
+    const grp = new THREE.Group();
+    const mirrorMat = new THREE.MeshStandardMaterial({color, metalness:0.7, roughness:0.25, emissive:color, emissiveIntensity:0.15});
+    const top = new THREE.Mesh(new THREE.BoxGeometry(3,0.25,3), mirrorMat);
+    top.position.y = 5;
+    const bot = top.clone(); bot.position.y = 0;
+    grp.add(top,bot);
+    const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,5,8), new THREE.MeshBasicMaterial({color:0x3a4260}));
+    pillar.position.set(1.3,2.5,1.3);
+    grp.add(pillar);
+    const photon = new THREE.Mesh(new THREE.SphereGeometry(0.28,14,14), new THREE.MeshBasicMaterial({color:0xffffff}));
+    grp.add(photon);
+    grp.position.x = xOff;
+    M[3].add(grp);
+    return { grp, photon, color };
+  }
+  mod3.clockRest = buildClock(-9, 0x4fd8ff);
+  mod3.clockMove = buildClock(9, 0xb967ff);
+  mod3.clockRest.t = 0; mod3.clockMove.t = 0;
+
+  // relativistic rod (cylinder + sphere caps — CapsuleGeometry needs r142+, unavailable here)
+  const rodMat = new THREE.MeshStandardMaterial({color:0xffb347, metalness:0.5, roughness:0.35, emissive:0x291a05});
+  const rod = new THREE.Group();
+  const rodBody = new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.5,8,20), rodMat);
+  rodBody.rotation.z = Math.PI/2;
+  rod.add(rodBody);
+  const capL = new THREE.Mesh(new THREE.SphereGeometry(0.5,20,20), rodMat);
+  capL.position.set(-4,0,0);
+  rod.add(capL);
+  const capR = new THREE.Mesh(new THREE.SphereGeometry(0.5,20,20), rodMat);
+  capR.position.set(4,0,0);
+  rod.add(capR);
+  rod.position.set(0,-4.5,0);
+  M[3].add(rod);
+  mod3.rod = rod;
+  mod3.rodBody = rodBody; mod3.rodCapL = capL; mod3.rodCapR = capR;
+  const rodLabel = new THREE.Mesh(new THREE.RingGeometry(0.55,0.7,24), new THREE.MeshBasicMaterial({color:0xffb347, side:THREE.DoubleSide}));
+  rodLabel.position.set(0,-4.5,0);
+  M[3].add(rodLabel);
+})();
+
+/* --------------------------------------------------------------- *
+ * MODULE 4 — Velocity addition + 4-vectors
+ * --------------------------------------------------------------- */
+const mod4 = {};
+(function build(){
+  const grid = makeGridFrame(0x3a4260, 20, 20);
+  M[4].add(grid);
+
+  function rocket(color){
+    const grp = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.ConeGeometry(0.6,2.6,10), new THREE.MeshStandardMaterial({color, emissive:color, emissiveIntensity:0.25, metalness:0.5, roughness:0.3}));
+    body.rotation.z = -Math.PI/2;
+    grp.add(body);
+    return grp;
+  }
+  mod4.observer = rocket(0x8791ab);
+  mod4.observer.position.set(-8,1,0);
+  M[4].add(mod4.observer);
+
+  mod4.rocketV = rocket(0xb967ff); // frame S' relative to observer, moves at v
+  mod4.rocketV.position.set(-2,1,0);
+  M[4].add(mod4.rocketV);
+
+  mod4.rocketU = rocket(0xffb347); // object moving at u' inside S'
+  mod4.rocketU.position.set(4,1,0);
+  M[4].add(mod4.rocketU);
+
+  function arrow(color){
+    const a = new THREE.ArrowHelper(new THREE.Vector3(1,0,0), new THREE.Vector3(-8,1,0), 4, color, 0.8, 0.4);
+    M[4].add(a);
+    return a;
+  }
+  mod4.arrowV = arrow(0xb967ff);
+  mod4.arrowU = arrow(0xffb347);
+  mod4.arrowUx = arrow(0x4fd8ff);
+
+  // 4-vector plot (x vs ct) as a separate mini-plot group offset above
+  const plot = new THREE.Group();
+  plot.position.set(0, 9, -6);
+  const axesMat = new THREE.LineBasicMaterial({color:0x5c6683});
+  plot.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-6,0,0), new THREE.Vector3(6,0,0)]), axesMat)); // x
+  plot.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0), new THREE.Vector3(0,6,0)]), axesMat)); // ct
+  const worldline = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0), new THREE.Vector3(3,6,0)]), new THREE.LineBasicMaterial({color:0xffb347}));
+  plot.add(worldline);
+  mod4.worldline = worldline;
+  M[4].add(plot);
+})();
+
+/* =====================================================================
+   ANIMATION LOOP
+===================================================================== */
+let clockTime = 0;
+function animate(){
+  requestAnimationFrame(animate);
+  clockTime += 0.016;
+  controls.update();
+
+  const v = state.v, g = gamma(v);
+
+  if(state.module===1){
+    mod1.gSp.position.x = ((v* clockTime*2.2) % 20) - 10;
+    mod1.gSp.rotation.y = 0;
+    mod1.gSp.scale.set(1/g, 1, 1);
+    mod1.event.position.y = 1.1 + Math.sin(clockTime*2)*0.15;
+  }
+
+  if(state.module===2){
+    mod2.windArrows.visible = (state.m2_hypothesis === 'ether');
+    mod2.windArrows.children.forEach((a,i)=>{
+      a.position.x = (( -9+i*1.4 + clockTime*3*v) % 4) - 9 + i*1.4;
+    });
+    const speedFactor = state.m2_hypothesis === 'ether' ? (1-v*v) : Math.sqrt(1-v*v);
+    animatePulse(mod2.pLong, 0.25 + (1-speedFactor)*0.35);
+    animatePulse(mod2.pTrans, 0.25 + v*0.08);
+  }
+
+  if(state.module===3){
+    const period = 3.2;
+    const restPhase = (clockTime % period)/period;
+    mod3.clockRest.photon.position.set(-9+1.3, 0.25+restPhase<0.5? restPhase*2*4.75+0.25 : (1-restPhase)*2*4.75+0.25, 1.3);
+    const dilated = period*g;
+    const movePhase = (clockTime % dilated)/dilated;
+    const bounceY = movePhase<0.5? movePhase*2*4.75+0.25 : (1-movePhase)*2*4.75+0.25;
+    const drift = (v*clockTime*3)%6-3;
+    mod3.clockMove.grp.position.x = 9+drift;
+    mod3.clockMove.photon.position.set(9+drift+1.3, bounceY, 1.3);
+
+    mod3.rod.scale.x = 1/g;
+  }
+
+  if(state.module===4){
+    const up = 0.9; // u' as fraction of c inside S'
+    const ux = (up+v)/(1+up*v);
+    mod4.rocketV.position.x = -2 + Math.sin(clockTime*0.4)*0.001; // static-ish
+    mod4.arrowV.setLength(2+v*5, 0.6,0.3);
+    mod4.arrowU.setLength(2+up*5, 0.6,0.3);
+    mod4.arrowU.position.copy(mod4.rocketV.position);
+    mod4.arrowUx.setLength(2+ux*5, 0.6,0.3);
+    mod4.arrowUx.position.set(-8, 2.4, 0);
+    mod4.rocketU.position.x = mod4.rocketV.position.x + 2 + up*3;
+    mod4.worldline.geometry.setFromPoints([new THREE.Vector3(0,0,0), new THREE.Vector3(ux*3,6,0)]);
+  }
+
+  renderer.render(scene, camera);
+}
+function animatePulse(pulse, speed){
+  const ud = pulse.userData;
+  ud.t += speed*0.02;
+  if(ud.t>1){ ud.t=0; ud.seg=((ud.seg||0)+1)%3; }
+  const p = ud.path;
+  const seg = ud.seg||0;
+  const a = new THREE.Vector3(...p[seg]), b = new THREE.Vector3(...p[seg+1]);
+  pulse.position.lerpVectors(a,b,ud.t);
+}
+
+/* =====================================================================
+   MODULE SWITCHING / VISIBILITY
+===================================================================== */
+function setModule(n){
+  state.module = n;
+  Object.keys(M).forEach(k=> M[k].visible = (Number(k)===n));
+  document.querySelectorAll('.nav-item').forEach(el=> el.classList.toggle('active', Number(el.dataset.module)===n));
+  const meta = MODULE_META[n];
+  document.getElementById('vpTitle').textContent = meta.title;
+  document.getElementById('vpDesc').textContent = meta.desc;
+  document.getElementById('vpLegend').innerHTML = meta.legend;
+  renderChips(meta.chips||[]);
+  buildProofsPanel(n);
+  updateReadouts();
+}
+
+function renderChips(chips){
+  const wrap = document.getElementById('vpChips');
+  wrap.innerHTML='';
+  chips.forEach(c=>{
+    const btn = document.createElement('div');
+    btn.className = 'chip' + (c.active? ' on':'');
+    btn.textContent = c.label;
+    btn.onclick = c.onClick;
+    wrap.appendChild(btn);
+  });
+}
+
+const MODULE_META = {
+  1:{
+    title:'Galilean vs. Lorentz Transformations',
+    desc:'Drag to orbit · scroll to zoom. Frame S′ (violet grid) slides and Lorentz-contracts beneath the fixed amber event as v changes. The translucent double cone is the light cone through the origin.',
+    legend:`<span><i class="dot" style="background:#4fd8ff"></i>Frame S (rest)</span><span><i class="dot" style="background:#b967ff"></i>Frame S′ (moving)</span><span><i class="dot" style="background:#ffb347"></i>Event / worldpoint</span>`,
+    chips:[]
+  },
+  2:{
+    title:'Michelson–Morley Interferometer',
+    desc:'The amber source splits light at the 45° beam splitter into a longitudinal ray (cyan → mirror M₁) and a transverse ray (violet → mirror M₂), recombining at the detector.',
+    legend:`<span><i class="dot" style="background:#4fd8ff"></i>Longitudinal pulse</span><span><i class="dot" style="background:#b967ff"></i>Transverse pulse</span><span><i class="dot" style="background:#ff5f7e"></i>Hypothetical ether wind</span>`,
+    chips:[
+      { label:'Ether Wind Hypothesis', active:false, onClick:()=>{ state.m2_hypothesis='ether'; setModule(2);} },
+      { label:'Relativistic Constant c', active:true, onClick:()=>{ state.m2_hypothesis='relativistic'; setModule(2);} },
+    ]
+  },
+  3:{
+    title:'Time Dilation &amp; Length Contraction',
+    desc:'Left clock (cyan) sits at rest; right clock (violet) moves at v and drifts sideways while its photon takes a longer diagonal path — ticking slower by factor γ. The amber rod below contracts along its length as v → c.',
+    legend:`<span><i class="dot" style="background:#4fd8ff"></i>Clock at rest (S)</span><span><i class="dot" style="background:#b967ff"></i>Clock in motion (S′)</span><span><i class="dot" style="background:#ffb347"></i>Contracting rod</span>`,
+    chips:[]
+  },
+  4:{
+    title:'Relativistic Velocity Addition &amp; 4-Vectors',
+    desc:'The violet rocket recedes from the grey observer at v; the amber rocket moves at u′ = 0.9c inside the violet frame. The cyan arrow is the relativistically composed velocity uₓ as seen by the observer — always &lt; c. Above, a worldline plots x vs. ct.',
+    legend:`<span><i class="dot" style="background:#8791ab"></i>Observer</span><span><i class="dot" style="background:#b967ff"></i>Frame S′ · velocity v</span><span><i class="dot" style="background:#ffb347"></i>Object · velocity u′</span><span><i class="dot" style="background:#4fd8ff"></i>Composed uₓ</span>`,
+    chips:[]
+  }
+};
+
+function updateReadouts(){
+  const v = state.v, g = gamma(v);
+  const box = document.getElementById('vpReadouts');
+  if(state.module===1){
+    box.innerHTML = row('v', (v).toFixed(3)+'c') + row('γ', g.toFixed(3)) + row('x′ scale', (1/g).toFixed(3));
+  } else if(state.module===2){
+    const d = 5; // arm length units
+    const t1 = (2*d/1) * (1/(1-v*v));
+    const t2 = (2*d/1) * (1/Math.sqrt(1-v*v));
+    const dt = t1-t2;
+    box.innerHTML = row('t₁ (long.)', t1.toFixed(4)+' d/c') + row('t₂ (trans.)', t2.toFixed(4)+' d/c') + row('Δt', dt.toFixed(5));
+  } else if(state.module===3){
+    const dt0 = state.m3_dt0, L0 = state.m3_L0;
+    box.innerHTML = row('γ', g.toFixed(3)) + row('Δt = γΔt₀', (g*dt0).toFixed(3)+' s') + row('L = L₀/γ', (L0/g).toFixed(3)+' m');
+  } else if(state.module===4){
+    const up=0.9, ux=(up+v)/(1+up*v);
+    box.innerHTML = row('v', v.toFixed(3)+'c') + row("u′", up.toFixed(3)+'c') + row('uₓ', ux.toFixed(4)+'c');
+  }
+  function row(a,b){ return `<div class="row"><span>${a}</span><span>${b}</span></div>`; }
+}
+
+/* =====================================================================
+   PROOFS PANEL (right side) — built per module, MathJax-rendered
+===================================================================== */
+function buildProofsPanel(n){
+  const panel = document.getElementById('proofsPanel');
+  panel.innerHTML = PROOFS[n]();
+  if(window.MathJax && MathJax.typesetPromise){ MathJax.typesetPromise([panel]); }
+  else { document.addEventListener('DOMContentLoaded', ()=>{}); }
+  wireModuleSpecificInputs(n);
+}
+
+const PROOFS = {
+1: ()=>{
+  const v = state.v, g = gamma(v);
+  return `
+  <div class="proof-header">
+    <h2>Module 01 — Derivations</h2>
+    <p>Step-by-step proof of why Galilean transforms fail, how the Lorentz transform is built, and why the spacetime interval is invariant.</p>
+  </div>
+
+  <div class="card">
+    <h3><span class="n">A</span>Galilean Transformation Failure</h3>
+    <p>Classical mechanics assumes absolute time and simple velocity addition:</p>
+    <div class="eq">$$x' = x - vt, \\qquad t' = t$$</div>
+    <p>If light moves at speed \\(c\\) in \\(S\\), an observer in \\(S'\\) moving at \\(v\\) would measure:</p>
+    <div class="eq">$$c' = \\frac{dx'}{dt'} = \\frac{dx-v\\,dt}{dt} = c-v \\neq c$$</div>
+    <div class="step-note">This contradicts Maxwell's equations, which predict a fixed \\(c=1/\\sqrt{\\mu_0\\varepsilon_0}\\) independent of the source or observer's motion — and it contradicts the null result of Michelson–Morley (Module 2). The Galilean transform must be replaced.</div>
+  </div>
+
+  <div class="card">
+    <h3><span class="n">B</span>Lorentz Transformation</h3>
+    <p>Requiring \\(c\\) to be invariant in every inertial frame forces a linear transform mixing space and time:</p>
+    <div class="eq">$$x' = \\gamma\\,(x - vt), \\qquad t' = \\gamma\\left(t - \\frac{vx}{c^2}\\right)$$</div>
+    <div class="eq">$$\\gamma = \\dfrac{1}{\\sqrt{1-v^2/c^2}}$$</div>
+    <p>Live substitution at your current slider position:</p>
+    <div class="result-badge">v = ${v.toFixed(3)}c → γ = ${g.toFixed(4)}</div>
+  </div>
+
+  <div class="card">
+    <h3><span class="n">C</span>Invariance of the Spacetime Interval</h3>
+    <p>Define \\(s^2 = x^2+y^2+z^2-c^2t^2\\). Substitute the Lorentz transform for \\(x',t'\\) (with \\(y'=y,\\ z'=z\\)):</p>
+    <div class="eq">$$s'^2 = \\gamma^2(x-vt)^2 - c^2\\gamma^2\\left(t-\\frac{vx}{c^2}\\right)^2 + y^2+z^2$$</div>
+    <p>Expand both terms:</p>
+    <div class="eq">$$= \\gamma^2\\Big[x^2-2vtx+v^2t^2 - c^2t^2+2vtx-\\frac{v^2x^2}{c^2}\\Big] + y^2+z^2$$</div>
+    <div class="step-note">The \\(-2vtx\\) and \\(+2vtx\\) cross terms cancel exactly.</div>
+    <div class="eq">$$= \\gamma^2\\Big[x^2\\Big(1-\\frac{v^2}{c^2}\\Big) - c^2t^2\\Big(1-\\frac{v^2}{c^2}\\Big)\\Big]+y^2+z^2$$</div>
+    <p>Since \\(\\gamma^2(1-v^2/c^2)=1\\) by definition, this collapses to:</p>
+    <div class="eq">$$s'^2 = x^2-c^2t^2+y^2+z^2 = s^2 \\;\\;\\blacksquare$$</div>
+    <div class="result-badge">The interval is a Lorentz invariant — the same in every inertial frame.</div>
+  </div>
+  `;
+},
+
+2: ()=>{
+  const v = state.v;
+  const d = 5;
+  const beta2 = v*v;
+  const t1 = (2*d)*(1/(1-beta2));
+  const t2 = (2*d)*(1/Math.sqrt(1-beta2));
+  const dt = t1-t2;
+  const dtApprox = d*beta2; // in units where /c^3 -> d*v^2 (natural units c=1)
+  return `
+  <div class="proof-header">
+    <h2>Module 02 — Derivations</h2>
+    <p>Deriving the two arm travel times under the ether-wind hypothesis, and showing why the predicted fringe shift was never observed.</p>
+  </div>
+
+  <div class="card">
+    <h3><span class="n">A</span>Longitudinal Arm (parallel to motion)</h3>
+    <p>Under the ether hypothesis, light travels at \\(c \\pm v\\) relative to the apparatus on the outbound/return legs over arm length \\(d\\):</p>
+    <div class="eq">$$t_1=\\frac{d}{c-v}+\\frac{d}{c+v}=\\frac{2dc}{c^2-v^2}=\\frac{2d}{c}\\cdot\\frac{1}{1-v^2/c^2}$$</div>
+    <div class="result-badge">t₁ = ${t1.toFixed(4)} · (d/c) at v = ${v.toFixed(3)}c</div>
+  </div>
+
+  <div class="card">
+    <h3><span class="n">B</span>Transverse Arm (perpendicular to motion)</h3>
+    <p>Light must aim slightly upstream to actually cross and return along the perpendicular arm, forming a velocity triangle with resultant speed \\(\\sqrt{c^2-v^2}\\):</p>
+    <div class="eq">$$t_2=\\frac{2d}{\\sqrt{c^2-v^2}}=\\frac{2d}{c}\\cdot\\frac{1}{\\sqrt{1-v^2/c^2}}$$</div>
+    <div class="result-badge">t₂ = ${t2.toFixed(4)} · (d/c) at v = ${v.toFixed(3)}c</div>
+  </div>
+
+  <div class="card">
+    <h3><span class="n">C</span>Predicted Shift vs. Observed Null Result</h3>
+    <p>Since \\(t_1 > t_2\\) whenever \\(v>0\\), a binomial expansion for \\(v \\ll c\\) predicts a small but measurable time (and fringe) difference:</p>
+    <div class="eq">$$\\Delta t = t_1-t_2 \\approx \\frac{d\\,v^2}{c^3}$$</div>
+    <p>Michelson and Morley's apparatus was sensitive enough to detect this — yet rotating the device through 90° produced <em>no</em> fringe shift, to well within experimental error, at any time of day or year.</p>
+    <div class="step-note">Conclusion: there is no preferred "ether" rest frame. Light propagates at the same \\(c\\) regardless of the observer's motion — exactly the postulate Einstein built Special Relativity on in 1905.</div>
+    <div class="result-badge">Δt = ${dt.toFixed(5)} · (d/c) predicted → 0 observed</div>
+  </div>
+  `;
+},
+
+3: ()=>{
+  const v = state.v, g = gamma(v);
+  const dt0 = state.m3_dt0, L0 = state.m3_L0;
+  return `
+  <div class="proof-header">
+    <h2>Module 03 — Derivations</h2>
+    <p>Deriving time dilation from a light clock, length contraction from reciprocity, then computing both live from your inputs.</p>
+  </div>
+
+  <div class="card">
+    <h3><span class="n">A</span>Time Dilation from a Light Clock</h3>
+    <p>At rest, light bounces vertically a distance \\(h\\), taking \\(\\Delta t_0 = 2h/c\\). Seen from a frame where the clock moves at \\(v\\), the photon travels a longer diagonal path each half-bounce:</p>
+    <div class="eq">$$\\left(\\frac{c\\,\\Delta t}{2}\\right)^2=h^2+\\left(\\frac{v\\,\\Delta t}{2}\\right)^2$$</div>
+    <p>Solving for \\(\\Delta t\\) and substituting \\(h=c\\Delta t_0/2\\):</p>
+    <div class="eq">$$\\Delta t=\\gamma\\,\\Delta t_0=\\frac{\\Delta t_0}{\\sqrt{1-v^2/c^2}}$$</div>
+  </div>
+
+  <div class="card">
+    <h3><span class="n">B</span>Length Contraction</h3>
+    <p>A rod of proper length \\(L_0\\) at rest in \\(S'\\) is measured in \\(S\\) by timing how long it takes to pass a fixed point at speed \\(v\\): \\(L_0=v\\Delta t\\) (proper time) while \\(L=v\\Delta t_0\\) (dilated in \\(S\\) reversed roles). Combining with the dilation result:</p>
+    <div class="eq">$$L=L_0\\sqrt{1-\\frac{v^2}{c^2}}=\\frac{L_0}{\\gamma}$$</div>
+  </div>
+
+  <div class="card">
+    <h3><span class="n">C</span>Live Numerical Calculator</h3>
+    <p>Enter a proper time and proper length to see their dilated/contracted values at the current slider speed (v = ${v.toFixed(3)}c, γ = ${g.toFixed(3)}):</p>
+    <div class="calc-grid">
+      <div class="calc-field"><label>Proper time Δt₀ (s)</label><input type="number" id="m3_dt0" value="${dt0}" step="0.5" min="0"></div>
+      <div class="calc-field"><label>Proper length L₀ (m)</label><input type="number" id="m3_L0" value="${L0}" step="0.5" min="0"></div>
+    </div>
+    <div class="calc-out">
+      <div class="line"><span>Dilated time Δt = γΔt₀</span><b id="m3_dtOut">${(g*dt0).toFixed(4)} s</b></div>
+      <div class="line"><span>Contracted length L = L₀/γ</span><b id="m3_LOut">${(L0/g).toFixed(4)} m</b></div>
+    </div>
+  </div>
+  `;
+},
+
+4: ()=>{
+  const v = state.v;
+  const up = 0.9;
+  const ux = (up+v)/(1+up*v);
+  return `
+  <div class="proof-header">
+    <h2>Module 04 — Derivations</h2>
+    <p>Relativistic velocity addition, its speed-limit proof, and the invariant 4-momentum relation.</p>
+  </div>
+
+  <div class="card">
+    <h3><span class="n">A</span>Relativistic Velocity Addition</h3>
+    <p>Applying the Lorentz transform to a velocity \\(u_x'\\) measured in \\(S'\\) (moving at \\(v\\) relative to \\(S\\)) gives the composed velocity in \\(S\\):</p>
+    <div class="eq">$$u_x=\\frac{u_x'+v}{1+\\dfrac{u_x' v}{c^2}}$$</div>
+    <div class="result-badge">u′ = ${up.toFixed(2)}c, v = ${v.toFixed(3)}c → uₓ = ${ux.toFixed(5)}c</div>
+  </div>
+
+  <div class="card">
+    <h3><span class="n">B</span>Proof that c is the Ultimate Speed Limit</h3>
+    <p>Set \\(u_x' = c\\) — an object moving at light-speed in \\(S'\\):</p>
+    <div class="eq">$$u_x=\\frac{c+v}{1+\\dfrac{cv}{c^2}}=\\frac{c+v}{1+\\dfrac{v}{c}}=\\frac{c(c+v)}{c+v}=c$$</div>
+    <div class="step-note">No matter what \\(v\\) is (even approaching \\(c\\)), the composed velocity is still exactly \\(c\\) — never exceeding it. Unlike Galilean addition \\(u_x=u_x'+v\\), which would predict \\(u_x>c\\), relativistic addition self-consistently enforces the cosmic speed limit.</div>
+  </div>
+
+  <div class="card">
+    <h3><span class="n">C</span>4-Momentum Invariance</h3>
+    <p>The energy–momentum 4-vector \\(P^\\mu=(E/c,\\,p_x,\\,p_y,\\,p_z)\\) has a frame-independent Minkowski norm equal to the rest mass:</p>
+    <div class="eq">$$P^\\mu P_\\mu=-m_0^2c^2$$</div>
+    <p>Expanding the norm with the Minkowski metric \\((-,+,+,+)\\) gives the famous relativistic energy–momentum relation:</p>
+    <div class="eq">$$E^2-p^2c^2=m_0^2c^4$$</div>
+    <div class="step-note">At \\(p=0\\) this reduces to \\(E=m_0c^2\\); at \\(m_0=0\\) (photons) it reduces to \\(E=pc\\) — both limits consistent with observation.</div>
+  </div>
+  `;
+}
+};
+
+function wireModuleSpecificInputs(n){
+  if(n===3){
+    const dt0In = document.getElementById('m3_dt0');
+    const L0In = document.getElementById('m3_L0');
+    function recalc(){
+      state.m3_dt0 = parseFloat(dt0In.value)||0;
+      state.m3_L0 = parseFloat(L0In.value)||0;
+      const g = gamma(state.v);
+      document.getElementById('m3_dtOut').textContent = (g*state.m3_dt0).toFixed(4)+' s';
+      document.getElementById('m3_LOut').textContent = (state.m3_L0/g).toFixed(4)+' m';
+      updateReadouts();
+    }
+    dt0In.addEventListener('input', recalc);
+    L0In.addEventListener('input', recalc);
+  }
+}
+
+/* =====================================================================
+   HEADER CONTROLS WIRING
+===================================================================== */
+const vSlider = document.getElementById('vSlider');
+const vReadout = document.getElementById('vReadout');
+const gammaVal = document.getElementById('gammaVal');
+const gaugeRing = document.querySelector('#gaugeSvg .ring');
+const CIRC = 2*Math.PI*26;
+gaugeRing.style.strokeDasharray = `${CIRC}`;
+
+function refreshGammaUI(){
+  const g = gamma(state.v);
+  gammaVal.textContent = g.toFixed(3);
+  vReadout.textContent = state.v.toFixed(3)+'c';
+  const frac = Math.min(g/6,1);
+  gaugeRing.style.strokeDashoffset = CIRC*(1-frac);
+  gaugeRing.setAttribute('transform', `scale(${1/g},1)`);
+  buildProofsPanel(state.module); // live re-render of numbers in proofs
+  updateReadouts();
+}
+
+vSlider.addEventListener('input', e=>{
+  state.v = parseFloat(e.target.value);
+  refreshGammaUI();
+});
+
+document.getElementById('scaleSlider').addEventListener('input', e=>{
+  state.scale = parseFloat(e.target.value);
+  document.getElementById('scaleReadout').textContent = state.scale.toFixed(2)+'×';
+  Object.values(M).forEach(g=> g.scale.setScalar(state.scale));
+});
+
+document.getElementById('frameSwitch').addEventListener('click', e=>{
+  const btn = e.target.closest('button'); if(!btn) return;
+  state.frame = btn.dataset.frame;
+  document.querySelectorAll('#frameSwitch button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  controls.params.theta = state.frame==='S'? 0.9 : 0.9+Math.PI*0.15;
+});
+
+document.getElementById('rail').addEventListener('click', e=>{
+  const item = e.target.closest('.nav-item'); if(!item) return;
+  setModule(Number(item.dataset.module));
+});
+
+/* =====================================================================
+   BOOT
+===================================================================== */
+resize();
+setModule(1);
+refreshGammaUI();
+animate();
+</script>
+</body>
+</html>

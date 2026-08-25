@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no" />
+<title>Maxwell's Equations — Interactive 3D</title>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+<style>
+  :root{
+    --cyan:#00f3ff;
+    --cyan-dim: rgba(0,243,255,0.35);
+    --blue:#3b7bff;
+    --red:#ff3b5c;
+    --bg:#050508;
+    --panel-bg: rgba(6,8,14,0.72);
+  }
+  *{ box-sizing:border-box; }
+  html,body{
+    margin:0; padding:0; width:100%; height:100%;
+    background: var(--bg);
+    color:#eaf9ff;
+    font-family: 'Courier New', ui-monospace, monospace;
+    overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  #canvas-container{
+    position:fixed; inset:0; z-index:0;
+  }
+  canvas{ display:block; touch-action:none; }
+
+  /* glow box helper */
+  .glow-box{
+    background: var(--panel-bg);
+    border: 1px solid var(--cyan);
+    border-radius: 10px;
+    box-shadow: 0 0 12px var(--cyan-dim), inset 0 0 18px rgba(0,243,255,0.05);
+    backdrop-filter: blur(6px);
+  }
+
+  /* ---------- Top Banner ---------- */
+  #top-banner{
+    position:fixed; top:16px; left:50%; transform:translateX(-50%);
+    z-index:20;
+    padding:10px 26px;
+    letter-spacing:2px;
+    font-size:14px;
+    font-weight:700;
+    text-transform:uppercase;
+    color: var(--cyan);
+    text-shadow: 0 0 8px var(--cyan-dim);
+    white-space:nowrap;
+    max-width: 92vw;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    text-align:center;
+  }
+
+  /* ---------- Bottom overlay cards ---------- */
+  #bottom-overlay{
+    position:fixed;
+    bottom:86px;
+    left:50%; transform:translateX(-50%);
+    z-index:20;
+    display:flex;
+    gap:14px;
+    align-items:stretch;
+    max-width:94vw;
+    flex-wrap:wrap;
+    justify-content:center;
+  }
+  #eq-card{
+    padding:14px 26px;
+    min-width:230px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:20px;
+    color:#fff;
+  }
+  #eq-card .katex{ color:#fff; text-shadow: 0 0 10px var(--cyan-dim); font-size:1.15em; }
+  #concept-card{
+    padding:14px 26px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    letter-spacing:3px;
+    font-size:15px;
+    font-weight:700;
+    color: var(--cyan);
+    text-shadow:0 0 8px var(--cyan-dim);
+    text-align:center;
+  }
+
+  /* ---------- Nav bar ---------- */
+  #nav-bar{
+    position:fixed; bottom:16px; left:50%; transform:translateX(-50%);
+    z-index:20;
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:8px 14px;
+  }
+  .nav-btn{
+    background:transparent;
+    border:1px solid var(--cyan-dim);
+    color:var(--cyan);
+    width:34px; height:34px;
+    border-radius:50%;
+    font-family:inherit;
+    font-weight:700;
+    cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    transition: all .2s ease;
+    font-size:13px;
+  }
+  .nav-btn:hover{ box-shadow:0 0 12px var(--cyan); background:rgba(0,243,255,0.08); }
+  .nav-btn.active{
+    background: var(--cyan);
+    color:#001014;
+    box-shadow: 0 0 16px var(--cyan);
+  }
+  .nav-arrow{
+    border-radius:8px;
+    width:auto;
+    padding:0 14px;
+    height:34px;
+  }
+
+  /* ---------- Side control panel ---------- */
+  #side-panel{
+    position:fixed;
+    top:70px; right:16px;
+    z-index:25;
+    width:240px;
+    padding:16px;
+    transform: translateX(0);
+    transition: transform .3s ease;
+    max-height:78vh;
+    overflow-y:auto;
+  }
+  #side-panel.collapsed{
+    transform: translateX(280px);
+  }
+  #side-panel h3{
+    margin:0 0 12px 0;
+    font-size:12px;
+    letter-spacing:2px;
+    color:var(--cyan);
+    text-transform:uppercase;
+    border-bottom:1px solid var(--cyan-dim);
+    padding-bottom:8px;
+  }
+  .ctrl-group{ margin-bottom:16px; }
+  .ctrl-group label{
+    display:flex; justify-content:space-between;
+    font-size:11px; letter-spacing:1px; margin-bottom:6px;
+    color:#bfeeff; text-transform:uppercase;
+  }
+  .ctrl-group span.val{ color:var(--cyan); }
+  input[type=range]{
+    width:100%;
+    -webkit-appearance:none;
+    height:4px;
+    border-radius:4px;
+    background: linear-gradient(90deg, var(--cyan) 0%, rgba(0,243,255,0.15) 0%);
+    outline:none;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;
+    width:14px; height:14px; border-radius:50%;
+    background: var(--cyan);
+    box-shadow:0 0 8px var(--cyan);
+    cursor:pointer;
+    border: 2px solid #021014;
+  }
+  .toggle-row{
+    display:flex; align-items:center; justify-content:space-between;
+    font-size:11px; letter-spacing:1px; color:#bfeeff; text-transform:uppercase;
+  }
+  .switch{
+    position:relative; width:38px; height:20px;
+  }
+  .switch input{ opacity:0; width:0; height:0; }
+  .slider-toggle{
+    position:absolute; cursor:pointer; inset:0;
+    background: rgba(255,255,255,0.08);
+    border:1px solid var(--cyan-dim);
+    border-radius:20px;
+    transition:.2s;
+  }
+  .slider-toggle:before{
+    content:""; position:absolute; height:14px; width:14px; left:2px; top:2px;
+    background:#8fe9ff; border-radius:50%; transition:.2s;
+  }
+  input:checked + .slider-toggle{ background: rgba(0,243,255,0.35); }
+  input:checked + .slider-toggle:before{
+    transform: translateX(18px);
+    background:var(--cyan);
+    box-shadow:0 0 6px var(--cyan);
+  }
+
+  #panel-toggle-btn{
+    position:fixed; top:70px; right:16px; z-index:26;
+    width:38px; height:38px;
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer;
+    color:var(--cyan);
+    font-size:16px;
+    user-select:none;
+  }
+
+  #reset-view-btn{
+    width:100%;
+    margin-top:4px;
+    padding:8px;
+    background:transparent;
+    border:1px solid var(--cyan-dim);
+    color:var(--cyan);
+    border-radius:6px;
+    letter-spacing:1px;
+    font-size:11px;
+    cursor:pointer;
+    text-transform:uppercase;
+    font-family:inherit;
+  }
+  #reset-view-btn:hover{ box-shadow:0 0 10px var(--cyan-dim); }
+
+  #hint{
+    position:fixed; top:16px; left:16px; z-index:20;
+    font-size:10px; letter-spacing:1px; color:rgba(200,240,255,0.35);
+    text-transform:uppercase;
+  }
+
+  ::-webkit-scrollbar{ width:6px; }
+  ::-webkit-scrollbar-thumb{ background: var(--cyan-dim); border-radius:4px; }
+
+  @media (max-width: 720px){
+    #top-banner{ font-size:11px; padding:8px 16px; top:10px; }
+    #eq-card{ font-size:15px; padding:10px 16px; min-width:150px;}
+    #concept-card{ font-size:11px; padding:10px 16px; letter-spacing:2px;}
+    #bottom-overlay{ bottom:70px; gap:8px; }
+    #nav-bar{ bottom:10px; }
+    .nav-btn{ width:28px; height:28px; font-size:11px; }
+    .nav-arrow{ padding:0 10px; height:28px; font-size:11px;}
+    #side-panel{ width: min(78vw, 260px); top:60px; }
+    #panel-toggle-btn{ top:60px; }
+    #hint{ display:none; }
+  }
+</style>
+</head>
+<body>
+
+<div id="canvas-container"></div>
+
+<div id="hint">Drag · Scroll · Pinch to explore</div>
+
+<div id="top-banner" class="glow-box">1 · GAUSS'S LAW — ELECTRICITY</div>
+
+<div id="panel-toggle-btn" class="glow-box" title="Toggle controls">☰</div>
+
+<div id="side-panel" class="glow-box collapsed">
+  <h3>Field Controls</h3>
+
+  <div class="ctrl-group">
+    <label>Charge / Source <span class="val" id="val-charge">1.0</span></label>
+    <input type="range" id="slider-charge" min="-1" max="1" step="0.05" value="1">
+  </div>
+
+  <div class="ctrl-group">
+    <label>Field Line Density <span class="val" id="val-density">1.0</span></label>
+    <input type="range" id="slider-density" min="0.3" max="2" step="0.1" value="1">
+  </div>
+
+  <div class="ctrl-group">
+    <label>Particle / Anim Speed <span class="val" id="val-speed">1.0</span></label>
+    <input type="range" id="slider-speed" min="0" max="3" step="0.1" value="1">
+  </div>
+
+  <div class="ctrl-group toggle-row">
+    <span>Vector Field</span>
+    <label class="switch">
+      <input type="checkbox" id="toggle-field" checked>
+      <span class="slider-toggle"></span>
+    </label>
+  </div>
+
+  <div class="ctrl-group toggle-row">
+    <span>Auto Rotate</span>
+    <label class="switch">
+      <input type="checkbox" id="toggle-rotate">
+      <span class="slider-toggle"></span>
+    </label>
+  </div>
+
+  <button id="reset-view-btn">Reset View</button>
+</div>
+
+<div id="bottom-overlay">
+  <div id="eq-card" class="glow-box"></div>
+  <div id="concept-card" class="glow-box">CHARGE CREATES E</div>
+</div>
+
+<div id="nav-bar" class="glow-box">
+  <button class="nav-btn nav-arrow" id="btn-prev">‹ PREV</button>
+  <button class="nav-btn" data-step="1">1</button>
+  <button class="nav-btn" data-step="2">2</button>
+  <button class="nav-btn" data-step="3">3</button>
+  <button class="nav-btn" data-step="4">4</button>
+  <button class="nav-btn nav-arrow" id="btn-next">NEXT ›</button>
+</div>
+
+<script>
+/* =========================================================
+   MAXWELL'S EQUATIONS — 3D INTERACTIVE VISUALIZER
+   ========================================================= */
+
+const CYAN = 0x00f3ff, BLUE = 0x3b7bff, RED = 0xff3b5c, WHITE = 0xffffff, DIM = 0x2277aa;
+
+const STEP_DATA = [
+  {
+    title: "1 · GAUSS'S LAW — ELECTRICITY",
+    eq: "\\nabla \\cdot \\vec{E} = \\dfrac{\\rho}{\\varepsilon_0}",
+    concept: "CHARGE CREATES E"
+  },
+  {
+    title: "2 · GAUSS'S LAW — MAGNETISM",
+    eq: "\\nabla \\cdot \\vec{B} = 0",
+    concept: "NO MAGNETIC MONOPOLES"
+  },
+  {
+    title: "3 · FARADAY'S LAW OF INDUCTION",
+    eq: "\\nabla \\times \\vec{E} = -\\dfrac{\\partial \\vec{B}}{\\partial t}",
+    concept: "CHANGING B CREATES E"
+  },
+  {
+    title: "4 · AMPÈRE–MAXWELL LAW",
+    eq: "\\nabla \\times \\vec{B} = \\mu_0 \\vec{J} + \\mu_0 \\varepsilon_0 \\dfrac{\\partial \\vec{E}}{\\partial t}",
+    concept: "CURRENT & CHANGING E CREATE B"
+  }
+];
+
+let currentStep = 1;
+let params = { charge: 1, density: 1, speed: 1, showField: true, autoRotate: false };
+
+/* ---------------- renderer / scene / camera ---------------- */
+const container = document.getElementById('canvas-container');
+const scene = new THREE.Scene();
+
+const camera = new THREE.PerspectiveCamera(50, window.innerWidth/window.innerHeight, 0.1, 1000);
+camera.position.set(4.5, 3, 6);
+
+const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+container.appendChild(renderer.domElement);
+
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.minDistance = 2.5;
+controls.maxDistance = 20;
+
+const DEFAULT_CAM_POS = new THREE.Vector3(4.5, 3, 6);
+const DEFAULT_TARGET = new THREE.Vector3(0,0,0);
+
+/* ambient starfield for space feel */
+(function starfield(){
+  const geo = new THREE.BufferGeometry();
+  const N = 1200;
+  const positions = new Float32Array(N*3);
+  for(let i=0;i<N;i++){
+    const r = 30 + Math.random()*60;
+    const theta = Math.random()*Math.PI*2;
+    const phi = Math.acos(2*Math.random()-1);
+    positions[i*3]   = r*Math.sin(phi)*Math.cos(theta);
+    positions[i*3+1] = r*Math.sin(phi)*Math.sin(theta);
+    positions[i*3+2] = r*Math.cos(phi);
+  }
+  geo.setAttribute('position', new THREE.BufferAttribute(positions,3));
+  const mat = new THREE.PointsMaterial({ color:0x335577, size:0.06, transparent:true, opacity:0.55 });
+  scene.add(new THREE.Points(geo, mat));
+})();
+
+/* lighting */
+scene.add(new THREE.AmbientLight(0x223344, 1.2));
+const pt1 = new THREE.PointLight(0x00f3ff, 1.2, 30); pt1.position.set(5,5,5); scene.add(pt1);
+const pt2 = new THREE.PointLight(0x3b7bff, 0.8, 30); pt2.position.set(-5,-3,-5); scene.add(pt2);
+
+/* faint ground grid for spatial reference */
+const grid = new THREE.GridHelper(14, 24, 0x0e3f4a, 0x0a2530);
+grid.position.y = -2.4;
+grid.material.transparent = true; grid.material.opacity = 0.35;
+scene.add(grid);
+
+/* ---------------- helper builders ---------------- */
+function fib_sphere_points(n, radius){
+  const pts = [];
+  const offset = 2/n;
+  const increment = Math.PI*(3-Math.sqrt(5));
+  for(let i=0;i<n;i++){
+    const y = ((i*offset)-1) + (offset/2);
+    const r = Math.sqrt(Math.max(0,1-y*y));
+    const phi = (i%n)*increment;
+    const x = Math.cos(phi)*r;
+    const z = Math.sin(phi)*r;
+    pts.push(new THREE.Vector3(x,y,z).multiplyScalar(radius));
+  }
+  return pts;
+}
+
+function makeArrow(dir, origin, length, color, headLenR=0.22, headWidR=0.12){
+  dir = dir.clone().normalize();
+  const arrow = new THREE.ArrowHelper(dir, origin, length, color, length*headLenR, length*headWidR);
+  arrow.line.material.linewidth = 2;
+  arrow.line.material.transparent = true;
+  arrow.cone.material.transparent = true;
+  return arrow;
+}
+
+function glowSphereMat(color, intensity=1){
+  return new THREE.MeshStandardMaterial({
+    color, emissive: color, emissiveIntensity: intensity, roughness:0.35, metalness:0.2
+  });
+}
+
+/* =========================================================
+   SCENE GROUP 1 — GAUSS'S LAW (ELECTRICITY)
+   ========================================================= */
+const group1 = new THREE.Group();
+const g1_source = new THREE.Group();
+const g1_field = new THREE.Group();
+group1.add(g1_source, g1_field);
+scene.add(group1);
+
+let g1_chargeMesh;
+function buildGroup1(){
+  g1_source.clear();
+  g1_field.clear();
+
+  const positive = params.charge >= 0;
+  const magnitude = Math.max(0.15, Math.abs(params.charge));
+  const color = positive ? RED : BLUE;
+
+  const sphGeo = new THREE.SphereGeometry(0.45 + magnitude*0.25, 32, 32);
+  g1_chargeMesh = new THREE.Mesh(sphGeo, glowSphereMat(color, 1.4));
+  g1_source.add(g1_chargeMesh);
+
+  const glowGeo = new THREE.SphereGeometry((0.45+magnitude*0.25)*1.6, 24, 24);
+  const glowMat = new THREE.MeshBasicMaterial({ color, transparent:true, opacity:0.08 });
+  g1_source.add(new THREE.Mesh(glowGeo, glowMat));
+
+  const n = Math.round(24 * params.density);
+  const pts = fib_sphere_points(n, 1);
+  const len = 1.6;
+  pts.forEach(p=>{
+    const dirOut = p.clone().normalize();
+    const origin = positive ? p.clone().multiplyScalar(0.5) : p.clone().multiplyScalar(0.5+len/1.0).add(new THREE.Vector3());
+    let arrow;
+    if(positive){
+      arrow = makeArrow(dirOut, p.clone().multiplyScalar(0.55*(0.45+magnitude*0.25)*1/0.55 || 0.6), len*magnitude, color);
+      arrow = makeArrow(dirOut, p.clone().multiplyScalar((0.45+magnitude*0.25)+0.05), len*(0.6+magnitude*0.6), color);
+    } else {
+      const start = p.clone().multiplyScalar((0.45+magnitude*0.25)+0.05 + len*(0.6+magnitude*0.6));
+      arrow = makeArrow(dirOut.clone().negate(), start, len*(0.6+magnitude*0.6), color);
+    }
+    g1_field.add(arrow);
+  });
+}
+
+/* =========================================================
+   SCENE GROUP 2 — GAUSS'S LAW (MAGNETISM)
+   ========================================================= */
+const group2 = new THREE.Group();
+const g2_source = new THREE.Group();
+const g2_field = new THREE.Group();
+group2.add(g2_source, g2_field);
+scene.add(group2);
+
+function makeTextSprite(text, color){
+  const cvs = document.createElement('canvas');
+  cvs.width = 128; cvs.height = 128;
+  const ctx = cvs.getContext('2d');
+  ctx.fillStyle = 'rgba(0,0,0,0)';
+  ctx.fillRect(0,0,128,128);
+  ctx.font = 'bold 80px monospace';
+  ctx.fillStyle = color;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 20;
+  ctx.fillText(text, 64, 68);
+  const tex = new THREE.CanvasTexture(cvs);
+  const mat = new THREE.SpriteMaterial({ map: tex, transparent:true });
+  const spr = new THREE.Sprite(mat);
+  spr.scale.set(0.6,0.6,0.6);
+  return spr;
+}
+
+function buildGroup2(){
+  g2_source.clear();
+  g2_field.clear();
+
+  // bar magnet
+  const barLen = 2.2;
+  const barGeo = new THREE.CylinderGeometry(0.32, 0.32, barLen, 32);
+  barGeo.rotateX(Math.PI/2);
+  const nHalf = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.32,0.32,barLen/2,32).rotateX(Math.PI/2).translate(0,0,barLen/4),
+    glowSphereMat(RED, 1.1)
+  );
+  const sHalf = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.32,0.32,barLen/2,32).rotateX(Math.PI/2).translate(0,0,-barLen/4),
+    glowSphereMat(BLUE, 1.1)
+  );
+  g2_source.add(nHalf, sHalf);
+
+  const nLabel = makeTextSprite('N','#ff6b7f'); nLabel.position.set(0,0.55,barLen/4); g2_source.add(nLabel);
+  const sLabel = makeTextSprite('S','#7fc8ff'); sLabel.position.set(0,0.55,-barLen/4); g2_source.add(sLabel);
+
+  // dipole field loops: closed curves, no start/end -> full loops around axis (x-z plane sweep around z axis, here bar along z)
+  const nLoops = Math.max(3, Math.round(6*params.density));
+  const nRot = Math.max(4, Math.round(6*params.density));
+  const maxR = 2.6;
+
+  for(let li=1; li<=nLoops; li++){
+    const C = 0.6 + li*(maxR/nLoops); // controls loop size
+    const curvePts = [];
+    const steps = 80;
+    for(let i=0;i<=steps;i++){
+      const theta = (i/steps)*Math.PI*2;
+      // classic dipole field line: r = C*sin^2(theta), in polar (theta measured from axis)
+      const rr = C*Math.sin(theta)*Math.sin(theta);
+      const x = rr*Math.sin(theta);
+      const z = rr*Math.cos(theta);
+      curvePts.push(new THREE.Vector3(x, 0, z));
+    }
+    const curve = new THREE.CatmullRomCurve3(curvePts, true);
+    const tubeGeo = new THREE.TubeGeometry(curve, 120, 0.012, 8, true);
+    const tubeMat = new THREE.MeshBasicMaterial({ color: CYAN, transparent:true, opacity:0.55 });
+
+    for(let ri=0; ri<nRot; ri++){
+      const angle = (ri/nRot)*Math.PI*2;
+      const mesh = new THREE.Mesh(tubeGeo, tubeMat);
+      mesh.rotation.z = angle;
+      g2_field.add(mesh);
+    }
+  }
+}
+
+/* =========================================================
+   SCENE GROUP 3 — FARADAY'S LAW
+   ========================================================= */
+const group3 = new THREE.Group();
+const g3_source = new THREE.Group(); // B field along z axis
+const g3_field  = new THREE.Group(); // curling E field
+scene.add(group3);
+group3.add(g3_source, g3_field);
+
+let g3_bArrows = [];
+let g3_eArrows = [];
+let g3_axisLine;
+
+function buildGroup3(){
+  g3_source.clear();
+  g3_field.clear();
+  g3_bArrows = [];
+  g3_eArrows = [];
+
+  const axisGeo = new THREE.CylinderGeometry(0.01,0.01,5,8);
+  const axisMat = new THREE.MeshBasicMaterial({ color: 0x1c5a66, transparent:true, opacity:0.5 });
+  g3_axisLine = new THREE.Mesh(axisGeo, axisMat);
+  g3_source.add(g3_axisLine);
+
+  const nB = Math.max(3, Math.round(5*params.density));
+  for(let i=0;i<nB;i++){
+    const z = -2 + (i/(nB-1))*4;
+    const origin = new THREE.Vector3(0,0,z);
+    const arrow = makeArrow(new THREE.Vector3(0,1,0), origin, 0.6, BLUE);
+    arrow.userData.z = z;
+    g3_source.add(arrow);
+    g3_bArrows.push(arrow);
+  }
+
+  const radius = 1.8;
+  const nE = Math.max(8, Math.round(16*params.density));
+  for(let i=0;i<nE;i++){
+    const ang = (i/nE)*Math.PI*2;
+    const pos = new THREE.Vector3(radius*Math.cos(ang), 0, radius*Math.sin(ang));
+    const tangent = new THREE.Vector3(-Math.sin(ang), 0, Math.cos(ang));
+    const arrow = makeArrow(tangent, pos, 0.55, CYAN);
+    arrow.userData.angle = ang;
+    g3_field.add(arrow);
+    g3_eArrows.push(arrow);
+  }
+}
+
+/* =========================================================
+   SCENE GROUP 4 — AMPÈRE–MAXWELL LAW
+   ========================================================= */
+const group4 = new THREE.Group();
+const g4_source = new THREE.Group(); // wire + particles
+const g4_field  = new THREE.Group(); // circular B field
+scene.add(group4);
+group4.add(g4_source, g4_field);
+
+let g4_particles = [];
+
+function buildGroup4(){
+  g4_source.clear();
+  g4_field.clear();
+  g4_particles = [];
+
+  const wireGeo = new THREE.CylinderGeometry(0.12,0.12,5,24);
+  const wireMat = new THREE.MeshStandardMaterial({ color:0x556677, metalness:0.7, roughness:0.3, emissive:0x112233, emissiveIntensity:0.4 });
+  g4_source.add(new THREE.Mesh(wireGeo, wireMat));
+
+  const nP = Math.max(6, Math.round(14*params.density));
+  const pGeo = new THREE.SphereGeometry(0.07,12,12);
+  const pMat = new THREE.MeshBasicMaterial({ color: CYAN });
+  for(let i=0;i<nP;i++){
+    const m = new THREE.Mesh(pGeo, pMat);
+    const z0 = -2.4 + (i/nP)*4.8;
+    m.position.set(0, 0, z0);
+    m.userData.z = z0;
+    g4_source.add(m);
+    g4_particles.push(m);
+  }
+
+  const radii = [0.6, 1.1, 1.6];
+  radii.forEach(radius=>{
+    const nArr = Math.max(6, Math.round(10*params.density));
+    for(let i=0;i<nArr;i++){
+      const ang = (i/nArr)*Math.PI*2;
+      const pos = new THREE.Vector3(radius*Math.cos(ang), 0, radius*Math.sin(ang));
+      const tangent = new THREE.Vector3(-Math.sin(ang), 0, Math.cos(ang));
+      const arrow = makeArrow(tangent, pos, 0.4, BLUE);
+      arrow.userData.radius = radius;
+      arrow.userData.angle = ang;
+      g4_field.add(arrow);
+    }
+  });
+}
+
+/* ---------------- build all groups once ---------------- */
+buildGroup1(); buildGroup2(); buildGroup3(); buildGroup4();
+
+const allGroups = { 1: group1, 2: group2, 3: group3, 4: group4 };
+const allFieldGroups = { 1: g1_field, 2: g2_field, 3: g3_field, 4: g4_field };
+
+function showStep(step){
+  Object.keys(allGroups).forEach(k=>{
+    allGroups[k].visible = (parseInt(k) === step);
+  });
+}
+showStep(currentStep);
+
+/* =========================================================
+   UI WIRING
+   ========================================================= */
+const topBanner = document.getElementById('top-banner');
+const eqCard = document.getElementById('eq-card');
+const conceptCard = document.getElementById('concept-card');
+const navBtns = document.querySelectorAll('.nav-btn[data-step]');
+
+function renderEquation(latex){
+  katex.render(latex, eqCard, { throwOnError: false, displayMode:false });
+}
+
+function updateStepUI(){
+  const d = STEP_DATA[currentStep-1];
+  topBanner.textContent = d.title;
+  renderEquation(d.eq);
+  conceptCard.textContent = d.concept;
+  navBtns.forEach(b=>{
+    b.classList.toggle('active', parseInt(b.dataset.step) === currentStep);
+  });
+}
+
+function goToStep(step){
+  step = ((step-1)+4)%4 + 1;
+  currentStep = step;
+  showStep(currentStep);
+  updateStepUI();
+  resetView(true);
+}
+
+navBtns.forEach(b=>{
+  b.addEventListener('click', ()=> goToStep(parseInt(b.dataset.step)));
+});
+document.getElementById('btn-prev').addEventListener('click', ()=> goToStep(currentStep-1));
+document.getElementById('btn-next').addEventListener('click', ()=> goToStep(currentStep+1));
+
+updateStepUI();
+
+/* ---- side panel ---- */
+const sidePanel = document.getElementById('side-panel');
+document.getElementById('panel-toggle-btn').addEventListener('click', ()=>{
+  sidePanel.classList.toggle('collapsed');
+});
+
+function fillSlider(input){
+  const pct = ( (input.value - input.min) / (input.max - input.min) ) * 100;
+  input.style.background = `linear-gradient(90deg, #00f3ff ${pct}%, rgba(0,243,255,0.15) ${pct}%)`;
+}
+
+const sliderCharge = document.getElementById('slider-charge');
+const sliderDensity = document.getElementById('slider-density');
+const sliderSpeed = document.getElementById('slider-speed');
+const valCharge = document.getElementById('val-charge');
+const valDensity = document.getElementById('val-density');
+const valSpeed = document.getElementById('val-speed');
+
+[sliderCharge, sliderDensity, sliderSpeed].forEach(fillSlider);
+
+sliderCharge.addEventListener('input', ()=>{
+  params.charge = parseFloat(sliderCharge.value);
+  valCharge.textContent = params.charge.toFixed(2);
+  fillSlider(sliderCharge);
+  buildGroup1();
+});
+sliderDensity.addEventListener('input', ()=>{
+  params.density = parseFloat(sliderDensity.value);
+  valDensity.textContent = params.density.toFixed(2);
+  fillSlider(sliderDensity);
+  buildGroup1(); buildGroup2(); buildGroup3(); buildGroup4();
+  showStep(currentStep);
+});
+sliderSpeed.addEventListener('input', ()=>{
+  params.speed = parseFloat(sliderSpeed.value);
+  valSpeed.textContent = params.speed.toFixed(2);
+  fillSlider(sliderSpeed);
+});
+
+document.getElementById('toggle-field').addEventListener('change', (e)=>{
+  params.showField = e.target.checked;
+  Object.values(allFieldGroups).forEach(g=> g.visible = params.showField);
+});
+document.getElementById('toggle-rotate').addEventListener('change', (e)=>{
+  params.autoRotate = e.target.checked;
+  controls.autoRotate = params.autoRotate;
+  controls.autoRotateSpeed = 1.2;
+});
+
+/* ---- reset view (smooth) ---- */
+let camAnim = null;
+function resetView(instant=false){
+  if(instant){
+    camera.position.copy(DEFAULT_CAM_POS);
+    controls.target.copy(DEFAULT_TARGET);
+    controls.update();
+    return;
+  }
+  camAnim = { t:0, from: camera.position.clone(), fromTarget: controls.target.clone() };
+}
+document.getElementById('reset-view-btn').addEventListener('click', ()=> resetView(false));
+
+/* =========================================================
+   ANIMATION LOOP
+   ========================================================= */
+const clock = new THREE.Clock();
+
+function animate(){
+  requestAnimationFrame(animate);
+  const dt = clock.getDelta();
+  const t = clock.getElapsedTime();
+  const spd = params.speed;
+
+  // camera reset tween
+  if(camAnim){
+    camAnim.t += dt*2.2;
+    const k = Math.min(1, camAnim.t);
+    const ease = 1-Math.pow(1-k,3);
+    camera.position.lerpVectors(camAnim.from, DEFAULT_CAM_POS, ease);
+    controls.target.lerpVectors(camAnim.fromTarget, DEFAULT_TARGET, ease);
+    if(k>=1) camAnim = null;
+  }
+
+  // scene1: gentle pulsing glow / rotation of charge
+  if(group1.visible && g1_chargeMesh){
+    g1_chargeMesh.rotation.y += dt*0.3*spd;
+    const s = 1 + Math.sin(t*2*spd)*0.03;
+    g1_source.scale.setScalar(s);
+  }
+
+  // scene2: slow rotation of magnet + field for visual life
+  if(group2.visible){
+    g2_field.rotation.z += dt*0.06*spd;
+  }
+
+  // scene3: oscillating B along z, curling E responds to -dB/dt
+  if(group3.visible){
+    const w = 1.4*spd;
+    g3_bArrows.forEach(arrow=>{
+      const z = arrow.userData.z;
+      const phase = t*w + z*0.6;
+      const val = Math.sin(phase);
+      const len = 0.15 + Math.abs(val)*0.9;
+      arrow.setLength(len, len*0.28, len*0.16);
+      const dir = new THREE.Vector3(0, Math.sign(val)||1, 0);
+      arrow.setDirection(dir);
+      const color = val>=0 ? BLUE : 0x1c3fae;
+      arrow.setColor(color);
+    });
+    const dBdt = Math.cos(t*w); // derivative sign drives E curl direction & magnitude
+    g3_eArrows.forEach(arrow=>{
+      const ang = arrow.userData.angle;
+      let tangent = new THREE.Vector3(-Math.sin(ang), 0, Math.cos(ang));
+      if(dBdt < 0) tangent.negate(); // E curls opposite to increasing B (Lenz's law)
+      arrow.setDirection(tangent);
+      const mag = 0.25 + Math.abs(dBdt)*0.55;
+      arrow.setLength(mag, mag*0.3, mag*0.18);
+    });
+  }
+
+  // scene4: particles flow along wire (current), field arrows shimmer to suggest circulation
+  if(group4.visible){
+    const flow = spd*1.6;
+    g4_particles.forEach(p=>{
+      let z = p.userData.z - t*flow;
+      z = ((z+2.4) % 4.8 + 4.8) % 4.8 - 2.4;
+      p.position.z = z;
+    });
+    g4_field.children.forEach((arrow,i)=>{
+      const base = arrow.userData.radius ? (0.32+arrow.userData.radius*0.05) : 0.35;
+      const glow = 0.85+0.15*Math.sin(t*3*spd + i*0.5);
+      arrow.setLength(base*glow, base*glow*0.32, base*glow*0.18);
+    });
+    g4_field.rotation.y += dt*0.15*spd; // subtle circulation feel
+  }
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();
+
+/* =========================================================
+   RESIZE
+   ========================================================= */
+window.addEventListener('resize', ()=>{
+  camera.aspect = window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,1393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Analytic Dynamics Lab · Lagrangian Mechanics</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+
+<style>
+:root{
+  --bg-0:#05070d;
+  --bg-1:#0a0e1a;
+  --glass: rgba(17,23,41,0.55);
+  --glass-hi: rgba(24,32,55,0.72);
+  --border: rgba(130,160,255,0.14);
+  --border-hi: rgba(130,190,255,0.35);
+  --cyan:#2ee6ff;
+  --cyan-dim: rgba(46,230,255,0.35);
+  --purple:#b16bff;
+  --purple-dim: rgba(177,107,255,0.35);
+  --amber:#ffb454;
+  --pink:#ff5fa2;
+  --text-0:#eef2fb;
+  --text-1:#a7b0c8;
+  --text-2:#606b85;
+  --mono:'IBM Plex Mono', monospace;
+  --disp:'Space Grotesk', sans-serif;
+  --body:'Inter', sans-serif;
+  --radius: 14px;
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+html,body{height:100%;}
+body{
+  background:
+    radial-gradient(circle at 15% 0%, rgba(46,230,255,0.07), transparent 40%),
+    radial-gradient(circle at 85% 100%, rgba(177,107,255,0.08), transparent 45%),
+    var(--bg-0);
+  color:var(--text-0);
+  font-family:var(--body);
+  overflow:hidden;
+  height:100vh;
+  display:flex;
+  flex-direction:column;
+}
+::selection{ background: var(--cyan-dim); }
+::-webkit-scrollbar{ width:8px; height:8px; }
+::-webkit-scrollbar-track{ background:transparent; }
+::-webkit-scrollbar-thumb{ background: rgba(120,150,255,0.25); border-radius:8px; }
+::-webkit-scrollbar-thumb:hover{ background: rgba(120,150,255,0.45); }
+
+/* ---------- Top bar ---------- */
+header{
+  display:flex; align-items:center; justify-content:space-between;
+  padding:10px 20px;
+  border-bottom:1px solid var(--border);
+  background: linear-gradient(180deg, rgba(15,20,36,0.85), rgba(10,14,26,0.6));
+  backdrop-filter: blur(14px);
+  z-index:20;
+  flex-shrink:0;
+}
+.brand{ display:flex; align-items:center; gap:12px; }
+.brand-mark{
+  width:34px; height:34px; border-radius:9px;
+  background: conic-gradient(from 220deg, var(--cyan), var(--purple), var(--cyan));
+  position:relative;
+  box-shadow: 0 0 18px rgba(46,230,255,0.35);
+}
+.brand-mark::after{
+  content:""; position:absolute; inset:5px; border-radius:6px; background:var(--bg-1);
+}
+.brand-text h1{
+  font-family:var(--disp); font-size:16.5px; font-weight:600; letter-spacing:0.2px; line-height:1.1;
+}
+.brand-text .sub{ font-size:10.5px; color:var(--text-2); font-family:var(--mono); letter-spacing:0.5px; text-transform:uppercase; }
+.chapter-tag{
+  font-family:var(--mono); font-size:11px; color:var(--cyan);
+  border:1px solid var(--cyan-dim); padding:4px 10px; border-radius:20px;
+  background: rgba(46,230,255,0.06);
+  display:flex; align-items:center; gap:6px;
+}
+.chapter-tag .dot{ width:6px; height:6px; border-radius:50%; background:var(--cyan); box-shadow:0 0 8px var(--cyan); }
+
+/* ---------- Layout ---------- */
+.workspace{ flex:1; display:flex; min-height:0; }
+.panel-left{ width:60%; position:relative; display:flex; flex-direction:column; min-width:0; }
+.panel-right{ width:40%; display:flex; flex-direction:column; border-left:1px solid var(--border); background:rgba(9,12,22,0.5); min-width:0; }
+
+/* ---------- 3D Viewport ---------- */
+#viewport{ flex:1; position:relative; min-height:0; }
+#viewport canvas{ display:block; width:100%; height:100%; }
+
+.viewport-hud{
+  position:absolute; top:14px; left:14px; right:14px;
+  display:flex; justify-content:space-between; align-items:flex-start;
+  pointer-events:none; gap:10px; flex-wrap:wrap;
+}
+.hud-card{
+  pointer-events:auto;
+  background:var(--glass); backdrop-filter:blur(16px);
+  border:1px solid var(--border); border-radius:12px;
+  padding:10px 14px; min-width:150px;
+}
+.hud-title{ font-family:var(--mono); font-size:9.5px; text-transform:uppercase; letter-spacing:1.2px; color:var(--text-2); margin-bottom:4px;}
+.hud-value{ font-family:var(--mono); font-size:15px; font-weight:600; color:var(--text-0); }
+.hud-value span.unit{ font-size:10px; color:var(--text-2); margin-left:2px;}
+.energy-bar-wrap{ width:120px; height:5px; border-radius:4px; background:rgba(255,255,255,0.06); margin-top:6px; overflow:hidden;}
+.energy-bar{ height:100%; width:50%; background:linear-gradient(90deg,var(--cyan),var(--purple)); border-radius:4px; transition:width .15s;}
+
+.legend{
+  position:absolute; bottom:110px; left:14px; display:flex; flex-direction:column; gap:6px;
+  background:var(--glass); backdrop-filter:blur(16px); border:1px solid var(--border);
+  border-radius:12px; padding:10px 12px; font-family:var(--mono); font-size:10.5px; color:var(--text-1);
+}
+.legend-item{ display:flex; align-items:center; gap:7px; }
+.legend-swatch{ width:14px; height:3px; border-radius:2px; }
+
+/* ---------- transport controls bar ---------- */
+.transport{
+  flex-shrink:0;
+  display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+  padding:12px 16px;
+  background:linear-gradient(0deg, rgba(10,14,26,0.9), rgba(10,14,26,0.55));
+  border-top:1px solid var(--border);
+}
+.tbtn{
+  display:flex; align-items:center; justify-content:center;
+  width:38px; height:38px; border-radius:10px;
+  border:1px solid var(--border); background:var(--glass); color:var(--text-0);
+  cursor:pointer; transition:.15s; font-size:15px;
+}
+.tbtn:hover{ border-color:var(--border-hi); background:var(--glass-hi); color:var(--cyan); }
+.tbtn.primary{ background:linear-gradient(135deg, var(--cyan), var(--purple)); border:none; color:#04070d; width:46px; height:46px; box-shadow:0 0 20px rgba(46,230,255,0.25); }
+.tbtn.primary:hover{ filter:brightness(1.1); color:#04070d;}
+.tbtn.active{ border-color:var(--cyan); color:var(--cyan); }
+
+.transport .sep{ width:1px; height:24px; background:var(--border); margin:0 4px; }
+.mini-select, .speed-select{
+  background:var(--glass); border:1px solid var(--border); color:var(--text-0);
+  font-family:var(--mono); font-size:11px; padding:8px 10px; border-radius:9px; cursor:pointer;
+}
+.mini-label{ font-family:var(--mono); font-size:9.5px; color:var(--text-2); text-transform:uppercase; letter-spacing:1px; margin-right:2px;}
+.transport-group{ display:flex; align-items:center; gap:6px; }
+.speed-readout{ font-family:var(--mono); font-size:11px; color:var(--cyan); min-width:34px; text-align:center;}
+
+/* ---------- Right panel ---------- */
+.preset-select-wrap{ padding:14px 16px 8px; flex-shrink:0; }
+.preset-select-wrap label{ font-family:var(--mono); font-size:10px; color:var(--text-2); text-transform:uppercase; letter-spacing:1.2px; }
+#presetSelect{
+  width:100%; margin-top:7px; padding:11px 12px; border-radius:10px;
+  background:var(--glass-hi); border:1px solid var(--border); color:var(--text-0);
+  font-family:var(--disp); font-size:13.5px; font-weight:600; cursor:pointer;
+}
+.preset-desc{ font-size:11.5px; color:var(--text-1); margin-top:8px; line-height:1.5; }
+
+.tabs{ display:flex; gap:4px; padding:10px 16px 0; flex-shrink:0; border-bottom:1px solid var(--border); }
+.tab-btn{
+  flex:1; text-align:center; padding:10px 6px; font-family:var(--mono); font-size:10.5px;
+  letter-spacing:0.6px; text-transform:uppercase; color:var(--text-2); cursor:pointer;
+  border-bottom:2px solid transparent; transition:.15s; background:none; border-left:none;border-right:none;border-top:none;
+}
+.tab-btn:hover{ color:var(--text-0); }
+.tab-btn.active{ color:var(--cyan); border-bottom-color:var(--cyan); }
+
+.tab-content{ flex:1; overflow-y:auto; padding:16px; min-height:0; }
+.tab-pane{ display:none; }
+.tab-pane.active{ display:block; animation: fadeIn .25s ease; }
+@keyframes fadeIn{ from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:none;} }
+
+/* Theory tab */
+.eq-card{
+  background:var(--glass); border:1px solid var(--border); border-radius:var(--radius);
+  padding:16px 18px; margin-bottom:12px;
+}
+.eq-card h3{ font-family:var(--disp); font-size:13px; font-weight:600; color:var(--text-0); margin-bottom:10px; display:flex; align-items:center; gap:8px;}
+.eq-card h3::before{ content:""; width:3px; height:14px; background:linear-gradient(var(--cyan),var(--purple)); border-radius:2px; }
+.eq-block{ overflow-x:auto; padding:6px 0; }
+.eq-note{ font-size:11.5px; color:var(--text-1); margin-top:8px; line-height:1.55; }
+
+.accordion-item{ border:1px solid var(--border); border-radius:12px; margin-bottom:8px; overflow:hidden; background:var(--glass);}
+.accordion-head{
+  display:flex; align-items:center; justify-content:space-between; padding:12px 14px;
+  cursor:pointer; user-select:none;
+}
+.accordion-head .step-tag{
+  font-family:var(--mono); font-size:10px; color:var(--purple); border:1px solid var(--purple-dim);
+  padding:2px 8px; border-radius:20px; margin-right:10px;
+}
+.accordion-head .step-title{ font-size:12.5px; font-weight:600; flex:1; }
+.accordion-head .chev{ color:var(--text-2); transition:.25s; font-size:11px;}
+.accordion-item.open .chev{ transform:rotate(90deg); color:var(--cyan); }
+.accordion-body{ max-height:0; overflow:hidden; transition:max-height .3s ease; padding:0 16px; }
+.accordion-item.open .accordion-body{ max-height:400px; padding:0 16px 14px; }
+.accordion-body .eq-block{ margin-top:4px; }
+
+/* Parameters tab */
+.param-group{ margin-bottom:18px; }
+.param-group-title{ font-family:var(--mono); font-size:10px; color:var(--text-2); text-transform:uppercase; letter-spacing:1.2px; margin-bottom:10px; }
+.slider-row{ margin-bottom:14px; }
+.slider-row .row-top{ display:flex; justify-content:space-between; align-items:baseline; margin-bottom:6px; }
+.slider-row label{ font-size:12px; color:var(--text-1); }
+.slider-row .val{ font-family:var(--mono); font-size:12px; color:var(--cyan); }
+input[type=range]{
+  -webkit-appearance:none; width:100%; height:5px; border-radius:4px;
+  background: linear-gradient(90deg, var(--cyan), var(--purple));
+  opacity:0.9;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none; width:15px; height:15px; border-radius:50%;
+  background:#fff; border:2px solid var(--cyan); cursor:pointer;
+  box-shadow:0 0 8px rgba(46,230,255,0.6);
+}
+input[type=range]::-moz-range-thumb{
+  width:13px; height:13px; border-radius:50%; background:#fff; border:2px solid var(--cyan); cursor:pointer;
+}
+.toggle-row{ display:flex; align-items:center; justify-content:space-between; padding:9px 0; border-bottom:1px solid var(--border);}
+.toggle-row:last-child{ border-bottom:none;}
+.toggle-row span{ font-size:12px; color:var(--text-1);}
+.switch{ position:relative; width:38px; height:20px; }
+.switch input{ opacity:0; width:0; height:0; }
+.slider-toggle{
+  position:absolute; cursor:pointer; inset:0; background:rgba(255,255,255,0.08);
+  border-radius:20px; transition:.2s; border:1px solid var(--border);
+}
+.slider-toggle::before{
+  content:""; position:absolute; width:14px; height:14px; left:2px; top:2px; background:var(--text-1);
+  border-radius:50%; transition:.2s;
+}
+.switch input:checked + .slider-toggle{ background: rgba(46,230,255,0.18); border-color:var(--cyan-dim);}
+.switch input:checked + .slider-toggle::before{ transform:translateX(18px); background:var(--cyan); box-shadow:0 0 8px var(--cyan);}
+
+.btn-reset-params{
+  width:100%; padding:10px; margin-top:6px; border-radius:10px; border:1px solid var(--border);
+  background:var(--glass); color:var(--text-1); font-family:var(--mono); font-size:11px; cursor:pointer; letter-spacing:0.5px;
+}
+.btn-reset-params:hover{ border-color:var(--border-hi); color:var(--text-0); }
+
+/* Diagnostics tab */
+.diag-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px; }
+.diag-card{ background:var(--glass); border:1px solid var(--border); border-radius:12px; padding:12px 14px; }
+.diag-card .lbl{ font-family:var(--mono); font-size:9.5px; color:var(--text-2); text-transform:uppercase; letter-spacing:1px; margin-bottom:5px;}
+.diag-card .num{ font-family:var(--mono); font-size:16px; font-weight:600; }
+.diag-card .num.cyan{ color:var(--cyan);}
+.diag-card .num.purple{ color:var(--purple);}
+.chart-wrap{ background:var(--glass); border:1px solid var(--border); border-radius:var(--radius); padding:14px; height:230px; margin-bottom:14px;}
+.chart-wrap canvas{ width:100% !important; height:100% !important; }
+.chart-title{ font-family:var(--mono); font-size:10px; color:var(--text-2); text-transform:uppercase; letter-spacing:1px; margin-bottom:8px;}
+
+.consv-note{
+  font-size:11px; color:var(--text-1); line-height:1.6; background:rgba(46,230,255,0.05);
+  border:1px solid var(--cyan-dim); border-radius:10px; padding:10px 12px;
+}
+
+/* katex overrides */
+.katex{ font-size:1.02em; color:var(--text-0) !important; }
+.katex-display{ margin:0.3em 0 !important; }
+
+/* Responsive */
+@media (max-width: 900px){
+  .workspace{ flex-direction:column; overflow-y:auto; }
+  .panel-left, .panel-right{ width:100%; }
+  #viewport{ height:52vh; min-height:340px; }
+  .panel-right{ border-left:none; border-top:1px solid var(--border); }
+  .diag-grid{ grid-template-columns:1fr 1fr; }
+  header{ padding:8px 12px; }
+  .brand-text .sub{ display:none; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-mark"></div>
+    <div class="brand-text">
+      <h1>Analytic Dynamics Lab</h1>
+      <div class="sub">Lagrangian &amp; Hamiltonian Mechanics · Interactive Simulator</div>
+    </div>
+  </div>
+  <div class="chapter-tag"><span class="dot"></span> CH. 1 — Lagrangian Mechanics · B. Ahmad</div>
+</header>
+
+<div class="workspace">
+
+  <!-- LEFT: 3D viewport -->
+  <div class="panel-left">
+    <div id="viewport">
+      <div class="viewport-hud">
+        <div class="hud-card">
+          <div class="hud-title">Total Energy · E = T+U</div>
+          <div class="hud-value" id="hudEnergy">0.000 <span class="unit">J</span></div>
+          <div class="energy-bar-wrap"><div class="energy-bar" id="energyBar"></div></div>
+        </div>
+        <div class="hud-card">
+          <div class="hud-title">Sim Time</div>
+          <div class="hud-value" id="hudTime">0.00 <span class="unit">s</span></div>
+        </div>
+        <div class="hud-card">
+          <div class="hud-title" id="hudConsvLabel">Conserved Quantity</div>
+          <div class="hud-value" id="hudConsv">0.000</div>
+        </div>
+      </div>
+
+      <div class="legend" id="legend">
+        <div class="legend-item"><span class="legend-swatch" style="background:var(--cyan)"></span> velocity v</div>
+        <div class="legend-item"><span class="legend-swatch" style="background:var(--pink)"></span> force F</div>
+        <div class="legend-item"><span class="legend-swatch" style="background:var(--purple)"></span> trajectory</div>
+      </div>
+    </div>
+
+    <div class="transport">
+      <div class="transport-group">
+        <div class="tbtn" id="btnReset" title="Reset">⟲</div>
+        <div class="tbtn" id="btnStep" title="Step forward">⏭</div>
+        <div class="tbtn primary" id="btnPlay" title="Play/Pause">▶</div>
+      </div>
+      <div class="sep"></div>
+      <div class="transport-group">
+        <span class="mini-label">Speed</span>
+        <input type="range" id="speedSlider" min="0.1" max="5" step="0.1" value="1" style="width:90px;">
+        <span class="speed-readout" id="speedReadout">1.0×</span>
+      </div>
+      <div class="sep"></div>
+      <div class="transport-group">
+        <span class="mini-label">Integrator</span>
+        <select class="mini-select" id="integratorSelect">
+          <option value="rk4">RK4</option>
+          <option value="euler">Euler</option>
+        </select>
+      </div>
+      <div class="sep"></div>
+      <div class="transport-group">
+        <span class="mini-label">Vectors</span>
+        <label class="switch"><input type="checkbox" id="toggleVectors" checked><span class="slider-toggle"></span></label>
+      </div>
+      <div class="transport-group">
+        <span class="mini-label">Trace</span>
+        <label class="switch"><input type="checkbox" id="toggleTrace" checked><span class="slider-toggle"></span></label>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: math + controls -->
+  <div class="panel-right">
+    <div class="preset-select-wrap">
+      <label>Simulation Preset</label>
+      <select id="presetSelect">
+        <option value="pendulum">Simple Pendulum — Polar Coordinates</option>
+        <option value="central">Planetary / Central Force Motion</option>
+        <option value="sphere">Particle Constrained on a Sphere</option>
+        <option value="dalembert">D'Alembert's Principle &amp; Virtual Work</option>
+      </select>
+      <div class="preset-desc" id="presetDesc"></div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="theory">Derivation</button>
+      <button class="tab-btn" data-tab="params">Parameters</button>
+      <button class="tab-btn" data-tab="diag">Diagnostics</button>
+    </div>
+
+    <div class="tab-content">
+      <div class="tab-pane active" id="pane-theory"></div>
+      <div class="tab-pane" id="pane-params"></div>
+      <div class="tab-pane" id="pane-diag">
+        <div class="diag-grid">
+          <div class="diag-card"><div class="lbl">Kinetic T</div><div class="num cyan" id="diagT">0.000</div></div>
+          <div class="diag-card"><div class="lbl">Potential U</div><div class="num purple" id="diagU">0.000</div></div>
+          <div class="diag-card"><div class="lbl">q (position)</div><div class="num" id="diagQ">0.000</div></div>
+          <div class="diag-card"><div class="lbl">p (momentum)</div><div class="num" id="diagP">0.000</div></div>
+        </div>
+        <div class="chart-wrap">
+          <div class="chart-title">Phase Space Portrait · q vs p</div>
+          <canvas id="phaseChart"></canvas>
+        </div>
+        <div class="chart-wrap" style="height:190px;">
+          <div class="chart-title">Energy vs Time</div>
+          <canvas id="energyChart"></canvas>
+        </div>
+        <div class="consv-note" id="consvNote"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* =========================================================================
+   NUMERICAL INTEGRATORS
+   ========================================================================= */
+class Integrators {
+  static euler(deriv, y, dt){
+    const dy = deriv(y);
+    return y.map((v,i)=> v + dy[i]*dt);
+  }
+  static rk4(deriv, y, dt){
+    const n = y.length;
+    const k1 = deriv(y);
+    const y2 = y.map((v,i)=> v + 0.5*dt*k1[i]);
+    const k2 = deriv(y2);
+    const y3 = y.map((v,i)=> v + 0.5*dt*k2[i]);
+    const k3 = deriv(y3);
+    const y4 = y.map((v,i)=> v + dt*k3[i]);
+    const k4 = deriv(y4);
+    const out = new Array(n);
+    for(let i=0;i<n;i++){
+      out[i] = y[i] + (dt/6)*(k1[i] + 2*k2[i] + 2*k3[i] + k4[i]);
+    }
+    return out;
+  }
+  static step(method, deriv, y, dt){
+    return method === 'euler' ? this.euler(deriv,y,dt) : this.rk4(deriv,y,dt);
+  }
+}
+
+/* =========================================================================
+   PHYSICS MODULES
+   ========================================================================= */
+
+// ---- 1. Simple Pendulum (polar theta) ----
+class PendulumModel {
+  constructor(){
+    this.params = { m:1.0, l:1.5, g:9.8, theta0: 50*Math.PI/180, omega0: 0.0 };
+    this.reset();
+  }
+  reset(){ this.state = [this.params.theta0, this.params.omega0]; this.t = 0; }
+  derivatives(y){
+    const [theta, omega] = y;
+    const { l, g } = this.params;
+    return [omega, -(g/l)*Math.sin(theta)];
+  }
+  energy(y){
+    const [theta, omega] = y;
+    const { m, l, g } = this.params;
+    const T = 0.5*m*l*l*omega*omega;
+    const U = m*g*l*(1-Math.cos(theta));
+    return { T, U, E:T+U };
+  }
+  momentum(y){ const { m,l } = this.params; return m*l*l*y[1]; }
+  conserved(y){ return this.energy(y).E; }
+  qp(y){ return { q:y[0], p:this.momentum(y) }; }
+}
+
+// ---- 2. Central force / planetary motion (Cartesian integration) ----
+class CentralForceModel {
+  constructor(){
+    this.params = { m:1.0, mu: 6.0, r0: 2.2, v0: 1.7, angle0: 90 }; // angle0: launch angle deg from radial
+    this.reset();
+  }
+  reset(){
+    const { r0, v0, angle0 } = this.params;
+    const x = r0, y0 = 0;
+    const a = angle0*Math.PI/180;
+    const vx = v0*Math.cos(a), vy = v0*Math.sin(a);
+    this.state = [x, y0, vx, vy];
+    this.t = 0;
+  }
+  derivatives(y){
+    const [x,yy,vx,vy] = y;
+    const { mu } = this.params;
+    const r = Math.max(Math.hypot(x,yy), 0.05);
+    const ax = -mu*x/(r*r*r);
+    const ay = -mu*yy/(r*r*r);
+    return [vx, vy, ax, ay];
+  }
+  energy(y){
+    const [x,yy,vx,vy] = y;
+    const { m, mu } = this.params;
+    const r = Math.hypot(x,yy);
+    const T = 0.5*m*(vx*vx+vy*vy);
+    const U = -mu*m/r;
+    return { T, U, E:T+U };
+  }
+  angularMomentum(y){
+    const [x,yy,vx,vy] = y;
+    return this.params.m*(x*vy - yy*vx);
+  }
+  conserved(y){ return this.angularMomentum(y); }
+  qp(y){
+    // radial coordinate & radial momentum p_r = m*rdot
+    const [x,yy,vx,vy] = y;
+    const r = Math.hypot(x,yy);
+    const rdot = (x*vx+yy*vy)/r;
+    return { q:r, p:this.params.m*rdot };
+  }
+}
+
+// ---- 3. Particle constrained on a sphere (spherical pendulum) ----
+class SphereModel {
+  constructor(){
+    this.params = { m:1.0, a:1.6, g:9.8, theta0: 55*Math.PI/180, thetaDot0: 0.0, pphi: 1.2 };
+    this.reset();
+  }
+  reset(){
+    this.state = [this.params.theta0, this.params.thetaDot0, 0.0]; // theta, thetaDot, phi
+    this.t = 0;
+  }
+  phiDot(theta){
+    const { m,a,pphi } = this.params;
+    const s = Math.max(Math.sin(theta), 0.04);
+    return pphi/(m*a*a*s*s);
+  }
+  derivatives(y){
+    const [theta, thetaDot, phi] = y;
+    const { m,a,g,pphi } = this.params;
+    const s = Math.max(Math.sin(theta), 0.04);
+    const c = Math.cos(theta);
+    const thetaDD = (pphi*pphi*c)/(m*m*a*a*a*a*s*s*s) - (g/a)*s;
+    const phiDot = this.phiDot(theta);
+    return [thetaDot, thetaDD, phiDot];
+  }
+  energy(y){
+    const [theta, thetaDot] = y;
+    const { m,a,g } = this.params;
+    const pd = this.phiDot(theta);
+    const T = 0.5*m*a*a*(thetaDot*thetaDot + Math.sin(theta)*Math.sin(theta)*pd*pd);
+    const U = m*g*a*Math.cos(theta);
+    return { T, U, E:T+U };
+  }
+  conserved(){ return this.params.pphi; }
+  qp(y){
+    const { m,a } = this.params;
+    return { q:y[0], p: m*a*a*y[1] };
+  }
+}
+
+// ---- 4. D'Alembert virtual work demo (bead on frictionless incline) ----
+class DAlembertModel {
+  constructor(){
+    this.params = { m:1.2, g:9.8, incline: 30, Fext: 0.0, FextAngle: 0, deltaAngle: 0 };
+    this.reset();
+  }
+  reset(){ this.state = [0.0, 0.0]; this.t = 0; } // s, sDot along incline
+  derivatives(y){
+    const [s, sDot] = y;
+    const { m, g, incline, Fext, FextAngle } = this.params;
+    const a = incline*Math.PI/180;
+    const fa = FextAngle*Math.PI/180;
+    // gravity component along incline (down-slope positive)
+    const gComp = g*Math.sin(a);
+    // external force component along incline direction
+    const inclineDir = [Math.cos(a), -Math.sin(a)]; // world dir of +s
+    const Fvec = [Fext*Math.cos(fa), Fext*Math.sin(fa)];
+    const FextComp = (Fvec[0]*inclineDir[0] + Fvec[1]*inclineDir[1])/m;
+    return [sDot, gComp + FextComp];
+  }
+  energy(y){
+    const [s, sDot] = y;
+    const { m, g, incline } = this.params;
+    const a = incline*Math.PI/180;
+    const h = -s*Math.sin(a);
+    const T = 0.5*m*sDot*sDot;
+    const U = m*g*h;
+    return { T, U, E:T+U };
+  }
+  conserved(y){ return this.energy(y).E; }
+  qp(y){ return { q:y[0], p:this.params.m*y[1] }; }
+}
+
+/* =========================================================================
+   THREE.JS SCENE MANAGER
+   ========================================================================= */
+class SceneManager {
+  constructor(container){
+    this.container = container;
+    this.scene = new THREE.Scene();
+    this.scene.fog = new THREE.FogExp2(0x05070d, 0.045);
+
+    this.camera = new THREE.PerspectiveCamera(48, 1, 0.1, 500);
+    this.camera.position.set(4.6, 3.2, 5.6);
+    this.camera.lookAt(0,1,0);
+
+    this.renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+    container.appendChild(this.renderer.domElement);
+
+    // lighting
+    this.scene.add(new THREE.AmbientLight(0x8899ff, 0.55));
+    const key = new THREE.DirectionalLight(0x9fd8ff, 1.1);
+    key.position.set(5,8,4);
+    this.scene.add(key);
+    const rim = new THREE.PointLight(0xb16bff, 1.2, 30);
+    rim.position.set(-4,2,-4);
+    this.scene.add(rim);
+
+    // ground grid
+    const grid = new THREE.GridHelper(14, 28, 0x2ee6ff, 0x1a2036);
+    grid.position.y = -1.6;
+    grid.material.opacity = 0.18; grid.material.transparent = true;
+    this.scene.add(grid);
+
+    this.group = new THREE.Group();
+    this.scene.add(this.group);
+
+    // orbit-ish manual camera control
+    this._bindControls();
+
+    this.onResize();
+    window.addEventListener('resize', ()=>this.onResize());
+  }
+
+  _bindControls(){
+    let dragging=false, px=0, py=0;
+    this.camDist = this.camera.position.length();
+    this.camTheta = Math.atan2(this.camera.position.x, this.camera.position.z);
+    this.camPhi = Math.acos(this.camera.position.y/this.camDist);
+    const dom = this.renderer.domElement;
+    dom.style.cursor='grab';
+    dom.addEventListener('pointerdown', e=>{ dragging=true; px=e.clientX; py=e.clientY; dom.style.cursor='grabbing';});
+    window.addEventListener('pointerup', ()=>{ dragging=false; dom.style.cursor='grab';});
+    window.addEventListener('pointermove', e=>{
+      if(!dragging) return;
+      const dx = e.clientX-px, dy = e.clientY-py;
+      px=e.clientX; py=e.clientY;
+      this.camTheta -= dx*0.006;
+      this.camPhi = Math.min(Math.max(this.camPhi - dy*0.006, 0.25), Math.PI-0.25);
+      this._updateCam();
+    });
+    dom.addEventListener('wheel', e=>{
+      e.preventDefault();
+      this.camDist = Math.min(Math.max(this.camDist + e.deltaY*0.004, 2.2), 16);
+      this._updateCam();
+    }, {passive:false});
+    this._updateCam();
+  }
+  _updateCam(){
+    const { camDist:d, camTheta:t, camPhi:p } = this;
+    this.camera.position.set( d*Math.sin(p)*Math.sin(t), d*Math.cos(p), d*Math.sin(p)*Math.cos(t) );
+    this.camera.lookAt(0,0.6,0);
+  }
+
+  clearGroup(){
+    while(this.group.children.length){
+      const c = this.group.children.pop();
+      if(c.geometry) c.geometry.dispose();
+      if(c.material) { if(Array.isArray(c.material)) c.material.forEach(m=>m.dispose()); else c.material.dispose(); }
+      this.group.remove(c);
+    }
+  }
+
+  onResize(){
+    const w = this.container.clientWidth, h = this.container.clientHeight;
+    this.renderer.setSize(w,h);
+    this.camera.aspect = w/h;
+    this.camera.updateProjectionMatrix();
+  }
+  render(){ this.renderer.render(this.scene, this.camera); }
+}
+
+/* helper to build a glow-ish arrow */
+function makeArrow(color, len=1, headLen=0.16, headW=0.09){
+  const dir = new THREE.Vector3(0,1,0);
+  const arrow = new THREE.ArrowHelper(dir, new THREE.Vector3(0,0,0), len, color, headLen, headW);
+  arrow.line.material.linewidth = 2;
+  arrow.line.material.transparent = true;
+  return arrow;
+}
+function makeTraceLine(color, maxPts=800){
+  const geo = new THREE.BufferGeometry();
+  const positions = new Float32Array(maxPts*3);
+  geo.setAttribute('position', new THREE.BufferAttribute(positions,3));
+  geo.setDrawRange(0,0);
+  const mat = new THREE.LineBasicMaterial({ color, transparent:true, opacity:0.85 });
+  const line = new THREE.Line(geo, mat);
+  line.userData = { pts:[], maxPts };
+  return line;
+}
+function pushTrace(line, v){
+  const ud = line.userData;
+  ud.pts.push(v.clone());
+  if(ud.pts.length > ud.maxPts) ud.pts.shift();
+  const arr = line.geometry.attributes.position.array;
+  for(let i=0;i<ud.pts.length;i++){
+    arr[i*3]=ud.pts[i].x; arr[i*3+1]=ud.pts[i].y; arr[i*3+2]=ud.pts[i].z;
+  }
+  line.geometry.setDrawRange(0, ud.pts.length);
+  line.geometry.attributes.position.needsUpdate = true;
+}
+
+const COLOR = { cyan:0x2ee6ff, purple:0xb16bff, pink:0xff5fa2, amber:0xffb454 };
+
+/* ---------- View: Pendulum ---------- */
+class PendulumView {
+  build(mgr){
+    mgr.clearGroup();
+    const g = mgr.group;
+    this.pivot = new THREE.Vector3(0,2.4,0);
+    const pivotGeo = new THREE.SphereGeometry(0.06,16,16);
+    const pivotMat = new THREE.MeshStandardMaterial({ color:0xffffff, emissive:0x224466, emissiveIntensity:0.6 });
+    g.add(new THREE.Mesh(pivotGeo,pivotMat).translateX(this.pivot.x).translateY(this.pivot.y).translateZ(this.pivot.z));
+
+    this.rod = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.014,0.014,1,8),
+      new THREE.MeshStandardMaterial({ color:0x7c8bb0, metalness:0.4, roughness:0.4 })
+    );
+    g.add(this.rod);
+
+    this.bob = new THREE.Mesh(
+      new THREE.SphereGeometry(0.19,32,32),
+      new THREE.MeshStandardMaterial({ color:0x2ee6ff, emissive:0x0b3a44, emissiveIntensity:0.8, metalness:0.3, roughness:0.25 })
+    );
+    g.add(this.bob);
+
+    this.vVec = makeArrow(COLOR.cyan, 0.5); g.add(this.vVec);
+    this.fVec = makeArrow(COLOR.pink, 0.5); g.add(this.fVec);
+    this.trace = makeTraceLine(COLOR.purple, 600); g.add(this.trace);
+
+    // arc showing theta
+    this.arc = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({color:0xffb454, dashSize:0.05, gapSize:0.04}));
+    g.add(this.arc);
+  }
+  update(model, vectorsOn, traceOn){
+    const [theta, omega] = model.state;
+    const { l, m } = model.params;
+    const bobPos = new THREE.Vector3(this.pivot.x + l*Math.sin(theta), this.pivot.y - l*Math.cos(theta), this.pivot.z);
+    this.bob.position.copy(bobPos);
+    const mid = this.pivot.clone().add(bobPos).multiplyScalar(0.5);
+    this.rod.position.copy(mid);
+    this.rod.scale.y = l;
+    const dir = bobPos.clone().sub(this.pivot).normalize();
+    this.rod.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), dir);
+
+    if(vectorsOn){
+      this.vVec.visible = this.fVec.visible = true;
+      const speed = l*omega;
+      const tangent = new THREE.Vector3(Math.cos(theta), Math.sin(theta), 0).normalize();
+      this.vVec.position.copy(bobPos);
+      this.vVec.setDirection(tangent.clone().multiplyScalar(Math.sign(speed)||1));
+      this.vVec.setLength(Math.min(Math.abs(speed)*0.5+0.001,1.6), 0.14,0.08);
+
+      this.fVec.position.copy(bobPos);
+      this.fVec.setDirection(new THREE.Vector3(0,-1,0));
+      this.fVec.setLength(m*9.8*0.09+0.2, 0.14,0.08);
+    } else {
+      this.vVec.visible = this.fVec.visible = false;
+    }
+    if(traceOn) pushTrace(this.trace, bobPos); else this.trace.geometry.setDrawRange(0,0);
+
+    // theta arc
+    const pts=[]; const N=20;
+    for(let i=0;i<=N;i++){
+      const tt = (theta)*(i/N);
+      pts.push(new THREE.Vector3(this.pivot.x + 0.6*Math.sin(tt), this.pivot.y - 0.6*Math.cos(tt), 0));
+    }
+    this.arc.geometry.dispose();
+    this.arc.geometry = new THREE.BufferGeometry().setFromPoints(pts);
+    this.arc.computeLineDistances();
+  }
+}
+
+/* ---------- View: Central Force ---------- */
+class CentralForceView {
+  build(mgr){
+    mgr.clearGroup();
+    const g = mgr.group;
+    this.center = new THREE.Mesh(
+      new THREE.SphereGeometry(0.28,32,32),
+      new THREE.MeshStandardMaterial({ color:0xffb454, emissive:0x442200, emissiveIntensity:1.2 })
+    );
+    this.center.position.set(0,0,0);
+    g.add(this.center);
+
+    this.body = new THREE.Mesh(
+      new THREE.SphereGeometry(0.13,24,24),
+      new THREE.MeshStandardMaterial({ color:0xb16bff, emissive:0x381a55, emissiveIntensity:0.8 })
+    );
+    g.add(this.body);
+
+    this.rVec = makeArrow(COLOR.amber, 1);
+    this.vVec = makeArrow(COLOR.cyan, 1);
+    this.fVec = makeArrow(COLOR.pink, 1);
+    g.add(this.rVec, this.vVec, this.fVec);
+
+    this.trace = makeTraceLine(COLOR.purple, 1400);
+    g.add(this.trace);
+  }
+  update(model, vectorsOn, traceOn){
+    const [x,y,vx,vy] = model.state;
+    const pos = new THREE.Vector3(x,0,y);
+    this.body.position.copy(pos);
+    const r = Math.max(Math.hypot(x,y),0.05);
+
+    if(vectorsOn){
+      this.rVec.visible=this.vVec.visible=this.fVec.visible=true;
+      this.rVec.position.set(0,0,0);
+      this.rVec.setDirection(pos.clone().normalize());
+      this.rVec.setLength(r, 0.14,0.08);
+
+      const speed = Math.hypot(vx,vy);
+      this.vVec.position.copy(pos);
+      this.vVec.setDirection(new THREE.Vector3(vx,0,vy).normalize());
+      this.vVec.setLength(Math.min(speed*0.4,1.6)+0.1, 0.13,0.07);
+
+      const { mu } = model.params;
+      const facc = mu/(r*r);
+      this.fVec.position.copy(pos);
+      this.fVec.setDirection(pos.clone().multiplyScalar(-1).normalize());
+      this.fVec.setLength(Math.min(facc*0.3,1.6)+0.1, 0.13,0.07);
+    } else {
+      this.rVec.visible=this.vVec.visible=this.fVec.visible=false;
+    }
+    if(traceOn) pushTrace(this.trace, pos); else this.trace.geometry.setDrawRange(0,0);
+  }
+}
+
+/* ---------- View: Sphere Particle ---------- */
+class SphereView {
+  build(mgr){
+    mgr.clearGroup();
+    const g = mgr.group;
+    this.pivot = new THREE.Vector3(0,2.6,0);
+    this.a = 1.6;
+    this.wire = new THREE.Mesh(
+      new THREE.SphereGeometry(this.a,28,20),
+      new THREE.MeshBasicMaterial({ color:0x2ee6ff, wireframe:true, transparent:true, opacity:0.16 })
+    );
+    this.wire.position.copy(this.pivot);
+    g.add(this.wire);
+
+    const pivotMat = new THREE.MeshStandardMaterial({ color:0xffffff, emissive:0x224466 });
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.05,16,16),pivotMat).translateX(this.pivot.x).translateY(this.pivot.y).translateZ(this.pivot.z));
+
+    this.body = new THREE.Mesh(
+      new THREE.SphereGeometry(0.16,24,24),
+      new THREE.MeshStandardMaterial({ color:0xff5fa2, emissive:0x551126, emissiveIntensity:0.9 })
+    );
+    g.add(this.body);
+
+    this.vVec = makeArrow(COLOR.cyan, 0.5);
+    this.fVec = makeArrow(COLOR.pink, 0.5);
+    g.add(this.vVec, this.fVec);
+
+    this.trace = makeTraceLine(COLOR.purple, 900);
+    g.add(this.trace);
+  }
+  update(model, vectorsOn, traceOn){
+    const [theta, thetaDot, phi] = model.state;
+    const { a, m, g:gg } = model.params;
+    this.a = a;
+    this.wire.geometry.dispose();
+    this.wire.geometry = new THREE.SphereGeometry(a,28,20);
+
+    const pos = new THREE.Vector3(
+      this.pivot.x + a*Math.sin(theta)*Math.cos(phi),
+      this.pivot.y - a*Math.cos(theta),
+      this.pivot.z + a*Math.sin(theta)*Math.sin(phi)
+    );
+    this.body.position.copy(pos);
+
+    if(vectorsOn){
+      this.vVec.visible = this.fVec.visible = true;
+      const phiDot = model.phiDot(theta);
+      // velocity in theta and phi directions (tangent basis)
+      const eTheta = new THREE.Vector3(Math.cos(theta)*Math.cos(phi), Math.sin(theta), Math.cos(theta)*Math.sin(phi));
+      const ePhi = new THREE.Vector3(-Math.sin(phi), 0, Math.cos(phi));
+      const vel = eTheta.clone().multiplyScalar(a*thetaDot).add(ePhi.clone().multiplyScalar(a*Math.sin(theta)*phiDot));
+      this.vVec.position.copy(pos);
+      const speed = vel.length();
+      this.vVec.setDirection(speed>0.001? vel.clone().normalize() : new THREE.Vector3(0,1,0));
+      this.vVec.setLength(Math.min(speed*0.4,1.4)+0.05,0.12,0.07);
+
+      this.fVec.position.copy(pos);
+      this.fVec.setDirection(new THREE.Vector3(0,-1,0));
+      this.fVec.setLength(m*gg*0.06+0.15,0.12,0.07);
+    } else {
+      this.vVec.visible = this.fVec.visible = false;
+    }
+    if(traceOn) pushTrace(this.trace, pos); else this.trace.geometry.setDrawRange(0,0);
+  }
+}
+
+/* ---------- View: D'Alembert demo ---------- */
+class DAlembertView {
+  build(mgr){
+    mgr.clearGroup();
+    const g = mgr.group;
+    this.origin = new THREE.Vector3(-2.2,1.8,0);
+    // incline plane visual
+    this.plane = new THREE.Mesh(
+      new THREE.PlaneGeometry(4.4,0.02),
+      new THREE.MeshStandardMaterial({ color:0x2a3560, side:THREE.DoubleSide, transparent:true, opacity:0.5 })
+    );
+    g.add(this.plane);
+
+    this.block = new THREE.Mesh(
+      new THREE.BoxGeometry(0.3,0.3,0.3),
+      new THREE.MeshStandardMaterial({ color:0x2ee6ff, emissive:0x0b3a44, emissiveIntensity:0.7 })
+    );
+    g.add(this.block);
+
+    this.gVec = makeArrow(COLOR.pink, 0.6);   // gravity (applied force)
+    this.inertVec = makeArrow(COLOR.amber, 0.6); // -m a (inertial force)
+    this.dVec = makeArrow(COLOR.cyan, 0.6); // virtual displacement
+    g.add(this.gVec, this.inertVec, this.dVec);
+    this.trace = makeTraceLine(COLOR.purple, 400);
+    g.add(this.trace);
+  }
+  update(model, vectorsOn){
+    const { incline, m, g:gg, Fext, FextAngle, deltaAngle } = model.params;
+    const a = incline*Math.PI/180;
+    const dirS = new THREE.Vector3(Math.cos(a), -Math.sin(a), 0); // world direction of +s (down-incline)
+    this.plane.rotation.z = -a;
+    this.plane.position.copy(this.origin).add(dirS.clone().multiplyScalar(2.2));
+
+    const s = model.state[0];
+    const pos = this.origin.clone().add(dirS.clone().multiplyScalar(s));
+    this.block.position.copy(pos);
+    this.block.rotation.z = -a;
+
+    if(vectorsOn){
+      this.gVec.visible = this.inertVec.visible = this.dVec.visible = true;
+      // Applied force = gravity + external (total F_i)
+      const fa = FextAngle*Math.PI/180;
+      const Fapplied = new THREE.Vector3(Fext*Math.cos(fa), -m*gg + Fext*Math.sin(fa), 0);
+      const fLen = Fapplied.length();
+      this.gVec.position.copy(pos);
+      this.gVec.setDirection(fLen>0.001? Fapplied.clone().normalize() : new THREE.Vector3(0,-1,0));
+      this.gVec.setLength(fLen*0.08+0.15,0.11,0.06);
+
+      // true acceleration along incline (from EOM)
+      const deriv = model.derivatives(model.state);
+      const accScalar = deriv[1];
+      const accVec = dirS.clone().multiplyScalar(accScalar);
+      const inertial = accVec.clone().multiplyScalar(-m);
+      this.inertVec.position.copy(pos);
+      const iLen = inertial.length();
+      this.inertVec.setDirection(iLen>0.001? inertial.clone().normalize() : dirS);
+      this.inertVec.setLength(Math.min(iLen*0.12,1.4)+0.1,0.11,0.06);
+
+      // virtual displacement direction (adjustable, may deviate from constraint)
+      const da = deltaAngle*Math.PI/180;
+      const deltaDir = new THREE.Vector3(Math.cos(a+da), -Math.sin(a+da), 0);
+      this.dVec.position.copy(pos);
+      this.dVec.setDirection(deltaDir);
+      this.dVec.setLength(0.9,0.13,0.07);
+    } else {
+      this.gVec.visible = this.inertVec.visible = this.dVec.visible = false;
+    }
+    pushTrace(this.trace, pos);
+  }
+  // compute (F - ma)·delta_r for diagnostics
+  computeVirtualWork(model){
+    const { incline, m, g:gg, Fext, FextAngle, deltaAngle } = model.params;
+    const a = incline*Math.PI/180;
+    const dirS = new THREE.Vector3(Math.cos(a), -Math.sin(a), 0);
+    const fa = FextAngle*Math.PI/180;
+    const gravVec = new THREE.Vector3(0,-m*gg,0);
+    const FextVec = new THREE.Vector3(Fext*Math.cos(fa), Fext*Math.sin(fa),0);
+    const Ftotal = gravVec.add(FextVec);
+    const deriv = model.derivatives(model.state);
+    const accVec = dirS.clone().multiplyScalar(deriv[1]);
+    const netVec = Ftotal.clone().sub(accVec.clone().multiplyScalar(m));
+    const da = deltaAngle*Math.PI/180;
+    const deltaDir = new THREE.Vector3(Math.cos(a+da), -Math.sin(a+da), 0).normalize();
+    return netVec.dot(deltaDir);
+  }
+}
+
+/* =========================================================================
+   MATH CONTENT (per preset)
+   ========================================================================= */
+const CONTENT = {
+pendulum: {
+  desc: "A point mass m swings on a massless rigid rod of length l under gravity. Single generalized coordinate θ fully describes the constrained motion — the radial constraint r=l removes one Cartesian degree of freedom.",
+  eqCards: [
+    { title:"Generalized Coordinate", tex:"q = \\theta \\qquad \\text{NDOF} = 1" },
+    { title:"Lagrangian  L = T − U", tex:"L = \\tfrac{1}{2} m l^2 \\dot\\theta^2 \\;-\\; mgl(1-\\cos\\theta)" },
+    { title:"Euler–Lagrange Equation", tex:"\\ddot\\theta + \\frac{g}{l}\\sin\\theta = 0" },
+    { title:"Conjugate Momentum", tex:"p_\\theta = \\frac{\\partial L}{\\partial \\dot\\theta} = m l^2 \\dot\\theta" },
+    { title:"Hamiltonian", tex:"H = \\frac{p_\\theta^{2}}{2ml^{2}} + mgl(1-\\cos\\theta)" },
+  ],
+  steps: [
+    { tag:"01", title:"D'Alembert's Principle", tex:"\\sum_i (\\vec F_i - m_i \\ddot{\\vec r}_i)\\cdot \\delta \\vec r_i = 0" },
+    { tag:"02", title:"Kinetic & Potential Energy", tex:"T=\\tfrac12 m l^2\\dot\\theta^2, \\quad U = mgl(1-\\cos\\theta)" },
+    { tag:"03", title:"Form the Lagrangian", tex:"L = T-U = \\tfrac12 m l^2\\dot\\theta^2 - mgl(1-\\cos\\theta)" },
+    { tag:"04", title:"Apply Euler–Lagrange Operator", tex:"\\frac{d}{dt}\\!\\left(\\frac{\\partial L}{\\partial \\dot\\theta}\\right) - \\frac{\\partial L}{\\partial \\theta}=0" },
+    { tag:"05", title:"Evaluate Derivatives", tex:"\\frac{\\partial L}{\\partial \\dot\\theta}=ml^2\\dot\\theta,\\qquad \\frac{\\partial L}{\\partial \\theta}=-mgl\\sin\\theta" },
+    { tag:"06", title:"Equation of Motion", tex:"ml^2\\ddot\\theta + mgl\\sin\\theta = 0 \\;\\Rightarrow\\; \\ddot\\theta+\\frac{g}{l}\\sin\\theta=0" },
+    { tag:"07", title:"Legendre Transform → Hamiltonian", tex:"H(\\theta,p_\\theta)=p_\\theta\\dot\\theta - L = \\frac{p_\\theta^2}{2ml^2}+mgl(1-\\cos\\theta)" },
+    { tag:"08", title:"Hamilton's Canonical Equations", tex:"\\dot\\theta = \\frac{\\partial H}{\\partial p_\\theta}=\\frac{p_\\theta}{ml^2}, \\qquad \\dot p_\\theta = -\\frac{\\partial H}{\\partial \\theta}=-mgl\\sin\\theta" },
+  ],
+  consv: "Energy E = T + U is conserved since the Lagrangian has no explicit time dependence (∂L/∂t = 0). θ is <b>not</b> cyclic, so p_θ oscillates — traced live on the phase portrait as a closed orbit for bounded oscillation.",
+  qLabel:'θ', pLabel:'p_θ', consvLabel:'Energy E'
+},
+central: {
+  desc: "A particle orbits a fixed attractive center under inverse-square force F=−μm/r². Using polar coordinates (r,θ), θ is cyclic — Noether's theorem gives a conserved angular momentum, reducing the problem to 1D radial motion.",
+  eqCards: [
+    { title:"Generalized Coordinates", tex:"(r,\\theta) \\qquad \\text{NDOF}=2" },
+    { title:"Lagrangian", tex:"L = \\tfrac12 m(\\dot r^2 + r^2\\dot\\theta^2) - U(r), \\qquad U(r)=-\\frac{\\mu m}{r}" },
+    { title:"Cyclic Coordinate ⇒ Conservation", tex:"\\frac{\\partial L}{\\partial \\theta}=0 \\;\\Rightarrow\\; p_\\theta = m r^2\\dot\\theta = \\text{const.}" },
+    { title:"Radial Equation of Motion", tex:"\\ddot r = r\\dot\\theta^{2} - \\frac{\\mu}{r^{2}} = \\frac{p_\\theta^{2}}{m^{2}r^{3}} - \\frac{\\mu}{r^{2}}" },
+    { title:"Routhian (eliminates cyclic θ)", tex:"R(r,\\dot r,p_\\theta) = \\tfrac12 m\\dot r^2 - \\frac{p_\\theta^{2}}{2mr^{2}} - \\frac{\\mu m}{r}" },
+  ],
+  steps: [
+    { tag:"01", title:"Kinetic Energy in Polar Coordinates", tex:"T = \\tfrac12 m(\\dot r^2 + r^2 \\dot\\theta^2)" },
+    { tag:"02", title:"Potential of the Central Force", tex:"F=-\\frac{\\mu m}{r^2}\\hat r \\;\\Rightarrow\\; U(r) = -\\frac{\\mu m}{r}" },
+    { tag:"03", title:"Lagrangian", tex:"L = \\tfrac12 m(\\dot r^2+r^2\\dot\\theta^2) + \\frac{\\mu m}{r}" },
+    { tag:"04", title:"θ–Equation (cyclic coordinate)", tex:"\\frac{\\partial L}{\\partial \\theta}=0 \\Rightarrow \\frac{d}{dt}(mr^2\\dot\\theta)=0 \\Rightarrow p_\\theta = mr^2\\dot\\theta = \\text{const}" },
+    { tag:"05", title:"r–Equation", tex:"\\frac{d}{dt}(m\\dot r) - mr\\dot\\theta^2 + \\frac{\\mu m}{r^2}=0" },
+    { tag:"06", title:"Substitute Conserved p_θ", tex:"\\ddot r = \\frac{p_\\theta^2}{m^2 r^3} - \\frac{\\mu}{r^2}" },
+    { tag:"07", title:"Routh's Procedure", tex:"R = p_\\theta \\dot\\theta - L\\Big|_{\\theta \\to p_\\theta} = \\tfrac12 m\\dot r^2 - \\frac{p_\\theta^2}{2mr^2} - \\frac{\\mu m}{r}" },
+    { tag:"08", title:"1-DOF Effective Radial Problem", tex:"m\\ddot r = -\\frac{\\partial}{\\partial r}\\left(\\frac{p_\\theta^2}{2mr^2}+U(r)\\right) \\;\\; \\text{(effective potential)}" },
+  ],
+  consv: "Both total energy E and angular momentum p_θ = m r²θ̇ are conserved. The orbit is a closed ellipse (bounded) or open hyperbola depending on E and p_θ — try varying initial velocity and watch the trace.",
+  qLabel:'r', pLabel:'p_r', consvLabel:'Ang. Mom. p_θ'
+},
+sphere: {
+  desc: "A particle is constrained to move on the surface of a smooth sphere of radius a (spherical pendulum). Spherical polar coordinates (θ,φ) parametrize the constrained surface; φ is cyclic due to azimuthal symmetry of gravity.",
+  eqCards: [
+    { title:"Generalized Coordinates", tex:"(\\theta,\\phi)\\ \\text{on } r=a \\qquad \\text{NDOF}=2" },
+    { title:"Lagrangian", tex:"L=\\tfrac12 m a^2(\\dot\\theta^2+\\sin^2\\theta\\,\\dot\\phi^2) - mga\\cos\\theta" },
+    { title:"Azimuthal Conservation", tex:"\\frac{\\partial L}{\\partial \\phi}=0 \\;\\Rightarrow\\; p_\\phi = ma^2\\sin^2\\theta\\,\\dot\\phi = C" },
+    { title:"θ Equation of Motion", tex:"a\\ddot\\theta - a\\sin\\theta\\cos\\theta\\,\\dot\\phi^2 - g\\sin\\theta = 0" },
+    { title:"Reduced (θ-only) Form", tex:"\\ddot\\theta = \\frac{p_\\phi^2\\cos\\theta}{m^2a^4\\sin^3\\theta} - \\frac{g}{a}\\sin\\theta" },
+  ],
+  steps: [
+    { tag:"01", title:"Constraint Reduces DOF", tex:"|\\vec r| = a = \\text{const} \\;\\Rightarrow\\; \\text{use } (\\theta,\\phi)\\ \\text{ instead of } (x,y,z)" },
+    { tag:"02", title:"Kinetic Energy on the Sphere", tex:"T=\\tfrac12 m a^2\\big(\\dot\\theta^2+\\sin^2\\theta\\,\\dot\\phi^2\\big)" },
+    { tag:"03", title:"Gravitational Potential", tex:"U = mga\\cos\\theta \\quad (\\theta \\text{ measured from the top})" },
+    { tag:"04", title:"Lagrangian", tex:"L = T-U" },
+    { tag:"05", title:"φ Equation (cyclic)", tex:"\\frac{d}{dt}\\big(ma^2\\sin^2\\theta\\,\\dot\\phi\\big)=0 \\Rightarrow p_\\phi=\\text{const}" },
+    { tag:"06", title:"θ Equation", tex:"\\frac{d}{dt}(ma^2\\dot\\theta) - ma^2\\sin\\theta\\cos\\theta\\,\\dot\\phi^2 + mga\\sin\\theta = 0" },
+    { tag:"07", title:"Simplify", tex:"a\\ddot\\theta - a\\sin\\theta\\cos\\theta\\,\\dot\\phi^2 - g\\sin\\theta = 0" },
+    { tag:"08", title:"Eliminate φ̇ via p_φ", tex:"\\dot\\phi = \\frac{p_\\phi}{ma^2\\sin^2\\theta} \\;\\Rightarrow\\; \\ddot\\theta = \\frac{p_\\phi^2\\cos\\theta}{m^2a^4\\sin^3\\theta}-\\frac{g}{a}\\sin\\theta" },
+  ],
+  consv: "p_φ (azimuthal angular momentum) and total energy E are both conserved. Near θ=π/2 the motion resembles a conical pendulum; for large p_φ the trajectory precesses in a rosette pattern on the sphere.",
+  qLabel:'θ', pLabel:'p_θ', consvLabel:'p_φ (cyclic)'
+},
+dalembert: {
+  desc: "A bead slides on a frictionless incline. D'Alembert's principle states that the applied force minus the inertial force does zero virtual work for any displacement consistent with the constraint. Rotate the virtual displacement δr away from the constraint direction to see the dot product become non-zero.",
+  eqCards: [
+    { title:"D'Alembert's Principle", tex:"\\sum_i \\big(\\vec F_i - m_i \\ddot{\\vec r}_i\\big)\\cdot \\delta \\vec r_i = 0" },
+    { title:"Constraint (frictionless incline)", tex:"\\delta \\vec r \\parallel \\hat s, \\qquad \\hat s = (\\cos\\alpha, -\\sin\\alpha, 0)" },
+    { title:"Newton–Lagrange Bridge", tex:"m\\ddot s = mg\\sin\\alpha + F_{\\text{ext},s}" },
+    { title:"Generalized Force along s", tex:"Q_s = \\vec F\\cdot \\frac{\\partial \\vec r}{\\partial s}" },
+  ],
+  steps: [
+    { tag:"01", title:"Newton's Second Law per Particle", tex:"\\vec F_i - m_i\\ddot{\\vec r}_i = 0 \\ \\text{(true motion)}" },
+    { tag:"02", title:"Introduce Virtual Displacement", tex:"\\delta \\vec r_i: \\ \\text{infinitesimal, consistent with constraints, at fixed } t" },
+    { tag:"03", title:"D'Alembert's Principle", tex:"\\sum_i(\\vec F_i - m_i\\ddot{\\vec r}_i)\\cdot\\delta\\vec r_i = 0" },
+    { tag:"04", title:"Constraint Forces Drop Out", tex:"\\text{Normal force } \\vec N \\perp \\hat s \\;\\Rightarrow\\; \\vec N\\cdot \\delta \\vec r = 0 \\ \\text{when } \\delta\\vec r\\parallel\\hat s" },
+    { tag:"05", title:"Reduce to Generalized Coordinate s", tex:"(mg\\sin\\alpha + F_{ext,s} - m\\ddot s)\\,\\delta s = 0 \\ \\ \\forall\\, \\delta s" },
+    { tag:"06", title:"Recover Equation of Motion", tex:"m\\ddot s = mg\\sin\\alpha + F_{ext,s}" },
+    { tag:"07", title:"Route to Euler–Lagrange", tex:"L=\\tfrac12 m\\dot s^2 - mgh(s) \\ \\Rightarrow\\ \\frac{d}{dt}\\frac{\\partial L}{\\partial \\dot s}-\\frac{\\partial L}{\\partial s}=Q_{ext}" },
+  ],
+  consv: "When δr is exactly tangent to the constraint (Δangle = 0°), the virtual-work sum (F−ma)·δr evaluates to ≈0 by construction. Deviating Δangle away from 0° reveals a non-zero residual — this is precisely how constraint (normal) forces are eliminated from the equations of motion.",
+  qLabel:'s', pLabel:'p_s', consvLabel:'Virtual Work'
+},
+};
+
+/* =========================================================================
+   APP CONTROLLER
+   ========================================================================= */
+class App {
+  constructor(){
+    this.container = document.getElementById('viewport');
+    this.mgr = new SceneManager(this.container);
+
+    this.models = {
+      pendulum: new PendulumModel(),
+      central: new CentralForceModel(),
+      sphere: new SphereModel(),
+      dalembert: new DAlembertModel(),
+    };
+    this.views = {
+      pendulum: new PendulumView(),
+      central: new CentralForceView(),
+      sphere: new SphereView(),
+      dalembert: new DAlembertView(),
+    };
+
+    this.preset = 'pendulum';
+    this.playing = false;
+    this.speed = 1.0;
+    this.integrator = 'rk4';
+    this.dt = 1/120;
+    this.vectorsOn = true;
+    this.traceOn = true;
+    this.energyHistory = [];
+    this.phaseHistory = [];
+
+    this._initCharts();
+    this._bindUI();
+    this._buildParamPanel();
+    this._buildTheoryPanel();
+    this._loadPreset(this.preset);
+
+    requestAnimationFrame(()=>this._loop());
+  }
+
+  _initCharts(){
+    const ctxP = document.getElementById('phaseChart').getContext('2d');
+    this.phaseChart = new Chart(ctxP, {
+      type:'scatter',
+      data:{ datasets:[
+        { label:'phase trajectory', data:[], showLine:true, borderColor:'#2ee6ff', backgroundColor:'#2ee6ff', pointRadius:0, borderWidth:1.6, tension:0 },
+        { label:'current', data:[], pointRadius:5, backgroundColor:'#ff5fa2', borderColor:'#ff5fa2' }
+      ]},
+      options:{
+        animation:false, responsive:true, maintainAspectRatio:false,
+        scales:{
+          x:{ title:{display:true,text:'q',color:'#8b95ab'}, ticks:{color:'#8b95ab',font:{family:'IBM Plex Mono',size:9}}, grid:{color:'rgba(120,150,255,0.08)'} },
+          y:{ title:{display:true,text:'p',color:'#8b95ab'}, ticks:{color:'#8b95ab',font:{family:'IBM Plex Mono',size:9}}, grid:{color:'rgba(120,150,255,0.08)'} }
+        },
+        plugins:{ legend:{display:false} }
+      }
+    });
+    const ctxE = document.getElementById('energyChart').getContext('2d');
+    this.energyChart = new Chart(ctxE, {
+      type:'line',
+      data:{ datasets:[
+        { label:'T', data:[], borderColor:'#2ee6ff', pointRadius:0, borderWidth:1.5 },
+        { label:'U', data:[], borderColor:'#b16bff', pointRadius:0, borderWidth:1.5 },
+        { label:'E', data:[], borderColor:'#ffb454', pointRadius:0, borderWidth:2 },
+      ]},
+      options:{
+        animation:false, responsive:true, maintainAspectRatio:false,
+        scales:{
+          x:{ type:'linear', title:{display:true,text:'t (s)',color:'#8b95ab'}, ticks:{color:'#8b95ab',font:{family:'IBM Plex Mono',size:9}}, grid:{color:'rgba(120,150,255,0.08)'} },
+          y:{ ticks:{color:'#8b95ab',font:{family:'IBM Plex Mono',size:9}}, grid:{color:'rgba(120,150,255,0.08)'} }
+        },
+        plugins:{ legend:{ labels:{ color:'#a7b0c8', font:{ family:'IBM Plex Mono', size:10 } } } }
+      }
+    });
+  }
+
+  _bindUI(){
+    document.getElementById('presetSelect').addEventListener('change', e=>this._loadPreset(e.target.value));
+
+    document.getElementById('btnPlay').addEventListener('click', ()=>{
+      this.playing = !this.playing;
+      document.getElementById('btnPlay').textContent = this.playing ? '❚❚' : '▶';
+      document.getElementById('btnPlay').classList.toggle('active', this.playing);
+    });
+    document.getElementById('btnReset').addEventListener('click', ()=> this._resetCurrent());
+    document.getElementById('btnStep').addEventListener('click', ()=> this._stepOnce());
+
+    document.getElementById('speedSlider').addEventListener('input', e=>{
+      this.speed = parseFloat(e.target.value);
+      document.getElementById('speedReadout').textContent = this.speed.toFixed(1)+'×';
+    });
+    document.getElementById('integratorSelect').addEventListener('change', e=> this.integrator = e.target.value);
+    document.getElementById('toggleVectors').addEventListener('change', e=> this.vectorsOn = e.target.checked);
+    document.getElementById('toggleTrace').addEventListener('change', e=> this.traceOn = e.target.checked);
+
+    document.querySelectorAll('.tab-btn').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+        document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('pane-'+btn.dataset.tab).classList.add('active');
+      });
+    });
+  }
+
+  _resetCurrent(){
+    this.models[this.preset].reset();
+    this.views[this.preset].build(this.mgr);
+    this.energyHistory = []; this.phaseHistory = [];
+    this.phaseChart.data.datasets[0].data = [];
+    this.phaseChart.data.datasets[1].data = [];
+    this.energyChart.data.datasets.forEach(d=>d.data=[]);
+    this.phaseChart.update('none'); this.energyChart.update('none');
+  }
+
+  _loadPreset(name){
+    this.preset = name;
+    document.getElementById('presetSelect').value = name;
+    const model = this.models[name];
+    model.reset();
+    this.views[name].build(this.mgr);
+    this.energyHistory = []; this.phaseHistory = [];
+    this.phaseChart.data.datasets[0].data = [];
+    this.phaseChart.data.datasets[1].data = [];
+    this.energyChart.data.datasets.forEach(d=>d.data=[]);
+    this.phaseChart.update('none'); this.energyChart.update('none');
+
+    document.getElementById('presetDesc').textContent = CONTENT[name].desc;
+    document.getElementById('hudConsvLabel').textContent = CONTENT[name].consvLabel;
+    document.getElementById('consvNote').innerHTML = CONTENT[name].consv;
+    this.phaseChart.options.scales.x.title.text = 'q ('+CONTENT[name].qLabel+')';
+    this.phaseChart.options.scales.y.title.text = 'p ('+CONTENT[name].pLabel+')';
+
+    this._buildTheoryPanel();
+    this._buildParamPanel();
+    this._renderMath();
+  }
+
+  _stepOnce(){
+    const model = this.models[this.preset];
+    model.state = Integrators.step(this.integrator, y=>model.derivatives(y), model.state, this.dt);
+    model.t += this.dt;
+    this._afterStep();
+  }
+
+  _loop(){
+    if(this.playing){
+      const model = this.models[this.preset];
+      // total physical time to advance this frame, split into stable substeps
+      const totalAdvance = this.dt * this.speed;
+      const substeps = Math.max(1, Math.min(40, Math.round(this.speed*3)));
+      const h = totalAdvance / substeps;
+      for(let i=0;i<substeps;i++){
+        model.state = Integrators.step(this.integrator, y=>model.derivatives(y), model.state, h);
+      }
+      model.t += totalAdvance;
+      this._afterStep();
+    }
+    this.views[this.preset].update(this.models[this.preset], this.vectorsOn, this.traceOn);
+    this.mgr.render();
+    requestAnimationFrame(()=>this._loop());
+  }
+
+  _afterStep(){
+    const model = this.models[this.preset];
+    const { T,U,E } = model.energy(model.state);
+    const consv = model.conserved(model.state);
+    const { q,p } = model.qp(model.state);
+
+    document.getElementById('hudEnergy').innerHTML = E.toFixed(3)+' <span class="unit">J</span>';
+    document.getElementById('hudTime').innerHTML = model.t.toFixed(2)+' <span class="unit">s</span>';
+    document.getElementById('hudConsv').textContent = consv.toFixed(3);
+    document.getElementById('diagT').textContent = T.toFixed(3);
+    document.getElementById('diagU').textContent = U.toFixed(3);
+    document.getElementById('diagQ').textContent = q.toFixed(3);
+    document.getElementById('diagP').textContent = p.toFixed(3);
+
+    if(this.preset === 'dalembert'){
+      const vw = this.views.dalembert.computeVirtualWork(model);
+      document.getElementById('hudConsv').textContent = vw.toFixed(4);
+    }
+
+    if(!this._e0) this._e0 = E;
+    const barPct = Math.min(100, Math.max(5, 50 + (E-this._e0)*5));
+    document.getElementById('energyBar').style.width = barPct+'%';
+
+    // phase chart
+    this.phaseHistory.push({x:q,y:p});
+    if(this.phaseHistory.length>1500) this.phaseHistory.shift();
+    this.phaseChart.data.datasets[0].data = this.phaseHistory;
+    this.phaseChart.data.datasets[1].data = [{x:q,y:p}];
+    this.phaseChart.update('none');
+
+    // energy chart (sample sparsely)
+    this.energyHistory.push({t:model.t, T,U,E});
+    if(this.energyHistory.length>2000) this.energyHistory.shift();
+    if(this.energyHistory.length % 2 === 0){
+      this.energyChart.data.datasets[0].data = this.energyHistory.map(h=>({x:h.t,y:h.T}));
+      this.energyChart.data.datasets[1].data = this.energyHistory.map(h=>({x:h.t,y:h.U}));
+      this.energyChart.data.datasets[2].data = this.energyHistory.map(h=>({x:h.t,y:h.E}));
+      this.energyChart.update('none');
+    }
+  }
+
+  _buildTheoryPanel(){
+    const c = CONTENT[this.preset];
+    let html = '<div class="eq-card"><h3>Formulation</h3>';
+    c.eqCards.forEach(card=>{
+      html += `<div style="margin-bottom:12px;"><div style="font-size:11.5px;color:var(--text-2);margin-bottom:4px;font-family:var(--mono);text-transform:uppercase;letter-spacing:0.5px;">${card.title}</div><div class="eq-block">$$${card.tex}$$</div></div>`;
+    });
+    html += '</div>';
+    html += '<div class="eq-card"><h3>Step-by-Step Derivation</h3><div id="accordionHost"></div></div>';
+    document.getElementById('pane-theory').innerHTML = html;
+
+    const host = document.getElementById('accordionHost');
+    c.steps.forEach((s,idx)=>{
+      const item = document.createElement('div');
+      item.className = 'accordion-item' + (idx===0?' open':'');
+      item.innerHTML = `
+        <div class="accordion-head">
+          <div style="display:flex;align-items:center;"><span class="step-tag">${s.tag}</span><span class="step-title">${s.title}</span></div>
+          <span class="chev">▶</span>
+        </div>
+        <div class="accordion-body"><div class="eq-block">$$${s.tex}$$</div></div>`;
+      item.querySelector('.accordion-head').addEventListener('click', ()=>{
+        item.classList.toggle('open');
+      });
+      host.appendChild(item);
+    });
+  }
+
+  _buildParamPanel(){
+    const model = this.models[this.preset];
+    const pane = document.getElementById('pane-params');
+    pane.innerHTML = '';
+
+    const group = document.createElement('div');
+    group.className = 'param-group';
+    group.innerHTML = `<div class="param-group-title">System Parameters</div>`;
+
+    const specs = this._paramSpecs();
+    specs.forEach(spec=>{
+      const row = document.createElement('div');
+      row.className = 'slider-row';
+      row.innerHTML = `
+        <div class="row-top"><label>${spec.label}</label><span class="val" id="val-${spec.key}">${model.params[spec.key].toFixed(spec.dp)}</span></div>
+        <input type="range" id="in-${spec.key}" min="${spec.min}" max="${spec.max}" step="${spec.step}" value="${model.params[spec.key]}">
+      `;
+      group.appendChild(row);
+    });
+    pane.appendChild(group);
+
+    specs.forEach(spec=>{
+      const input = document.getElementById('in-'+spec.key);
+      input.addEventListener('input', e=>{
+        const v = parseFloat(e.target.value);
+        model.params[spec.key] = v;
+        document.getElementById('val-'+spec.key).textContent = v.toFixed(spec.dp);
+        if(spec.resetOnChange) this._resetCurrent();
+      });
+    });
+
+    const toggles = document.createElement('div');
+    toggles.className = 'param-group';
+    toggles.innerHTML = `<div class="param-group-title">Overlay Options</div>
+      <div class="toggle-row"><span>Velocity vectors</span><label class="switch"><input type="checkbox" id="pt-v" checked><span class="slider-toggle"></span></label></div>
+      <div class="toggle-row"><span>Force vectors</span><label class="switch"><input type="checkbox" id="pt-f" checked><span class="slider-toggle"></span></label></div>
+      <div class="toggle-row"><span>Trajectory trace</span><label class="switch"><input type="checkbox" id="pt-t" checked><span class="slider-toggle"></span></label></div>
+    `;
+    pane.appendChild(toggles);
+    document.getElementById('pt-v').addEventListener('change', e=>{ document.getElementById('toggleVectors').checked = e.target.checked; this.vectorsOn = e.target.checked; });
+    document.getElementById('pt-t').addEventListener('change', e=>{ document.getElementById('toggleTrace').checked = e.target.checked; this.traceOn = e.target.checked; });
+
+    const resetBtn = document.createElement('button');
+    resetBtn.className = 'btn-reset-params';
+    resetBtn.textContent = 'RESET SIMULATION WITH THESE PARAMETERS';
+    resetBtn.addEventListener('click', ()=> this._resetCurrent());
+    pane.appendChild(resetBtn);
+  }
+
+  _paramSpecs(){
+    switch(this.preset){
+      case 'pendulum':
+        return [
+          { key:'m', label:'Mass  m (kg)', min:0.2, max:4, step:0.1, dp:1 },
+          { key:'l', label:'Length  l (m)', min:0.5, max:3, step:0.1, dp:1 },
+          { key:'g', label:'Gravity  g (m/s²)', min:1, max:20, step:0.1, dp:1 },
+          { key:'theta0', label:'Initial θ₀ (rad)', min:-3.0, max:3.0, step:0.05, dp:2, resetOnChange:true },
+          { key:'omega0', label:'Initial ω₀ (rad/s)', min:-5, max:5, step:0.1, dp:1, resetOnChange:true },
+        ];
+      case 'central':
+        return [
+          { key:'m', label:'Mass  m (kg)', min:0.2, max:4, step:0.1, dp:1 },
+          { key:'mu', label:'μ = GM (grav. param.)', min:1, max:15, step:0.1, dp:1, resetOnChange:true },
+          { key:'r0', label:'Initial radius r₀ (m)', min:0.8, max:5, step:0.1, dp:1, resetOnChange:true },
+          { key:'v0', label:'Initial speed v₀ (m/s)', min:0.2, max:4, step:0.05, dp:2, resetOnChange:true },
+          { key:'angle0', label:'Launch angle (° from radial)', min:0, max:180, step:1, dp:0, resetOnChange:true },
+        ];
+      case 'sphere':
+        return [
+          { key:'m', label:'Mass  m (kg)', min:0.2, max:4, step:0.1, dp:1 },
+          { key:'a', label:'Sphere radius  a (m)', min:0.6, max:2.6, step:0.05, dp:2, resetOnChange:true },
+          { key:'g', label:'Gravity  g (m/s²)', min:1, max:20, step:0.1, dp:1 },
+          { key:'theta0', label:'Initial θ₀ (rad)', min:0.1, max:3.0, step:0.05, dp:2, resetOnChange:true },
+          { key:'pphi', label:'Ang. momentum  p_φ (const)', min:0, max:4, step:0.05, dp:2, resetOnChange:true },
+        ];
+      case 'dalembert':
+        return [
+          { key:'m', label:'Mass  m (kg)', min:0.2, max:4, step:0.1, dp:1 },
+          { key:'g', label:'Gravity  g (m/s²)', min:1, max:20, step:0.1, dp:1 },
+          { key:'incline', label:'Incline angle α (°)', min:5, max:75, step:1, dp:0, resetOnChange:true },
+          { key:'Fext', label:'External Force |F| (N)', min:0, max:20, step:0.5, dp:1 },
+          { key:'FextAngle', label:'External Force angle (°)', min:0, max:360, step:5, dp:0 },
+          { key:'deltaAngle', label:'Virtual displacement Δangle from constraint (°)', min:-90, max:90, step:1, dp:0 },
+        ];
+    }
+  }
+
+  _renderMath(){
+    if(window.renderMathInElement){
+      renderMathInElement(document.getElementById('pane-theory'), {
+        delimiters: [ {left:'$$', right:'$$', display:true} ],
+        throwOnError:false
+      });
+    }
+  }
+}
+
+window.addEventListener('load', ()=>{
+  window.__app = new App();
+  // re-render katex after fonts settle
+  setTimeout(()=> window.__app._renderMath(), 200);
+});
+</script>
+</body>
+</html>

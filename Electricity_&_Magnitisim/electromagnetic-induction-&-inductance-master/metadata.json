@@ -1,0 +1,6 @@
+{
+  "name": "Electromagnetic Induction & Inductance Master",
+  "description": "Interactive 3D physics simulation, mathematical visualization, and comprehensive laboratory suite for Electromagnetic Induction and Inductance.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

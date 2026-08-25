@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+/* Geometric Balance Theme Styles & Custom Scrollbar */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: #0B1120;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #1E293B;
+  border-radius: 4px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #334155;
+}
+
+/* Custom Geometric Range Sliders */
+input[type="range"] {
+  accent-color: #F59E0B;
+}
+
+input[type="range"].accent-pink {
+  accent-color: #EC4899;
+}
+
+input[type="range"].accent-cyan {
+  accent-color: #06B6D4;
+}
+
+input[type="range"].accent-emerald {
+  accent-color: #10B981;
+}
+
+input[type="range"].accent-amber {
+  accent-color: #F59E0B;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fadeIn {
+  animation: fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+

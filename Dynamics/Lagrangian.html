@@ -1,0 +1,2278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lagrangian Mechanics Lab — Chapter 1</title>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<style>
+:root {
+  --bg-primary: #06090f;
+  --bg-secondary: #0d1117;
+  --bg-tertiary: #161b22;
+  --surface: rgba(13, 17, 23, 0.75);
+  --surface-hover: rgba(22, 27, 34, 0.85);
+  --border: rgba(100, 200, 255, 0.12);
+  --border-glow: rgba(34, 211, 238, 0.4);
+  --text-primary: #e6edf3;
+  --text-secondary: #8b949e;
+  --text-muted: #6e7681;
+  --cyan: #22d3ee;
+  --cyan-glow: rgba(34, 211, 238, 0.5);
+  --purple: #a855f7;
+  --purple-glow: rgba(168, 85, 247, 0.5);
+  --pink: #f472b6;
+  --green: #4ade80;
+  --yellow: #facc15;
+  --red: #f87171;
+  --orange: #fb923c;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  font-family: 'SF Mono', 'Fira Code', 'JetBrains Mono', monospace;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  overflow: hidden;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: 
+    radial-gradient(ellipse at 20% 50%, rgba(168, 85, 247, 0.08) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 20%, rgba(34, 211, 238, 0.06) 0%, transparent 50%),
+    radial-gradient(ellipse at 50% 80%, rgba(244, 114, 182, 0.04) 0%, transparent 50%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Header */
+.header {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: 56px;
+  background: rgba(6, 9, 15, 0.85);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  gap: 20px;
+  z-index: 100;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.5px;
+}
+
+.logo-icon {
+  width: 28px;
+  height: 28px;
+  background: linear-gradient(135deg, var(--cyan), var(--purple));
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+}
+
+.header-title {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.header-title span {
+  color: var(--cyan);
+  text-shadow: 0 0 8px var(--cyan-glow);
+}
+
+.system-selector {
+  margin-left: auto;
+  display: flex;
+  gap: 6px;
+}
+
+.sys-btn {
+  padding: 6px 14px;
+  font-size: 11px;
+  font-family: inherit;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.sys-btn:hover {
+  background: var(--surface-hover);
+  border-color: var(--border-glow);
+  color: var(--text-primary);
+}
+
+.sys-btn.active {
+  background: linear-gradient(135deg, rgba(34, 211, 238, 0.15), rgba(168, 85, 247, 0.15));
+  border-color: var(--cyan);
+  color: var(--cyan);
+  text-shadow: 0 0 6px var(--cyan-glow);
+  box-shadow: 0 0 12px rgba(34, 211, 238, 0.2);
+}
+
+/* Main layout */
+.main {
+  position: fixed;
+  top: 56px; left: 0; right: 0; bottom: 0;
+  display: grid;
+  grid-template-columns: 60% 40%;
+  z-index: 1;
+}
+
+.viewport-panel {
+  position: relative;
+  overflow: hidden;
+}
+
+#three-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Floating controls on viewport */
+.viewport-controls {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  background: rgba(6, 9, 15, 0.85);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+}
+
+.ctrl-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  transition: all 0.2s;
+  font-family: inherit;
+}
+
+.ctrl-btn:hover {
+  border-color: var(--cyan);
+  color: var(--cyan);
+  background: rgba(34, 211, 238, 0.1);
+}
+
+.ctrl-btn.active {
+  background: rgba(34, 211, 238, 0.2);
+  border-color: var(--cyan);
+  color: var(--cyan);
+  box-shadow: 0 0 12px var(--cyan-glow);
+}
+
+.speed-control {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-muted);
+  padding-left: 10px;
+  border-left: 1px solid var(--border);
+}
+
+.speed-control select {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  font-size: 11px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.integrator-control {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-muted);
+  padding-left: 10px;
+  border-left: 1px solid var(--border);
+}
+
+.integrator-control select {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  font-size: 11px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* Energy readout */
+.energy-readout {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  padding: 12px 16px;
+  background: rgba(6, 9, 15, 0.85);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 180px;
+}
+
+.energy-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.energy-label {
+  color: var(--text-muted);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.energy-value {
+  font-family: 'SF Mono', monospace;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.energy-value.cyan { color: var(--cyan); text-shadow: 0 0 6px var(--cyan-glow); }
+.energy-value.purple { color: var(--purple); text-shadow: 0 0 6px var(--purple-glow); }
+.energy-value.green { color: var(--green); }
+.energy-value.yellow { color: var(--yellow); }
+
+/* State readout */
+.state-readout {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  padding: 12px 16px;
+  background: rgba(6, 9, 15, 0.85);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 180px;
+}
+
+.state-item {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+}
+
+.state-label { color: var(--text-muted); }
+.state-val { color: var(--cyan); font-family: 'SF Mono', monospace; }
+
+/* Right panel */
+.right-panel {
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  background: rgba(6, 9, 15, 0.5);
+}
+
+.tab-btn {
+  flex: 1;
+  padding: 14px 8px;
+  font-size: 11px;
+  font-family: inherit;
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  position: relative;
+  transition: all 0.2s;
+}
+
+.tab-btn:hover { color: var(--text-secondary); }
+
+.tab-btn.active {
+  color: var(--cyan);
+}
+
+.tab-btn.active::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 10%;
+  right: 10%;
+  height: 2px;
+  background: linear-gradient(90deg, var(--cyan), var(--purple));
+  border-radius: 2px;
+  box-shadow: 0 0 8px var(--cyan-glow);
+}
+
+.tab-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+}
+
+.tab-pane { display: none; }
+.tab-pane.active { display: block; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: rgba(100, 200, 255, 0.2);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover { background: rgba(100, 200, 255, 0.4); }
+
+/* Theory content */
+.section {
+  margin-bottom: 20px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.section-header {
+  padding: 12px 16px;
+  background: rgba(22, 27, 34, 0.6);
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+  transition: background 0.2s;
+}
+
+.section-header:hover { background: rgba(22, 27, 34, 0.9); }
+
+.section-header .arrow {
+  transition: transform 0.2s;
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.section-header.open .arrow { transform: rotate(90deg); }
+
+.section-body {
+  padding: 16px;
+  display: none;
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--text-secondary);
+}
+
+.section-body.open { display: block; }
+
+.math-block {
+  margin: 12px 0;
+  padding: 12px 16px;
+  background: rgba(34, 211, 238, 0.04);
+  border-left: 3px solid var(--cyan);
+  border-radius: 0 6px 6px 0;
+  overflow-x: auto;
+}
+
+.math-block.purple {
+  background: rgba(168, 85, 247, 0.04);
+  border-left-color: var(--purple);
+}
+
+.derivation-step {
+  padding: 8px 12px;
+  margin: 8px 0;
+  border-left: 2px solid var(--border);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.derivation-step strong {
+  color: var(--cyan);
+  font-weight: 600;
+}
+
+/* Parameter controls */
+.param-group {
+  margin-bottom: 16px;
+}
+
+.param-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  margin-bottom: 6px;
+  color: var(--text-muted);
+}
+
+.param-label .val {
+  color: var(--cyan);
+  font-family: 'SF Mono', monospace;
+}
+
+input[type="range"] {
+  width: 100%;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--bg-tertiary);
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--cyan);
+  cursor: pointer;
+  box-shadow: 0 0 8px var(--cyan-glow);
+}
+
+input[type="range"]::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--cyan);
+  cursor: pointer;
+  border: none;
+  box-shadow: 0 0 8px var(--cyan-glow);
+}
+
+/* Phase plot */
+.phase-container {
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 16px;
+}
+
+.phase-title {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* KaTeX overrides for dark mode */
+.katex { color: var(--text-primary) !important; }
+.katex .mord { color: var(--text-primary) !important; }
+.katex .mrel { color: var(--cyan) !important; }
+
+/* Responsive */
+@media (max-width: 1024px) {
+  .main { grid-template-columns: 1fr; grid-template-rows: 50% 50%; }
+  .right-panel { border-left: none; border-top: 1px solid var(--border); }
+}
+
+/* Utility */
+.hidden { display: none !important; }
+.flex-row { display: flex; gap: 8px; align-items: center; }
+.gap-sm { gap: 4px; }
+.text-cyan { color: var(--cyan); }
+.text-purple { color: var(--purple); }
+.text-pink { color: var(--pink); }
+.text-green { color: var(--green); }
+.text-yellow { color: var(--yellow); }
+.text-muted { color: var(--text-muted); }
+.text-sm { font-size: 11px; }
+.mt-sm { margin-top: 8px; }
+.mt-md { margin-top: 16px; }
+.mb-sm { margin-bottom: 8px; }
+.mb-md { margin-bottom: 16px; }
+
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  font-size: 10px;
+  border-radius: 4px;
+  background: rgba(34, 211, 238, 0.15);
+  color: var(--cyan);
+  border: 1px solid rgba(34, 211, 238, 0.3);
+}
+
+.badge.purple {
+  background: rgba(168, 85, 247, 0.15);
+  color: var(--purple);
+  border-color: rgba(168, 85, 247, 0.3);
+}
+
+.info-text {
+  font-size: 11px;
+  color: var(--text-muted);
+  line-height: 1.6;
+  padding: 10px 14px;
+  background: rgba(100, 200, 255, 0.03);
+  border-radius: 6px;
+  border: 1px solid var(--border);
+}
+
+.conservation-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.conservation-indicator.good {
+  background: rgba(74, 222, 128, 0.15);
+  color: var(--green);
+  border: 1px solid rgba(74, 222, 128, 0.3);
+}
+
+.conservation-indicator.warn {
+  background: rgba(250, 204, 21, 0.15);
+  color: var(--yellow);
+  border: 1px solid rgba(250, 204, 21, 0.3);
+}
+
+.conservation-indicator.bad {
+  background: rgba(248, 113, 113, 0.15);
+  color: var(--red);
+  border: 1px solid rgba(248, 113, 113, 0.3);
+}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="logo">
+    <div class="logo-icon">∂</div>
+    <span>LAGRANGIAN LAB</span>
+  </div>
+  <span class="header-title">Analytic Dynamics · <span>Dr. Babar Ahmad</span> · Chapter 1</span>
+  <div class="system-selector">
+    <button class="sys-btn active" data-system="pendulum">Pendulum</button>
+    <button class="sys-btn" data-system="planet">Central Force</button>
+    <button class="sys-btn" data-system="sphere">Sphere</button>
+    <button class="sys-btn" data-system="dalembert">D'Alembert</button>
+  </div>
+</header>
+
+<main class="main">
+  <div class="viewport-panel">
+    <canvas id="three-canvas"></canvas>
+    
+    <div class="energy-readout">
+      <div class="energy-item">
+        <span class="energy-label">Kinetic T</span>
+        <span class="energy-value cyan" id="val-T">0.000</span>
+      </div>
+      <div class="energy-item">
+        <span class="energy-label">Potential U</span>
+        <span class="energy-value purple" id="val-U">0.000</span>
+      </div>
+      <div class="energy-item">
+        <span class="energy-label">Total E = T+U</span>
+        <span class="energy-value green" id="val-E">0.000</span>
+      </div>
+      <div class="energy-item">
+        <span class="energy-label">Conservation</span>
+        <span id="conservation-badge" class="conservation-indicator good">✓ ΔE=0</span>
+      </div>
+    </div>
+
+    <div class="state-readout" id="state-readout">
+      <div class="state-item">
+        <span class="state-label">Time</span>
+        <span class="state-val" id="val-time">0.00 s</span>
+      </div>
+      <div class="state-item">
+        <span class="state-label" id="lbl-q">θ</span>
+        <span class="state-val" id="val-q">0.000</span>
+      </div>
+      <div class="state-item">
+        <span class="state-label" id="lbl-qdot">θ̇</span>
+        <span class="state-val" id="val-qdot">0.000</span>
+      </div>
+      <div class="state-item">
+        <span class="state-label" id="lbl-p">p_θ</span>
+        <span class="state-val" id="val-p">0.000</span>
+      </div>
+    </div>
+
+    <div class="viewport-controls">
+      <button class="ctrl-btn" id="btn-reset" title="Reset">↺</button>
+      <button class="ctrl-btn" id="btn-step" title="Step Forward">⏭</button>
+      <button class="ctrl-btn active" id="btn-play" title="Play/Pause">▶</button>
+      <div class="speed-control">
+        <span>Speed</span>
+        <select id="speed-select">
+          <option value="0.1">0.1×</option>
+          <option value="0.5">0.5×</option>
+          <option value="1" selected>1×</option>
+          <option value="2">2×</option>
+          <option value="5">5×</option>
+        </select>
+      </div>
+      <div class="integrator-control">
+        <span>Integrator</span>
+        <select id="integrator-select">
+          <option value="rk4" selected>RK4</option>
+          <option value="euler">Euler</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="right-panel">
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="theory">Theory</button>
+      <button class="tab-btn" data-tab="phase">Phase Space</button>
+      <button class="tab-btn" data-tab="controls">Controls</button>
+    </div>
+
+    <div class="tab-content">
+      <!-- THEORY TAB -->
+      <div class="tab-pane active" id="tab-theory">
+        <div id="theory-content"></div>
+      </div>
+
+      <!-- PHASE SPACE TAB -->
+      <div class="tab-pane" id="tab-phase">
+        <div class="phase-container">
+          <div class="phase-title">Phase Portrait (q vs p)</div>
+          <canvas id="phase-chart" width="400" height="300"></canvas>
+        </div>
+        <div class="phase-container">
+          <div class="phase-title">Energy vs Time</div>
+          <canvas id="energy-chart" width="400" height="200"></canvas>
+        </div>
+        <div class="info-text mt-md">
+          <strong class="text-cyan">Phase Space Interpretation:</strong><br>
+          Closed orbits indicate bounded periodic motion. The topology of phase curves reveals the qualitative behavior of the system — stable equilibria appear as centers, while separatrices divide regions of qualitatively different motion.
+        </div>
+      </div>
+
+      <!-- CONTROLS TAB -->
+      <div class="tab-pane" id="tab-controls">
+        <div id="controls-content"></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// ============================================================
+// INTEGRATORS
+// ============================================================
+class Integrator {
+  static euler(state, dt, fn) {
+    const k = fn(state);
+    return state.map((s, i) => s + dt * k[i]);
+  }
+
+  static rk4(state, dt, fn) {
+    const n = state.length;
+    const k1 = fn(state);
+    const s2 = state.map((s, i) => s + dt/2 * k1[i]);
+    const k2 = fn(s2);
+    const s3 = state.map((s, i) => s + dt/2 * k2[i]);
+    const k3 = fn(s3);
+    const s4 = state.map((s, i) => s + dt * k3[i]);
+    const k4 = fn(s4);
+    return state.map((s, i) => s + dt/6 * (k1[i] + 2*k2[i] + 2*k3[i] + k4[i]));
+  }
+}
+
+// ============================================================
+// PHYSICS SYSTEMS
+// ============================================================
+class PhysicsSystem {
+  constructor(name, params) {
+    this.name = name;
+    this.params = params;
+    this.time = 0;
+    this.reset();
+  }
+
+  reset() { this.time = 0; }
+  derivatives(state) { return []; }
+  getEnergy() { return { T: 0, U: 0, E: 0 }; }
+  getPhaseState() { return [0, 0]; }
+  getStateDisplay() { return {}; }
+  getLabels() { return { q: 'q', qdot: 'q̇', p: 'p' }; }
+  getPosition3D() { return new THREE.Vector3(0, 0, 0); }
+  getVelocity3D() { return new THREE.Vector3(0, 0, 0); }
+}
+
+// --- SIMPLE PENDULUM ---
+class Pendulum extends PhysicsSystem {
+  constructor() {
+    super('pendulum', {
+      m: 1.0, l: 1.5, g: 9.81,
+      theta0: Math.PI / 3,
+      thetaDot0: 0.0
+    });
+  }
+
+  reset() {
+    super.reset();
+    this.state = [this.params.theta0, this.params.thetaDot0];
+  }
+
+  derivatives(state) {
+    const [theta, thetaDot] = state;
+    const { g, l } = this.params;
+    return [thetaDot, -(g/l) * Math.sin(theta)];
+  }
+
+  getEnergy() {
+    const [theta, thetaDot] = this.state;
+    const { m, l, g } = this.params;
+    const T = 0.5 * m * l*l * thetaDot*thetaDot;
+    const U = m * g * l * (1 - Math.cos(theta));
+    return { T, U, E: T + U };
+  }
+
+  getPhaseState() {
+    const [theta, thetaDot] = this.state;
+    const { m, l } = this.params;
+    const p = m * l * l * thetaDot;
+    return [theta, p];
+  }
+
+  getStateDisplay() {
+    const [theta, thetaDot] = this.state;
+    return { q: theta.toFixed(3), qdot: thetaDot.toFixed(3), p: (this.params.m * this.params.l**2 * thetaDot).toFixed(3) };
+  }
+
+  getLabels() {
+    return { q: 'θ (rad)', qdot: 'θ̇ (rad/s)', p: 'p_θ' };
+  }
+
+  getPosition3D() {
+    const [theta] = this.state;
+    const { l } = this.params;
+    return new THREE.Vector3(l * Math.sin(theta), -l * Math.cos(theta), 0);
+  }
+
+  getVelocity3D() {
+    const [theta, thetaDot] = this.state;
+    const { l } = this.params;
+    const vx = l * thetaDot * Math.cos(theta);
+    const vy = l * thetaDot * Math.sin(theta);
+    return new THREE.Vector3(vx, vy, 0);
+  }
+}
+
+// --- PLANETARY / CENTRAL FORCE ---
+class Planet extends PhysicsSystem {
+  constructor() {
+    super('planet', {
+      m: 1.0, mu: 10.0,
+      r0: 3.0, theta0: 0.0,
+      rDot0: 0.0, thetaDot0: 1.0
+    });
+  }
+
+  reset() {
+    super.reset();
+    const { m, r0, thetaDot0 } = this.params;
+    this.p_theta = m * r0 * r0 * thetaDot0;
+    this.state = [this.params.r0, this.params.rDot0, this.params.theta0];
+  }
+
+  derivatives(state) {
+    let [r, rDot, theta] = state;
+    r = Math.max(0.3, r);
+    const { m, mu } = this.params;
+    const thetaDot = this.p_theta / (m * r * r);
+    const rDDot = this.p_theta**2 / (m**2 * r**3) - mu / (r * r);
+    return [rDot, rDDot, thetaDot];
+  }
+
+  getEnergy() {
+    let [r, rDot, theta] = this.state;
+    r = Math.max(0.3, r);
+    const { m, mu } = this.params;
+    const thetaDot = this.p_theta / (m * r * r);
+    const T = 0.5 * m * (rDot*rDot + r*r * thetaDot*thetaDot);
+    const U = -m * mu / r;
+    return { T, U, E: T + U };
+  }
+
+  getPhaseState() {
+    const [r, rDot] = this.state;
+    return [r, this.params.m * rDot];
+  }
+
+  getStateDisplay() {
+    const [r, rDot, theta] = this.state;
+    return { q: r.toFixed(3), qdot: rDot.toFixed(3), p: this.p_theta.toFixed(3) };
+  }
+
+  getLabels() {
+    return { q: 'r', qdot: 'ṙ', p: 'p_θ (const)' };
+  }
+
+  getPosition3D() {
+    let [r, rDot, theta] = this.state;
+    r = Math.max(0.3, r);
+    return new THREE.Vector3(r * Math.cos(theta), r * Math.sin(theta), 0);
+  }
+
+  getVelocity3D() {
+    let [r, rDot, theta] = this.state;
+    r = Math.max(0.3, r);
+    const thetaDot = this.p_theta / (this.params.m * r * r);
+    const vx = rDot * Math.cos(theta) - r * thetaDot * Math.sin(theta);
+    const vy = rDot * Math.sin(theta) + r * thetaDot * Math.cos(theta);
+    return new THREE.Vector3(vx, vy, 0);
+  }
+}
+
+// --- PARTICLE ON SPHERE ---
+class SphereParticle extends PhysicsSystem {
+  constructor() {
+    super('sphere', {
+      m: 1.0, a: 2.0, g: 9.81,
+      theta0: Math.PI/2.5, phi0: 0,
+      thetaDot0: 0.2, phiDot0: 3.5
+    });
+  }
+
+  reset() {
+    super.reset();
+    const { m, a, theta0, phiDot0 } = this.params;
+    this.p_phi = m * a*a * Math.sin(theta0)**2 * phiDot0;
+    this.state = [this.params.theta0, this.params.thetaDot0, this.params.phi0];
+  }
+
+  derivatives(state) {
+    let [theta, thetaDot, phi] = state;
+    const sinT = Math.sin(theta);
+    const cosT = Math.cos(theta);
+    const { m, a, g } = this.params;
+    
+    const sinClamped = Math.max(0.05, Math.abs(sinT));
+    const phiDot = this.p_phi / (m * a*a * sinClamped*sinClamped);
+    const thetaDDot = sinClamped * cosT * phiDot*phiDot + (g/a) * sinT;
+    
+    return [thetaDot, thetaDDot, phiDot];
+  }
+
+  getEnergy() {
+    const [theta, thetaDot, phi] = this.state;
+    const { m, a, g } = this.params;
+    const sinT = Math.sin(theta);
+    const sinClamped = Math.max(0.05, Math.abs(sinT));
+    const phiDot = this.p_phi / (m * a*a * sinClamped*sinClamped);
+    const T = 0.5 * m * a*a * (thetaDot*thetaDot + sinT*sinT * phiDot*phiDot);
+    const U = m * g * a * Math.cos(theta);
+    return { T, U, E: T + U };
+  }
+
+  getPhaseState() {
+    const [theta, thetaDot] = this.state;
+    const { m, a } = this.params;
+    const p_theta = m * a*a * thetaDot;
+    return [theta, p_theta];
+  }
+
+  getStateDisplay() {
+    const [theta, thetaDot, phi] = this.state;
+    return { 
+      q: theta.toFixed(3), 
+      qdot: thetaDot.toFixed(3), 
+      p: this.p_phi.toFixed(3) 
+    };
+  }
+
+  getLabels() {
+    return { q: 'θ (rad)', qdot: 'θ̇ (rad/s)', p: 'p_φ (const)' };
+  }
+
+  getPosition3D() {
+    const [theta, thetaDot, phi] = this.state;
+    const { a } = this.params;
+    const x = a * Math.sin(theta) * Math.cos(phi);
+    const y = a * Math.cos(theta);
+    const z = a * Math.sin(theta) * Math.sin(phi);
+    return new THREE.Vector3(x, y, z);
+  }
+
+  getVelocity3D() {
+    const [theta, thetaDot, phi] = this.state;
+    const { m, a } = this.params;
+    const sinT = Math.sin(theta);
+    const cosT = Math.cos(theta);
+    const sinP = Math.sin(phi);
+    const cosP = Math.cos(phi);
+    const sinClamped = Math.max(0.05, Math.abs(sinT));
+    const phiDot = this.p_phi / (m * a*a * sinClamped*sinClamped);
+    
+    const vx = a * (thetaDot*cosT*cosP - sinT*sinP*phiDot);
+    const vy = -a * thetaDot * sinT;
+    const vz = a * (thetaDot*cosT*sinP + sinT*cosP*phiDot);
+    return new THREE.Vector3(vx, vy, vz);
+  }
+}
+
+// --- D'ALEMBERT'S PRINCIPLE DEMO ---
+class DAlembert extends PhysicsSystem {
+  constructor() {
+    super('dalembert', {
+      m: 1.0, g: 9.81, l: 2.0,
+      theta0: Math.PI / 4,
+      thetaDot0: 1.0
+    });
+  }
+
+  reset() {
+    super.reset();
+    this.state = [this.params.theta0, this.params.thetaDot0];
+  }
+
+  derivatives(state) {
+    const [theta, thetaDot] = state;
+    const { g, l } = this.params;
+    return [thetaDot, -(g/l) * Math.sin(theta)];
+  }
+
+  getEnergy() {
+    const [theta, thetaDot] = this.state;
+    const { m, l, g } = this.params;
+    const T = 0.5 * m * l*l * thetaDot*thetaDot;
+    const U = m * g * l * (1 - Math.cos(theta));
+    return { T, U, E: T + U };
+  }
+
+  getPhaseState() {
+    const [theta, thetaDot] = this.state;
+    const { m, l } = this.params;
+    return [theta, m * l*l * thetaDot];
+  }
+
+  getStateDisplay() {
+    const [theta, thetaDot] = this.state;
+    const { m, l, g } = this.params;
+    // Compute constraint force (tension)
+    const T = m * (l * thetaDot*thetaDot + g * Math.cos(theta));
+    return { 
+      q: theta.toFixed(3), 
+      qdot: thetaDot.toFixed(3), 
+      p: T.toFixed(3) // tension
+    };
+  }
+
+  getLabels() {
+    return { q: 'θ (rad)', qdot: 'θ̇ (rad/s)', p: 'N (constraint)' };
+  }
+
+  getPosition3D() {
+    const [theta] = this.state;
+    const { l } = this.params;
+    return new THREE.Vector3(l * Math.sin(theta), -l * Math.cos(theta), 0);
+  }
+
+  getVelocity3D() {
+    const [theta, thetaDot] = this.state;
+    const { l } = this.params;
+    const vx = l * thetaDot * Math.cos(theta);
+    const vy = l * thetaDot * Math.sin(theta);
+    return new THREE.Vector3(vx, vy, 0);
+  }
+
+  getForces() {
+    const [theta, thetaDot] = this.state;
+    const { m, l, g } = this.params;
+    
+    // Gravity
+    const Fg = new THREE.Vector3(0, -m * g, 0);
+    
+    // Acceleration (tangential + centripetal)
+    const a_tang = -g * Math.sin(theta); // tangential
+    const a_cent = l * thetaDot * thetaDot; // centripetal (toward pivot)
+    
+    // Direction vectors
+    const e_r = new THREE.Vector3(Math.sin(theta), -Math.cos(theta), 0); // radial (away from pivot)
+    const e_theta = new THREE.Vector3(Math.cos(theta), Math.sin(theta), 0); // tangential
+    
+    const acc = new THREE.Vector3();
+    acc.addScaledVector(e_r, -a_cent); // centripetal toward pivot
+    acc.addScaledVector(e_theta, a_tang); // tangential
+    
+    const F_inertial = acc.clone().multiplyScalar(-m); // -ma
+    
+    // Constraint force (tension along rod toward pivot)
+    const N_magnitude = m * (l * thetaDot*thetaDot + g * Math.cos(theta));
+    const F_constraint = e_r.clone().multiplyScalar(-N_magnitude); // points toward pivot
+    
+    // Virtual displacement (tangent to constraint, i.e., along e_theta)
+    const delta_r = e_theta.clone().multiplyScalar(0.5);
+    
+    // D'Alembert verification
+    const net_force = new THREE.Vector3().addVectors(Fg, F_constraint);
+    net_force.add(F_inertial.clone().negate()); // F - ma (where -ma is inertial force, but let's use F_applied - m*a)
+    
+    // Actually: d'Alembert says (F_applied - m*a)·δr = 0
+    const applied = Fg.clone(); // gravity is the applied force
+    const residual = applied.clone().add(F_constraint).add(acc.clone().multiplyScalar(-m));
+    
+    return {
+      applied: Fg,
+      constraint: F_constraint,
+      inertial: F_inertial, // -ma
+      virtualDisp: delta_r,
+      accel: acc,
+      dAlembertCheck: residual.dot(delta_r)
+    };
+  }
+}
+
+// ============================================================
+// 3D SCENE
+// ============================================================
+class Scene3D {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.scene = new THREE.Scene();
+    this.scene.fog = new THREE.Fog(0x06090f, 15, 40);
+    
+    this.camera = new THREE.PerspectiveCamera(50, canvas.clientWidth / canvas.clientHeight, 0.1, 100);
+    this.camera.position.set(0, 2, 8);
+    
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    this.renderer.setSize(canvas.clientWidth, canvas.clientHeight);
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setClearColor(0x06090f, 1);
+    
+    this.controls = new OrbitControls(this.camera, canvas);
+    this.controls.enableDamping = true;
+    this.controls.dampingFactor = 0.05;
+    this.controls.minDistance = 3;
+    this.controls.maxDistance = 25;
+    
+    // Lighting
+    const ambient = new THREE.AmbientLight(0x404060, 0.5);
+    this.scene.add(ambient);
+    
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+    dirLight.position.set(5, 10, 5);
+    this.scene.add(dirLight);
+    
+    const pointLight = new THREE.PointLight(0x22d3ee, 0.5, 20);
+    pointLight.position.set(-3, 5, 3);
+    this.scene.add(pointLight);
+    
+    // Grid
+    const grid = new THREE.GridHelper(20, 20, 0x1a1f2e, 0x0f1419);
+    grid.position.y = -3;
+    this.scene.add(grid);
+    
+    // Stars
+    this.createStars();
+    
+    // Trail
+    this.trailPositions = [];
+    this.maxTrailLength = 500;
+    this.trailGeometry = new THREE.BufferGeometry();
+    this.trailMaterial = new THREE.LineBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.6 });
+    this.trail = new THREE.Line(this.trailGeometry, this.trailMaterial);
+    this.scene.add(this.trail);
+    
+    // System-specific objects
+    this.systemGroup = new THREE.Group();
+    this.scene.add(this.systemGroup);
+    
+    // Vector arrows
+    this.arrowGroup = new THREE.Group();
+    this.scene.add(this.arrowGroup);
+    
+    this.currentSystem = null;
+    this.systemMeshes = {};
+    
+    window.addEventListener('resize', () => this.onResize());
+  }
+
+  createStars() {
+    const starGeo = new THREE.BufferGeometry();
+    const starCount = 500;
+    const positions = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount; i++) {
+      positions[i*3] = (Math.random() - 0.5) * 60;
+      positions[i*3+1] = (Math.random() - 0.5) * 60;
+      positions[i*3+2] = (Math.random() - 0.5) * 60;
+    }
+    starGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    const starMat = new THREE.PointsMaterial({ color: 0x8888ff, size: 0.05, transparent: true, opacity: 0.6 });
+    this.stars = new THREE.Points(starGeo, starMat);
+    this.scene.add(this.stars);
+  }
+
+  onResize() {
+    const w = this.canvas.clientWidth;
+    const h = this.canvas.clientHeight;
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(w, h);
+  }
+
+  clearSystem() {
+    while (this.systemGroup.children.length > 0) {
+      const obj = this.systemGroup.children[0];
+      this.systemGroup.remove(obj);
+      if (obj.geometry) obj.geometry.dispose();
+      if (obj.material) obj.material.dispose();
+    }
+    while (this.arrowGroup.children.length > 0) {
+      const obj = this.arrowGroup.children[0];
+      this.arrowGroup.remove(obj);
+      if (obj.geometry) obj.geometry.dispose();
+    }
+    this.trailPositions = [];
+    this.systemMeshes = {};
+  }
+
+  setupSystem(system) {
+    this.clearSystem();
+    this.currentSystem = system;
+    
+    if (system.name === 'pendulum') this.setupPendulum();
+    else if (system.name === 'planet') this.setupPlanet();
+    else if (system.name === 'sphere') this.setupSphere();
+    else if (system.name === 'dalembert') this.setupDalembert();
+  }
+
+  setupPendulum() {
+    // Pivot
+    const pivotGeo = new THREE.SphereGeometry(0.08, 16, 16);
+    const pivotMat = new THREE.MeshPhongMaterial({ color: 0x888888, emissive: 0x222222 });
+    const pivot = new THREE.Mesh(pivotGeo, pivotMat);
+    this.systemGroup.add(pivot);
+    
+    // Rod
+    const rodGeo = new THREE.CylinderGeometry(0.03, 0.03, this.currentSystem.params.l, 8);
+    const rodMat = new THREE.MeshPhongMaterial({ color: 0xcccccc, emissive: 0x111111 });
+    const rod = new THREE.Mesh(rodGeo, rodMat);
+    this.systemGroup.add(rod);
+    this.systemMeshes.rod = rod;
+    
+    // Bob
+    const bobGeo = new THREE.SphereGeometry(0.15, 24, 24);
+    const bobMat = new THREE.MeshPhongMaterial({ 
+      color: 0x22d3ee, emissive: 0x0a5a6a, 
+      specular: 0xffffff, shininess: 100 
+    });
+    const bob = new THREE.Mesh(bobGeo, bobMat);
+    this.systemGroup.add(bob);
+    this.systemMeshes.bob = bob;
+    
+    // Glow
+    const glowGeo = new THREE.SphereGeometry(0.22, 24, 24);
+    const glowMat = new THREE.MeshBasicMaterial({ 
+      color: 0x22d3ee, transparent: true, opacity: 0.15 
+    });
+    const glow = new THREE.Mesh(glowGeo, glowMat);
+    this.systemGroup.add(glow);
+    this.systemMeshes.glow = glow;
+    
+    // Velocity arrow
+    this.systemMeshes.velArrow = null;
+    this.systemMeshes.forceArrow = null;
+  }
+
+  setupPlanet() {
+    // Central mass
+    const centralGeo = new THREE.SphereGeometry(0.5, 32, 32);
+    const centralMat = new THREE.MeshPhongMaterial({ 
+      color: 0xffaa00, emissive: 0x663300,
+      specular: 0xffffff, shininess: 50
+    });
+    const central = new THREE.Mesh(centralGeo, centralMat);
+    this.systemGroup.add(central);
+    
+    // Central glow
+    const cGlowGeo = new THREE.SphereGeometry(0.7, 32, 32);
+    const cGlowMat = new THREE.MeshBasicMaterial({ 
+      color: 0xff8800, transparent: true, opacity: 0.15 
+    });
+    const cGlow = new THREE.Mesh(cGlowGeo, cGlowMat);
+    this.systemGroup.add(cGlow);
+    
+    // Planet
+    const planetGeo = new THREE.SphereGeometry(0.2, 24, 24);
+    const planetMat = new THREE.MeshPhongMaterial({ 
+      color: 0xa855f7, emissive: 0x3a1a5a,
+      specular: 0xffffff, shininess: 80
+    });
+    const planet = new THREE.Mesh(planetGeo, planetMat);
+    this.systemGroup.add(planet);
+    this.systemMeshes.planet = planet;
+    
+    // Planet glow
+    const pGlowGeo = new THREE.SphereGeometry(0.28, 24, 24);
+    const pGlowMat = new THREE.MeshBasicMaterial({ 
+      color: 0xa855f7, transparent: true, opacity: 0.15 
+    });
+    const pGlow = new THREE.Mesh(pGlowGeo, pGlowMat);
+    this.systemGroup.add(pGlow);
+    this.systemMeshes.planetGlow = pGlow;
+    
+    // Orbit guide (circle)
+    const orbitGeo = new THREE.BufferGeometry();
+    const orbitPoints = [];
+    for (let i = 0; i <= 64; i++) {
+      const angle = (i / 64) * Math.PI * 2;
+      orbitPoints.push(Math.cos(angle) * this.currentSystem.params.r0, 0, Math.sin(angle) * this.currentSystem.params.r0);
+    }
+    orbitGeo.setAttribute('position', new THREE.Float32BufferAttribute(orbitPoints, 3));
+    const orbitMat = new THREE.LineBasicMaterial({ color: 0x333344, transparent: true, opacity: 0.3 });
+    const orbit = new THREE.Line(orbitGeo, orbitMat);
+    orbit.rotation.x = Math.PI / 2;
+    this.systemGroup.add(orbit);
+  }
+
+  setupSphere() {
+    const { a } = this.currentSystem.params;
+    
+    // Wireframe sphere
+    const sphereGeo = new THREE.SphereGeometry(a, 32, 24);
+    const sphereMat = new THREE.MeshPhongMaterial({ 
+      color: 0x22d3ee, wireframe: true, transparent: true, opacity: 0.15 
+    });
+    const sphere = new THREE.Mesh(sphereGeo, sphereMat);
+    this.systemGroup.add(sphere);
+    
+    // Solid translucent sphere
+    const solidMat = new THREE.MeshPhongMaterial({ 
+      color: 0x1a3a4a, transparent: true, opacity: 0.05, side: THREE.DoubleSide
+    });
+    const solidSphere = new THREE.Mesh(sphereGeo.clone(), solidMat);
+    this.systemGroup.add(solidSphere);
+    
+    // Particle
+    const particleGeo = new THREE.SphereGeometry(0.12, 24, 24);
+    const particleMat = new THREE.MeshPhongMaterial({ 
+      color: 0xf472b6, emissive: 0x6a1a3a,
+      specular: 0xffffff, shininess: 100
+    });
+    const particle = new THREE.Mesh(particleGeo, particleMat);
+    this.systemGroup.add(particle);
+    this.systemMeshes.particle = particle;
+    
+    // Particle glow
+    const pGlowGeo = new THREE.SphereGeometry(0.18, 24, 24);
+    const pGlowMat = new THREE.MeshBasicMaterial({ 
+      color: 0xf472b6, transparent: true, opacity: 0.2 
+    });
+    const pGlow = new THREE.Mesh(pGlowGeo, pGlowMat);
+    this.systemGroup.add(pGlow);
+    this.systemMeshes.particleGlow = pGlow;
+    
+    // Gravity indicator
+    const gravArrow = new THREE.ArrowHelper(
+      new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, a + 0.5, 0),
+      0.8, 0xfacc15, 0.15, 0.1
+    );
+    this.systemGroup.add(gravArrow);
+    
+    // Axis
+    const axisGeo = new THREE.CylinderGeometry(0.01, 0.01, a*2.5, 8);
+    const axisMat = new THREE.MeshBasicMaterial({ color: 0x444444 });
+    const axis = new THREE.Mesh(axisGeo, axisMat);
+    this.systemGroup.add(axis);
+  }
+
+  setupDalembert() {
+    // Pivot
+    const pivotGeo = new THREE.SphereGeometry(0.08, 16, 16);
+    const pivotMat = new THREE.MeshPhongMaterial({ color: 0x888888, emissive: 0x222222 });
+    const pivot = new THREE.Mesh(pivotGeo, pivotMat);
+    this.systemGroup.add(pivot);
+    
+    // Rod
+    const rodGeo = new THREE.CylinderGeometry(0.03, 0.03, this.currentSystem.params.l, 8);
+    const rodMat = new THREE.MeshPhongMaterial({ color: 0x666666, emissive: 0x111111 });
+    const rod = new THREE.Mesh(rodGeo, rodMat);
+    this.systemGroup.add(rod);
+    this.systemMeshes.rod = rod;
+    
+    // Bob
+    const bobGeo = new THREE.SphereGeometry(0.18, 24, 24);
+    const bobMat = new THREE.MeshPhongMaterial({ 
+      color: 0x4ade80, emissive: 0x1a4a2a,
+      specular: 0xffffff, shininess: 100
+    });
+    const bob = new THREE.Mesh(bobGeo, bobMat);
+    this.systemGroup.add(bob);
+    this.systemMeshes.bob = bob;
+  }
+
+  updateSystem() {
+    if (!this.currentSystem) return;
+    
+    const pos = this.currentSystem.getPosition3D();
+    const vel = this.currentSystem.getVelocity3D();
+    
+    if (this.currentSystem.name === 'pendulum') {
+      const { l } = this.currentSystem.params;
+      const [theta] = this.currentSystem.state;
+      
+      // Rod: position at midpoint, rotation
+      const midX = pos.x / 2;
+      const midY = pos.y / 2;
+      this.systemMeshes.rod.position.set(midX, midY, 0);
+      this.systemMeshes.rod.rotation.z = theta;
+      
+      // Bob
+      this.systemMeshes.bob.position.copy(pos);
+      this.systemMeshes.glow.position.copy(pos);
+      
+      // Velocity arrow
+      this.updateArrow('velArrow', pos, vel.clone().multiplyScalar(0.3), 0x22d3ee);
+      // Force arrow (gravity)
+      const Fg = new THREE.Vector3(0, -this.currentSystem.params.m * this.currentSystem.params.g, 0);
+      this.updateArrow('forceArrow', pos, Fg.clone().multiplyScalar(0.05), 0xfacc15);
+      
+    } else if (this.currentSystem.name === 'planet') {
+      this.systemMeshes.planet.position.copy(pos);
+      this.systemMeshes.planetGlow.position.copy(pos);
+      
+      // Force toward center
+      const forceDir = pos.clone().normalize().negate();
+      const forceMag = this.currentSystem.params.mu * this.currentSystem.params.m / (pos.length()**2);
+      this.updateArrow('forceArrow', pos, forceDir.multiplyScalar(forceMag * 0.1), 0xfacc15);
+      // Velocity
+      this.updateArrow('velArrow', pos, vel.clone().multiplyScalar(0.3), 0x22d3ee);
+      
+    } else if (this.currentSystem.name === 'sphere') {
+      this.systemMeshes.particle.position.copy(pos);
+      this.systemMeshes.particleGlow.position.copy(pos);
+      
+      // Velocity tangent
+      this.updateArrow('velArrow', pos, vel.clone().multiplyScalar(0.3), 0x22d3ee);
+      
+    } else if (this.currentSystem.name === 'dalembert') {
+      const { l } = this.currentSystem.params;
+      const [theta] = this.currentSystem.state;
+      
+      const midX = pos.x / 2;
+      const midY = pos.y / 2;
+      this.systemMeshes.rod.position.set(midX, midY, 0);
+      this.systemMeshes.rod.rotation.z = theta;
+      this.systemMeshes.bob.position.copy(pos);
+      
+      // Show D'Alembert vectors
+      const forces = this.currentSystem.getForces();
+      
+      // Applied force (gravity) - red
+      this.updateArrow('forceArrow', pos, forces.applied.clone().multiplyScalar(0.08), 0xf87171);
+      
+      // Inertial force -ma - yellow  
+      this.updateArrow('velArrow', pos, forces.inertial.clone().multiplyScalar(0.08), 0xfacc15);
+      
+      // Virtual displacement - cyan
+      this.updateArrow('virtualArrow', pos, forces.virtualDisp, 0x22d3ee);
+      
+      // Constraint force - purple
+      this.updateArrow('constraintArrow', pos, forces.constraint.clone().multiplyScalar(0.08), 0xa855f7);
+    }
+    
+    // Update trail
+    this.updateTrail(pos);
+  }
+
+  updateArrow(name, origin, dir, color) {
+    // Remove old
+    if (this.systemMeshes[name]) {
+      this.arrowGroup.remove(this.systemMeshes[name]);
+      this.systemMeshes[name].dispose?.();
+    }
+    
+    const length = dir.length();
+    if (length < 0.001) return;
+    
+    const arrow = new THREE.ArrowHelper(
+      dir.clone().normalize(), origin, length, color,
+      Math.min(length * 0.3, 0.2), Math.min(length * 0.2, 0.12)
+    );
+    this.arrowGroup.add(arrow);
+    this.systemMeshes[name] = arrow;
+  }
+
+  updateTrail(pos) {
+    this.trailPositions.push(pos.clone());
+    if (this.trailPositions.length > this.maxTrailLength) {
+      this.trailPositions.shift();
+    }
+    
+    if (this.trailPositions.length < 2) return;
+    
+    const points = this.trailPositions.map(p => p);
+    this.trail.geometry.dispose();
+    this.trail.geometry = new THREE.BufferGeometry().setFromPoints(points);
+  }
+
+  render() {
+    this.controls.update();
+    if (this.stars) this.stars.rotation.y += 0.0001;
+    this.renderer.render(this.scene, this.camera);
+  }
+}
+
+// ============================================================
+// PHASE PLOT
+// ============================================================
+class PhasePlot {
+  constructor() {
+    this.phaseCtx = document.getElementById('phase-chart').getContext('2d');
+    this.energyCtx = document.getElementById('energy-chart').getContext('2d');
+    
+    this.maxPoints = 600;
+    this.phaseData = [];
+    this.energyData = [];
+    this.timeData = [];
+    
+    this.phaseChart = new Chart(this.phaseCtx, {
+      type: 'scatter',
+      data: {
+        datasets: [{
+          label: 'Phase trajectory',
+          data: [],
+          backgroundColor: 'rgba(34, 211, 238, 0.8)',
+          borderColor: 'rgba(34, 211, 238, 1)',
+          pointRadius: 1.5,
+          pointHoverRadius: 3,
+          showLine: true,
+          borderWidth: 1,
+          fill: false,
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        plugins: {
+          legend: { display: false },
+        },
+        scales: {
+          x: {
+            title: { display: true, text: 'q', color: '#8b949e', font: { size: 11 } },
+            grid: { color: 'rgba(100, 200, 255, 0.06)' },
+            ticks: { color: '#6e7681', font: { size: 9 } }
+          },
+          y: {
+            title: { display: true, text: 'p', color: '#8b949e', font: { size: 11 } },
+            grid: { color: 'rgba(100, 200, 255, 0.06)' },
+            ticks: { color: '#6e7681', font: { size: 9 } }
+          }
+        }
+      }
+    });
+    
+    this.energyChart = new Chart(this.energyCtx, {
+      type: 'line',
+      data: {
+        labels: [],
+        datasets: [
+          {
+            label: 'E (total)',
+            data: [],
+            borderColor: '#4ade80',
+            backgroundColor: 'rgba(74, 222, 128, 0.1)',
+            borderWidth: 1.5,
+            pointRadius: 0,
+            tension: 0.2,
+          },
+          {
+            label: 'T (kinetic)',
+            data: [],
+            borderColor: '#22d3ee',
+            backgroundColor: 'rgba(34, 211, 238, 0.1)',
+            borderWidth: 1,
+            pointRadius: 0,
+            tension: 0.2,
+          },
+          {
+            label: 'U (potential)',
+            data: [],
+            borderColor: '#a855f7',
+            backgroundColor: 'rgba(168, 85, 247, 0.1)',
+            borderWidth: 1,
+            pointRadius: 0,
+            tension: 0.2,
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        plugins: {
+          legend: { 
+            display: true, 
+            position: 'top',
+            labels: { color: '#8b949e', font: { size: 10 }, boxWidth: 12 }
+          },
+        },
+        scales: {
+          x: {
+            title: { display: true, text: 'Time (s)', color: '#8b949e', font: { size: 11 } },
+            grid: { color: 'rgba(100, 200, 255, 0.06)' },
+            ticks: { color: '#6e7681', font: { size: 9 }, maxTicksLimit: 8 }
+          },
+          y: {
+            grid: { color: 'rgba(100, 200, 255, 0.06)' },
+            ticks: { color: '#6e7681', font: { size: 9 } }
+          }
+        }
+      }
+    });
+  }
+
+  reset() {
+    this.phaseData = [];
+    this.energyData = [];
+    this.timeData = [];
+    this.phaseChart.data.datasets[0].data = [];
+    this.energyChart.data.labels = [];
+    this.energyChart.data.datasets.forEach(d => d.data = []);
+    this.phaseChart.update();
+    this.energyChart.update();
+  }
+
+  addPoint(phaseState, energy, time) {
+    this.phaseData.push({ x: phaseState[0], y: phaseState[1] });
+    if (this.phaseData.length > this.maxPoints) this.phaseData.shift();
+    
+    this.timeData.push(time.toFixed(2));
+    this.energyData.push(energy);
+    if (this.timeData.length > this.maxPoints) {
+      this.timeData.shift();
+      this.energyData.shift();
+    }
+  }
+
+  update() {
+    this.phaseChart.data.datasets[0].data = this.phaseData;
+    this.phaseChart.update('none');
+    
+    this.energyChart.data.labels = this.timeData;
+    this.energyChart.data.datasets[0].data = this.energyData.map(e => e.E);
+    this.energyChart.data.datasets[1].data = this.energyData.map(e => e.T);
+    this.energyChart.data.datasets[2].data = this.energyData.map(e => e.U);
+    this.energyChart.update('none');
+  }
+}
+
+// ============================================================
+// MATH PANEL
+// ============================================================
+class MathPanel {
+  constructor() {
+    this.theoryEl = document.getElementById('theory-content');
+    this.controlsEl = document.getElementById('controls-content');
+  }
+
+  renderTheory(systemName) {
+    let html = '';
+    
+    if (systemName === 'pendulum') {
+      html = `
+        <div class="info-text mb-md">
+          <span class="badge">NDOF = 1</span>
+          <span class="badge purple">Holonomic</span>
+          <br><br>
+          The simple pendulum is the archetypal example of a constrained mechanical system with one degree of freedom.
+        </div>
+        
+        <div class="section">
+          <div class="section-header" data-toggle="pend-1">
+            <span>Step 1 — Generalized Coordinates & Kinematics</span>
+            <span class="arrow">▶</span>
+          </div>
+          <div class="section-body" id="pend-1">
+            <p>Choose the generalized coordinate \\(q = \\theta\\). The position in Cartesian coordinates is:</p>
+            <div class="math-block">
+              \\[x = l\\sin\\theta, \\quad y = -l\\cos\\theta\\]
+            </div>
+            <p>Time derivatives (velocities):</p>
+            <div class="math-block">
+              \\[\\dot{x} = l\\dot{\\theta}\\cos\\theta, \\quad \\dot{y} = l\\dot{\\theta}\\sin\\theta\\]
+            </div>
+          </div>
+        </div>
+        
+        <div class="section">
+          <div class="section-header" data-toggle="pend-2">
+            <span>Step 2 — Lagrangian Construction</span>
+            <span class="arrow">▶</span>
+          </div>
+          <div class="section-body" id="pend-2">
+            <p><strong>Kinetic energy:</strong></p>
+            <div class="math-block">
+              \\[T = \\tfrac{1}{2}m(\\dot{x}^2 + \\dot{y}^2) = \\tfrac{1}{2}ml^2\\dot{\\theta}^2\\]
+            </div>
+            <p><strong>Potential energy</strong> (taking pivot as reference):</p>
+            <div class="math-block">
+              \\[U = mgy = -mgl\\cos\\theta\\]
+            </div>
+            <p>Or shifting zero: \\(U = mgl(1 - \\cos\\theta)\\). The Lagrangian is:</p>
+            <div class="math-block purple">
+              \\[L = T - U = \\tfrac{1}{2}ml^2\\dot{\\theta}^2 - mgl(1 - \\cos\\theta)\\]
+            </div>
+          </div>
+        </div>
+        
+        <div class="section">
+          <div class="section-header" data-toggle="pend-3">
+            <span>Step 3 — Euler-Lagrange Equation</span>
+            <span class="arrow">▶</span>
+          </div>
+          <div class="section-body" id="pend-3">
+            <p>Apply \\(\\frac{d}{dt}\\frac{\\partial L}{\\partial \\dot{\\theta}} - \\frac{\\partial L}{\\partial \\theta} = 0\\):</p>
+            <div class="derivation-step">
+              \\(\\frac{\\partial L}{\\partial \\dot{\\theta}} = ml^2\\dot{\\theta}\\)
+            </div>
+            <div class="derivation-step">
+              \\(\\frac{d}{dt}(ml^2\\dot{\\theta}) = ml^2\\ddot{\\theta}\\)
+            </div>
+            <div class="derivation-step">
+              \\(\\frac{\\partial L}{\\partial \\theta} = -mgl\\sin\\theta\\)
+            </div>
+            <p>Substituting into EL:</p>
+            <div class="math-block purple">
+              \\[ml^2\\ddot{\\theta} + mgl\\sin\\theta = 0\\]
+              \\[\\boxed{\\ddot{\\theta} + \\frac{g}{l}\\sin\\theta = 0}\\]
+            </div>
+          </div>
+        </div>
+        
+        <div class="section">
+          <div class="section-header" data-toggle="pend-4">
+            <span>Step 4 — Hamiltonian Formulation</span>
+            <span class="arrow">▶</span>
+          </div>
+          <div class="section-body" id="pend-4">
+            <p><strong>Conjugate momentum:</strong></p>
+            <div class="math-block">
+              \\[p_\\theta = \\frac{\\partial L}{\\partial \\dot{\\theta}} = ml^2\\dot{\\theta}\\]
+            </div>
+            <p><strong>Hamiltonian</strong> via Legendre transform \\(H = p_\\theta\\dot{\\theta} - L\\):</p>
+            <div class="math-block purple">
+              \\[H = \\frac{p_\\theta^2}{2ml^2} + mgl(1 - \\cos\\theta)\\]
+            </div>
+            <p><strong>Hamilton's canonical equations:</strong></p>
+            <div class="math-block">
+              \\[\\dot{\\theta} = \\frac{\\partial H}{\\partial p_\\theta} = \\frac{p_\\theta}{ml^2}, \\quad \\dot{p}_\\theta = -\\frac{\\partial H}{\\partial \\theta} = -mgl\\sin\\theta\\]
+            </div>
+          </div>
+        </div>
+      `;
+    } else if (systemName === 'planet') {
+      html = `
+        <div class="info-text mb-md">
+          <span class="badge">NDOF = 2</span>
+          <span class="badge purple">Central Force</span>
+          <span class="badge">Cyclic θ</span>
+          <br><br>
+          Kepler problem in polar coordinates. The cyclic coordinate θ leads to angular momentum conservation.
+        </div>
+        
+        <div class="section">
+          <div class="section-header" data-toggle="plan-1">
+            <span>Step 1 — Lagrangian in Polar Coordinates</span>
+            <span class="arrow">▶</span>
+          </div>
+          <div class="section-body" id="plan-1">
+            <p>Generalized coordinates: \\((q_1, q_2) = (r, \\theta)\\). The velocity squared:</p>
+            <div class="math-block">
+              \\[v^2 = \\dot{r}^2 + r^2\\dot{\\theta}^2\\]
+            </div>
+            <p>The Lagrangian with gravitational potential \\(U = -\\frac{\\mu m}{r}\\):</p>
+            <div class="math-block purple">
+              \\[L = \\tfrac{1}{2}m(\\dot{r}^2 + r^2\\dot{\\theta}^2) + \\frac{\\mu m}{r}\\]
+            </div>
+          </div>
+        </div>
+        
+        <div class="section">
+          <div class="section-header" data-toggle="plan-2">
+            <span>Step 2 — Cyclic Coordinate & Conservation Law</span>
+            <span class="arrow">▶</span>
+          </div>
+          <div class="section-body" id="plan-2">
+            <p>Observe that \\(\\frac{\\partial L}{\\partial \\theta} = 0\\). Therefore θ is <strong>cyclic</strong>, and:</p>
+            <div class="math-block purple">
+              \\[p_\\theta = \\frac{\\partial L}{\\partial \\dot{\\theta}} = mr^2\\dot{\\theta} = \\text{constant}\\]
+            </div>
+            <p>This is the conservation of angular momentum (Kepler's second law).</p>
+          </div>
+        </div>
+        
+        <div class="section">
+          <div class="section-header" data-toggle="plan-3">
+            <span>Step 3 — Radial Equation of Motion</span>
+            <span class="arrow">▶</span>
+          </div>
+          <div class="section-body" id="plan-3">
+            <div class="derivation-step">
+              \\(\\frac{\\partial L}{\\partial r} = mr\\dot{\\theta}^2 - \\frac{\\mu m}{r^2}\\)
+            </div>
+            <div class="derivation-step">
+              \\(\\frac{\\partial L}{\\partial \\dot{r}} = m\\dot{r}\\), so \\(\\frac{d}{dt}(m\\dot{r}) = m\\ddot{r}\\)
+            </div>
+            <p>EL equation for r:</p>
+            <div class="math-block purple">
+              \\[\\ddot{r} = r\\dot{\\theta}^2 - \\frac{\\mu}{r^2} = \\frac{p_\\theta^2}{m^2 r^3} - \\frac{\\mu}{r^2}\\]
+            </div>
+          </div>
+        </div>
+        
+        <div class="section">
+          <div class="section-header" data-toggle="plan-4">
+            <span>Step 4 — Routhian Reduction</span>
+            <span class="arrow">▶</span>
+          </div>
+          <div class="section-body" id="plan-4">
+            <p>Eliminate the cyclic variable by constructing the Routhian:</p>
+            <div class="math-block purple">
+              \\[R(r, \\dot{r}, p_\\theta) = \\tfrac{1}{2}m\\dot{r}^2 - V_{\\text{eff}}(r)\\]
+            </div>
+            <p>where the <strong>effective potential</strong> is:</p>
+            <div class="math-block">
+              \\[V_{\\text{eff}}(r) = \\frac{p_\\theta^2}{2mr^2} - \\frac{\\mu m}{r}\\]
+            </div>
+            <p>The centrifugal term \\(p_\\theta^2/(2mr^2)\\) creates a repulsive barrier at small r.</p>
+          </div>
+        </div>
+      `;
+    } else if (systemName === 'sphere') {
+      html = `
+        <div class="info-text mb-md">
+          <span class="badge">NDOF = 2</span>
+          <span class="badge purple">Holonomic Constraint</span>
+          <span class="badge">Cyclic φ</span>
+          <br><br>
+          Particle constrained to a sphere of radius \\(a\\): \\(r = a\\) is a holonomic scleronomic constraint.
+        </div>
+        
+        <div class="section">
+          <div class="section-header" data-toggle="sph-1">
+            <span>Step 1 — Spherical Coordinates</span>
+            <span class="arrow">▶</span>
+          </div>
+          <div class="section-body" id="sph-1">
+            <p>With constraint \\(r = a\\), the remaining generalized coordinates are \\((\\theta, \\phi)\\). The kinetic energy on the sphere:</p>
+            <div class="math-block">
+              \\[T = \\tfrac{1}{2}ma^2(\\dot{\\theta}^2 + \\sin^2\\theta\\,\\dot{\\phi}^2)\\]
+            </div>
+            <p>With gravity acting in the \\(-z\\) direction (or \\(U = mga\\cos\\theta\\) for \\(\\theta=0\\) at top):</p>
+            <div class="math-block purple">
+              \\[L = \\tfrac{1}{2}ma^2(\\dot{\\theta}^2 + \\sin^2\\theta\\,\\dot{\\phi}^2) - mga\\cos\\theta\\]
+            </div>
+          </div>
+        </div>
+        
+        <div class="section">
+          <div class="section-header" data-toggle="sph-2">
+            <span>Step 2 — Cyclic φ & Azimuthal Conservation</span>
+            <span class="arrow">▶</span>
+          </div>
+          <div class="section-body" id="sph-2">
+            <p>Since \\(\\frac{\\partial L}{\\partial \\phi} = 0\\), φ is cyclic:</p>
+            <div class="math-block purple">
+              \\[p_\\phi = \\frac{\\partial L}{\\partial \\dot{\\phi}} = ma^2\\sin^2\\theta\\,\\dot{\\phi} = C\\]
+            </div>
+            <p>This is conservation of the \\(z\\)-component of angular momentum (azimuthal symmetry).</p>
+          </div>
+        </div>
+        
+        <div class="section">
+          <div class="section-header" data-toggle="sph-3">
+            <span>Step 3 — Equation of Motion for θ</span>
+            <span class="arrow">▶</span>
+          </div>
+          <div class="section-body" id="sph-3">
+            <div class="derivation-step">
+              \\(\\frac{\\partial L}{\\partial \\theta} = ma^2\\sin\\theta\\cos\\theta\\,\\dot{\\phi}^2 + mga\\sin\\theta\\)
+            </div>
+            <div class="derivation-step">
+              \\(\\frac{d}{dt}(ma^2\\dot{\\theta}) = ma^2\\ddot{\\theta}\\)
+            </div>
+            <p>EL equation:</p>
+            <div class="math-block purple">
+              \\[a\\ddot{\\theta} - a\\sin\\theta\\cos\\theta\\,\\dot{\\phi}^2 - g\\sin\\theta = 0\\]
+            </div>
+            <p>Using \\(\\dot{\\phi} = C/(ma^2\\sin^2\\theta)\\), the centrifugal term becomes \\(C^2\\cos\\theta/(m^2a^3\\sin^3\\theta)\\).</p>
+          </div>
+        </div>
+        
+        <div class="section">
+          <div class="section-header" data-toggle="sph-4">
+            <span>Step 4 — Effective Potential</span>
+            <span class="arrow">▶</span>
+          </div>
+          <div class="section-body" id="sph-4">
+            <p>After Routhian reduction, the effective potential is:</p>
+            <div class="math-block purple">
+              \\[V_{\\text{eff}}(\\theta) = \\frac{C^2}{2ma^2\\sin^2\\theta} + mga\\cos\\theta\\]
+            </div>
+            <p>Stable equilibrium occurs where \\(V'_{\\text{eff}} = 0\\), yielding conical pendulum motion at angle \\(\\theta_0\\) satisfying:</p>
+            <div class="math-block">
+              \\[\\cos\\theta_0 = \\frac{-m^2ga^3}{C^2}\\quad\\text{(for }\\theta_0 > \\pi/2\\text{)}\\]
+            </div>
+          </div>
+        </div>
+      `;
+    } else if (systemName === 'dalembert') {
+      html = `
+        <div class="info-text mb-md">
+          <span class="badge">D'Alembert's Principle</span>
+          <span class="badge purple">Virtual Work</span>
+          <br><br>
+          The foundation from which the Euler-Lagrange equations are derived, eliminating constraint forces.
+        </div>
+        
+        <div class="section">
+          <div class="section-header" data-toggle="dal-1">
+            <span>Step 1 — Virtual Displacements</span>
+            <span class="arrow">▶</span>
+          </div>
+          <div class="section-body" id="dal-1">
+            <p>A <strong>virtual displacement</strong> \\(\\delta\\mathbf{r}_i\\) is an infinitesimal displacement consistent with the constraints, at fixed time:</p>
+            <div class="math-block">
+              \\[\\delta\\mathbf{r}_i = \\sum_s \\frac{\\partial \\mathbf{r}_i}{\\partial q_s}\\delta q_s\\]
+            </div>
+            <p>Key property: constraint forces \\(\\mathbf{N}_i\\) do no virtual work for ideal constraints:</p>
+            <div class="math-block purple">
+              \\[\\sum_i \\mathbf{N}_i \\cdot \\delta\\mathbf{r}_i = 0\\]
+            </div>
+          </div>
+        </div>
+        
+        <div class="section">
+          <div class="section-header" data-toggle="dal-2">
+            <span>Step 2 — D'Alembert's Principle</span>
+            <span class="arrow">▶</span>
+          </div>
+          <div class="section-body" id="dal-2">
+            <p>Newton's second law: \\(\\mathbf{F}_i^{(\\text{appl})} + \\mathbf{N}_i = m_i\\ddot{\\mathbf{r}}_i\\)</p>
+            <p>Taking dot product with \\(\\delta\\mathbf{r}_i\\) and summing:</p>
+            <div class="math-block purple">
+              \\[\\sum_i (\\mathbf{F}_i^{(\\text{appl})} - m_i\\ddot{\\mathbf{r}}_i) \\cdot \\delta\\mathbf{r}_i = 0\\]
+            </div>
+            <p>The constraint forces have been <strong>eliminated</strong>! This is D'Alembert's principle.</p>
+          </div>
+        </div>
+        
+        <div class="section">
+          <div class="section-header" data-toggle="dal-3">
+            <span>Step 3 — Derivation of Euler-Lagrange</span>
+            <span class="arrow">▶</span>
+          </div>
+          <div class="section-body" id="dal-3">
+            <p>Substituting \\(\\delta\\mathbf{r}_i = \\sum_s \\frac{\\partial \\mathbf{r}_i}{\\partial q_s}\\delta q_s\\) and noting that \\(\\delta q_s\\) are independent:</p>
+            <div class="derivation-step">
+              <strong>Generalized forces:</strong> \\(Q_s = \\sum_i \\mathbf{F}_i \\cdot \\frac{\\partial \\mathbf{r}_i}{\\partial q_s}\\)
+            </div>
+            <div class="derivation-step">
+              <strong>Inertial term:</strong> \\(\\sum_i m_i\\ddot{\\mathbf{r}}_i \\cdot \\frac{\\partial \\mathbf{r}_i}{\\partial q_s} = \\frac{d}{dt}\\frac{\\partial T}{\\partial \\dot{q}_s} - \\frac{\\partial T}{\\partial q_s}\\)
+            </div>
+            <p>For conservative forces \\(Q_s = -\\partial U/\\partial q_s\\), we obtain:</p>
+            <div class="math-block purple">
+              \\[\\frac{d}{dt}\\frac{\\partial L}{\\partial \\dot{q}_s} - \\frac{\\partial L}{\\partial q_s} = 0\\]
+            </div>
+          </div>
+        </div>
+        
+        <div class="section">
+          <div class="section-header" data-toggle="dal-4">
+            <span>Step 4 — Hamilton's Canonical Equations</span>
+            <span class="arrow">▶</span>
+          </div>
+          <div class="section-body" id="dal-4">
+            <p>Define conjugate momenta \\(p_s = \\frac{\\partial L}{\\partial \\dot{q}_s}\\) and the Hamiltonian via Legendre transform:</p>
+            <div class="math-block">
+              \\[H(q, p, t) = \\sum_s p_s\\dot{q}_s - L\\]
+            </div>
+            <p>Hamilton's equations of motion (2N first-order ODEs):</p>
+            <div class="math-block purple">
+              \\[\\dot{q}_s = \\frac{\\partial H}{\\partial p_s}, \\quad \\dot{p}_s = -\\frac{\\partial H}{\\partial q_s}\\]
+            </div>
+            <p>If \\(\\partial H/\\partial t = 0\\), then H is conserved: \\(\\frac{dH}{dt} = 0\\).</p>
+          </div>
+        </div>
+      `;
+    }
+    
+    this.theoryEl.innerHTML = html;
+    this.bindToggles();
+    this.renderMath();
+  }
+
+  renderControls(systemName, system) {
+    let html = '';
+    const p = system.params;
+    
+    if (systemName === 'pendulum') {
+      html = `
+        <h3 style="font-size:13px; color:var(--cyan); margin-bottom:16px; text-transform:uppercase; letter-spacing:1px;">Pendulum Parameters</h3>
+        ${this.slider('m', 'Mass (m)', p.m, 0.1, 5, 0.1, 'kg')}
+        ${this.slider('l', 'Length (l)', p.l, 0.5, 3, 0.1, 'm')}
+        ${this.slider('g', 'Gravity (g)', p.g, 1, 20, 0.1, 'm/s²')}
+        <hr style="border-color:var(--border); margin:20px 0;">
+        <h3 style="font-size:13px; color:var(--purple); margin-bottom:16px; text-transform:uppercase; letter-spacing:1px;">Initial Conditions</h3>
+        ${this.slider('theta0', 'θ₀', p.theta0, -Math.PI, Math.PI, 0.01, 'rad')}
+        ${this.slider('thetaDot0', 'θ̇₀', p.thetaDot0, -5, 5, 0.1, 'rad/s')}
+      `;
+    } else if (systemName === 'planet') {
+      html = `
+        <h3 style="font-size:13px; color:var(--cyan); margin-bottom:16px; text-transform:uppercase; letter-spacing:1px;">Central Force Parameters</h3>
+        ${this.slider('m', 'Mass (m)', p.m, 0.1, 5, 0.1, 'kg')}
+        ${this.slider('mu', 'μ (=GM)', p.mu, 1, 30, 0.5, 'units')}
+        <hr style="border-color:var(--border); margin:20px 0;">
+        <h3 style="font-size:13px; color:var(--purple); margin-bottom:16px; text-transform:uppercase; letter-spacing:1px;">Initial Conditions</h3>
+        ${this.slider('r0', 'r₀', p.r0, 0.5, 6, 0.1, 'm')}
+        ${this.slider('rDot0', 'ṙ₀', p.rDot0, -3, 3, 0.1, 'm/s')}
+        ${this.slider('thetaDot0', 'θ̇₀', p.thetaDot0, 0.1, 4, 0.1, 'rad/s')}
+      `;
+    } else if (systemName === 'sphere') {
+      html = `
+        <h3 style="font-size:13px; color:var(--cyan); margin-bottom:16px; text-transform:uppercase; letter-spacing:1px;">Sphere Parameters</h3>
+        ${this.slider('m', 'Mass (m)', p.m, 0.1, 5, 0.1, 'kg')}
+        ${this.slider('a', 'Radius (a)', p.a, 0.5, 3, 0.1, 'm')}
+        ${this.slider('g', 'Gravity (g)', p.g, 1, 20, 0.1, 'm/s²')}
+        <hr style="border-color:var(--border); margin:20px 0;">
+        <h3 style="font-size:13px; color:var(--purple); margin-bottom:16px; text-transform:uppercase; letter-spacing:1px;">Initial Conditions</h3>
+        ${this.slider('theta0', 'θ₀', p.theta0, 0.1, Math.PI - 0.1, 0.01, 'rad')}
+        ${this.slider('thetaDot0', 'θ̇₀', p.thetaDot0, -3, 3, 0.1, 'rad/s')}
+        ${this.slider('phiDot0', 'φ̇₀', p.phiDot0, 0.5, 6, 0.1, 'rad/s')}
+      `;
+    } else if (systemName === 'dalembert') {
+      html = `
+        <h3 style="font-size:13px; color:var(--cyan); margin-bottom:16px; text-transform:uppercase; letter-spacing:1px;">D'Alembert Demo</h3>
+        <div class="info-text mb-md">
+          This demo illustrates D'Alembert's principle using a pendulum. Observe the four vector types:<br><br>
+          <span style="color:#f87171">■</span> Applied force (gravity)<br>
+          <span style="color:#facc15">■</span> Inertial force (-m<strong>a</strong>)<br>
+          <span style="color:#a855f7">■</span> Constraint force (tension)<br>
+          <span style="color:#22d3ee">■</span> Virtual displacement (δr)
+        </div>
+        ${this.slider('m', 'Mass (m)', p.m, 0.1, 5, 0.1, 'kg')}
+        ${this.slider('l', 'Length (l)', p.l, 0.5, 3, 0.1, 'm')}
+        ${this.slider('g', 'Gravity (g)', p.g, 1, 20, 0.1, 'm/s²')}
+        <hr style="border-color:var(--border); margin:20px 0;">
+        <h3 style="font-size:13px; color:var(--purple); margin-bottom:16px; text-transform:uppercase; letter-spacing:1px;">Initial Conditions</h3>
+        ${this.slider('theta0', 'θ₀', p.theta0, -Math.PI, Math.PI, 0.01, 'rad')}
+        ${this.slider('thetaDot0', 'θ̇₀', p.thetaDot0, -5, 5, 0.1, 'rad/s')}
+      `;
+    }
+    
+    this.controlsEl.innerHTML = html;
+    this.bindSliders(system);
+  }
+
+  slider(param, label, value, min, max, step, unit) {
+    return `
+      <div class="param-group">
+        <div class="param-label">
+          <span>${label}</span>
+          <span class="val"><span id="lbl-${param}">${parseFloat(value).toFixed(2)}</span> ${unit}</span>
+        </div>
+        <input type="range" id="slider-${param}" data-param="${param}" 
+               min="${min}" max="${max}" step="${step}" value="${value}">
+      </div>
+    `;
+  }
+
+  bindToggles() {
+    document.querySelectorAll('.section-header[data-toggle]').forEach(header => {
+      header.addEventListener('click', () => {
+        const targetId = header.getAttribute('data-toggle');
+        const body = document.getElementById(targetId);
+        header.classList.toggle('open');
+        body.classList.toggle('open');
+      });
+    });
+  }
+
+  bindSliders(system) {
+    document.querySelectorAll('#controls-content input[type="range"]').forEach(slider => {
+      slider.addEventListener('input', (e) => {
+        const param = e.target.getAttribute('data-param');
+        const value = parseFloat(e.target.value);
+        system.params[param] = value;
+        document.getElementById(`lbl-${param}`).textContent = value.toFixed(2);
+        system.reset();
+        window.app?.resetSim();
+      });
+    });
+  }
+
+  renderMath() {
+    if (typeof renderMathInElement === 'function') {
+      renderMathInElement(document.getElementById('tab-theory'), {
+        delimiters: [
+          { left: '\\[', right: '\\]', display: true },
+          { left: '\\(', right: '\\)', display: false }
+        ],
+        throwOnError: false
+      });
+    }
+  }
+}
+
+// ============================================================
+// MAIN APP
+// ============================================================
+class App {
+  constructor() {
+    this.canvas = document.getElementById('three-canvas');
+    this.scene3D = new Scene3D(this.canvas);
+    this.phasePlot = new PhasePlot();
+    this.mathPanel = new MathPanel();
+    
+    this.systems = {
+      pendulum: new Pendulum(),
+      planet: new Planet(),
+      sphere: new SphereParticle(),
+      dalembert: new DAlembert()
+    };
+    
+    this.currentSystemName = 'pendulum';
+    this.currentSystem = this.systems.pendulum;
+    
+    this.playing = true;
+    this.speed = 1.0;
+    this.dt = 0.016; // base timestep
+    this.integratorType = 'rk4';
+    
+    this.frameCount = 0;
+    this.initialEnergy = null;
+    
+    this.setupUI();
+    this.switchSystem('pendulum');
+    this.animate();
+  }
+
+  setupUI() {
+    // System buttons
+    document.querySelectorAll('.sys-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.sys-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        this.switchSystem(btn.getAttribute('data-system'));
+      });
+    });
+    
+    // Tabs
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(`tab-${btn.getAttribute('data-tab')}`).classList.add('active');
+      });
+    });
+    
+    // Controls
+    document.getElementById('btn-play').addEventListener('click', () => this.togglePlay());
+    document.getElementById('btn-reset').addEventListener('click', () => this.resetSim());
+    document.getElementById('btn-step').addEventListener('click', () => this.stepOnce());
+    
+    document.getElementById('speed-select').addEventListener('change', (e) => {
+      this.speed = parseFloat(e.target.value);
+    });
+    
+    document.getElementById('integrator-select').addEventListener('change', (e) => {
+      this.integratorType = e.target.value;
+    });
+  }
+
+  switchSystem(name) {
+    this.currentSystemName = name;
+    this.currentSystem = this.systems[name];
+    this.scene3D.setupSystem(this.currentSystem);
+    this.mathPanel.renderTheory(name);
+    this.mathPanel.renderControls(name, this.currentSystem);
+    this.phasePlot.reset();
+    this.initialEnergy = null;
+    this.frameCount = 0;
+    this.resetSim();
+    this.updateStateLabels();
+  }
+
+  resetSim() {
+    this.currentSystem.reset();
+    this.phasePlot.reset();
+    this.scene3D.trailPositions = [];
+    this.initialEnergy = null;
+    this.frameCount = 0;
+  }
+
+  togglePlay() {
+    this.playing = !this.playing;
+    const btn = document.getElementById('btn-play');
+    btn.textContent = this.playing ? '⏸' : '▶';
+    btn.classList.toggle('active', this.playing);
+  }
+
+  stepOnce() {
+    this.integrate(this.dt * this.speed);
+  }
+
+  integrate(dt) {
+    const system = this.currentSystem;
+    const integrator = this.integratorType === 'rk4' ? Integrator.rk4 : Integrator.euler;
+    
+    // Multiple sub-steps for stability at high speed
+    const subSteps = Math.max(1, Math.floor(this.speed * 2));
+    const subDt = dt / subSteps;
+    
+    for (let i = 0; i < subSteps; i++) {
+      system.state = integrator(system.state, subDt, (s) => system.derivatives(s));
+      system.time += subDt;
+    }
+  }
+
+  updateStateLabels() {
+    const labels = this.currentSystem.getLabels();
+    document.getElementById('lbl-q').textContent = labels.q;
+    document.getElementById('lbl-qdot').textContent = labels.qdot;
+    document.getElementById('lbl-p').textContent = labels.p;
+  }
+
+  updateUI() {
+    const system = this.currentSystem;
+    const energy = system.getEnergy();
+    const display = system.getStateDisplay();
+    const phaseState = system.getPhaseState();
+    
+    // Energy readout
+    document.getElementById('val-T').textContent = energy.T.toFixed(3);
+    document.getElementById('val-U').textContent = energy.U.toFixed(3);
+    document.getElementById('val-E').textContent = energy.E.toFixed(3);
+    
+    // Conservation
+    if (this.initialEnergy === null) {
+      this.initialEnergy = energy.E;
+    }
+    const dE = Math.abs(energy.E - this.initialEnergy);
+    const badge = document.getElementById('conservation-badge');
+    if (dE < 0.001) {
+      badge.className = 'conservation-indicator good';
+      badge.textContent = `✓ ΔE=${dE.toExponential(1)}`;
+    } else if (dE < 0.05) {
+      badge.className = 'conservation-indicator warn';
+      badge.textContent = `~ ΔE=${dE.toExponential(1)}`;
+    } else {
+      badge.className = 'conservation-indicator bad';
+      badge.textContent = `✗ ΔE=${dE.toFixed(2)}`;
+    }
+    
+    // State readout
+    document.getElementById('val-time').textContent = system.time.toFixed(2) + ' s';
+    document.getElementById('val-q').textContent = display.q;
+    document.getElementById('val-qdot').textContent = display.qdot;
+    document.getElementById('val-p').textContent = display.p;
+    
+    // Phase plot (update every 3 frames for performance)
+    if (this.frameCount % 3 === 0) {
+      this.phasePlot.addPoint(phaseState, energy, system.time);
+      this.phasePlot.update();
+    }
+  }
+
+  animate() {
+    requestAnimationFrame(() => this.animate());
+    
+    if (this.playing) {
+      this.integrate(this.dt * this.speed);
+    }
+    
+    this.scene3D.updateSystem();
+    this.scene3D.render();
+    this.updateUI();
+    
+    this.frameCount++;
+  }
+}
+
+// ============================================================
+// INIT
+// ============================================================
+window.addEventListener('load', () => {
+  // Wait for KaTeX to load
+  const waitForKatex = setInterval(() => {
+    if (typeof katex !== 'undefined' && typeof renderMathInElement !== 'undefined') {
+      clearInterval(waitForKatex);
+      window.app = new App();
+    }
+  }, 50);
+});
+</script>
+</body>
+</html>

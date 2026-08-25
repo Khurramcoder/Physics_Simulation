@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quantum Mechanics: Wave Function Evolution</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js for 3D Simulation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- MathJax for Mathematical Proofs -->
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    
+    <style>
+        body { background-color: #0f172a; color: #e2e8f0; font-family: 'Inter', sans-serif; }
+        .glass { background: rgba(30, 41, 59, 0.7); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .math-block { background: #1e293b; padding: 1.5rem; border-radius: 0.5rem; border-left: 4px solid #06b6d4; overflow-x: auto; }
+        #canvas-container { width: 100%; height: 400px; border-radius: 0.5rem; overflow: hidden; background: #020617; }
+    </style>
+</head>
+<body class="min-h-screen p-4 md:p-8">
+
+    <div class="max-w-6xl mx-auto">
+        <!-- Header -->
+        <header class="mb-8 text-center">
+            <h1 class="text-4xl md:text-5xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 to-purple-500">
+                Quantum Mechanics Interactive
+            </h1>
+            <p class="text-slate-400 mt-2">Chapter: The Schrödinger Equation & Probability Conservation</p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <!-- Left Column: 3D Simulation -->
+            <div class="lg:col-span-2 glass p-6 rounded-xl">
+                <h2 class="text-2xl font-semibold text-cyan-400 mb-4">3D Wave Function Visualization</h2>
+                <div id="canvas-container"></div>
+                <div class="mt-4 grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm text-slate-400 mb-1">Momentum (p)</label>
+                        <input type="range" id="momentumSlider" min="1" max="10" value="5" class="w-full accent-cyan-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm text-slate-400 mb-1">Wave Packet Width (σ)</label>
+                        <input type="range" id="widthSlider" min="1" max="10" value="3" class="w-full accent-purple-500">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Controls & Info -->
+            <div class="glass p-6 rounded-xl">
+                <h2 class="text-2xl font-semibold text-purple-400 mb-4">Parameters</h2>
+                <div class="space-y-4 text-slate-300">
+                    <p>The 3D simulation represents the probability density \( |\Psi(x,t)|^2 \) of a free particle Gaussian wave packet.</p>
+                    <ul class="list-disc list-inside space-y-2 text-sm">
+                        <li><strong class="text-cyan-400">Cyan Peaks:</strong> High probability density</li>
+                        <li><strong class="text-purple-400">Phase:</strong> Represents the complex phase factor \( e^{i(kx - \omega t)} \)</li>
+                    </ul>
+                    <div class="mt-6 p-4 bg-slate-800/50 rounded-lg border border-slate-700">
+                        <p class="text-xs text-slate-500 uppercase tracking-wider mb-2">Current State</p>
+                        <p id="stateInfo" class="font-mono text-cyan-300">p = 5.0, σ = 3.0</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mathematical Proof Section -->
+        <div class="glass p-8 rounded-xl mt-8">
+            <h2 class="text-3xl font-bold text-white mb-6 border-b border-slate-700 pb-4">
+                Mathematical Proof: Conservation of Probability
+            </h2>
+            <p class="text-slate-300 mb-4 leading-relaxed">
+                To prove that quantum mechanics preserves probability, we must derive the <strong>Continuity Equation</strong>. 
+                We start with the Time-Dependent Schrödinger Equation (TDSE) for a single particle in a potential \( V(x) \):
+            </p>
+
+            <!-- Step 1 -->
+            <div class="mb-6">
+                <h3 class="text-xl text-cyan-400 font-semibold mb-2">Step 1: The Schrödinger Equation and its Conjugate</h3>
+                <div class="math-block">
+                    $$ i\hbar \frac{\partial \Psi}{\partial t} = -\frac{\hbar^2}{2m} \frac{\partial^2 \Psi}{\partial x^2} + V\Psi \quad \text{--- (1)} $$
+                    $$ -i\hbar \frac{\partial \Psi^*}{\partial t} = -\frac{\hbar^2}{2m} \frac{\partial^2 \Psi^*}{\partial x^2} + V\Psi^* \quad \text{--- (2)} $$
+                </div>
+            </div>
+
+            <!-- Step 2 -->
+            <div class="mb-6">
+                <h3 class="text-xl text-cyan-400 font-semibold mb-2">Step 2: Time Derivative of Probability Density</h3>
+                <p class="text-slate-300 mb-2">Let the probability density be \( \rho = \Psi^* \Psi \). We take the partial derivative with respect to time:</p>
+                <div class="math-block">
+                    $$ \frac{\partial \rho}{\partial t} = \frac{\partial}{\partial t} (\Psi^* \Psi) = \Psi^* \frac{\partial \Psi}{\partial t} + \Psi \frac{\partial \Psi^*}{\partial t} $$
+                </div>
+            </div>
+
+            <!-- Step 3 -->
+            <div class="mb-6">
+                <h3 class="text-xl text-cyan-400 font-semibold mb-2">Step 3: Substitution</h3>
+                <p class="text-slate-300 mb-2">Isolate the time derivatives from (1) and (2) and substitute them into our density equation. The potential \( V \) terms cancel out because \( V \) is real:</p>
+                <div class="math-block">
+                    $$ \frac{\partial \rho}{\partial t} = \Psi^* \left( \frac{i\hbar}{2m} \frac{\partial^2 \Psi}{\partial x^2} \right) + \Psi \left( -\frac{i\hbar}{2m} \frac{\partial^2 \Psi^*}{\partial x^2} \right) $$
+                    $$ \frac{\partial \rho}{\partial t} = \frac{i\hbar}{2m} \left[ \Psi \frac{\partial^2 \Psi^*}{\partial x^2} - \Psi^* \frac{\partial^2 \Psi}{\partial x^2} \right] $$
+                </div>
+            </div>
+
+            <!-- Step 4 -->
+            <div class="mb-6">
+                <h3 class="text-xl text-cyan-400 font-semibold mb-2">Step 4: Defining Probability Current</h3>
+                <p class="text-slate-300 mb-2">Notice that the right side can be written as the spatial derivative of a specific quantity, which we define as the probability current density \( j \):</p>
+                <div class="math-block">
+                    $$ j = \frac{i\hbar}{2m} \left( \Psi \frac{\partial \Psi^*}{\partial x} - \Psi^* \frac{\partial \Psi}{\partial x} \right) $$
+                </div>
+            </div>
+
+            <!-- Final Conclusion -->
+            <div class="bg-gradient-to-r from-cyan-900/30 to-purple-900/30 p-6 rounded-lg border border-cyan-500/30">
+                <h3 class="text-xl text-white font-bold mb-2">Conclusion: The Continuity Equation</h3>
+                <p class="text-slate-300 mb-4">Therefore, we arrive at the fundamental continuity equation of quantum mechanics, proving that probability is locally conserved:</p>
+                <div class="text-center text-2xl py-4">
+                    $$ \frac{\partial \rho}{\partial t} + \frac{\partial j}{\partial x} = 0 $$
+                </div>
+                <p class="text-slate-400 text-sm text-center">Q.E.D.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Three.js 3D Simulation Script -->
+    <script>
+        let scene, camera, renderer, waveMesh;
+        let momentum = 5;
+        let width = 3;
+        let clock = new THREE.Clock();
+
+        function initThree() {
+            const container = document.getElementById('canvas-container');
+            const widthContainer = container.clientWidth;
+            const heightContainer = container.clientHeight;
+
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(60, widthContainer / heightContainer, 0.1, 1000);
+            camera.position.set(0, 15, 20);
+            camera.lookAt(0, 0, 0);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(widthContainer, heightContainer);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            container.appendChild(renderer.domElement);
+
+            // Create Wave Packet Geometry
+            const geometry = new THREE.PlaneGeometry(30, 30, 100, 100);
+            geometry.rotateX(-Math.PI / 2);
+            
+            const material = new THREE.MeshStandardMaterial({
+                color: 0x06b6d4,
+                wireframe: true,
+                emissive: 0x06b6d4,
+                emissiveIntensity: 0.5
+            });
+
+            waveMesh = new THREE.Mesh(geometry, material);
+            scene.add(waveMesh);
+
+            // Lighting
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+            scene.add(ambientLight);
+            const pointLight = new THREE.PointLight(0xa855f7, 1, 100);
+            pointLight.position.set(10, 10, 10);
+            scene.add(pointLight);
+
+            animate();
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const time = clock.getElapsedTime();
+            const positions = waveMesh.geometry.attributes.position;
+
+            // Update vertices to simulate Gaussian Wave Packet
+            for (let i = 0; i < positions.count; i++) {
+                const x = positions.getX(i);
+                const z = positions.getZ(i);
+                
+                // Gaussian envelope moving over time
+                const center = (momentum * 0.5 * time) % 30 - 15; 
+                const envelope = Math.exp(-((x - center) ** 2) / (2 * (width * 0.5) ** 2));
+                
+                // Oscillating wave
+                const wave = Math.cos(x * (momentum * 0.2) - time * 3) * envelope * 5;
+                
+                positions.setY(i, wave);
+            }
+            positions.needsUpdate = true;
+
+            renderer.render(scene, camera);
+        }
+
+        // UI Interactions
+        document.getElementById('momentumSlider').addEventListener('input', (e) => {
+            momentum = parseFloat(e.target.value);
+            updateInfo();
+        });
+
+        document.getElementById('widthSlider').addEventListener('input', (e) => {
+            width = parseFloat(e.target.value);
+            updateInfo();
+        });
+
+        function updateInfo() {
+            document.getElementById('stateInfo').innerText = `p = ${momentum.toFixed(1)}, σ = ${width.toFixed(1)}`;
+        }
+
+        window.addEventListener('resize', () => {
+            const container = document.getElementById('canvas-container');
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        });
+
+        initThree();
+    </script>
+</body>
+</html>

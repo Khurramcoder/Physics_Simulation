@@ -1,0 +1,1580 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Analytic Dynamics 3D Interactive Suite</title>
+<link rel="icon" href='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><ellipse cx="16" cy="16" rx="13" ry="6" fill="none" stroke="%23ffb454" stroke-width="2"/><circle cx="16" cy="16" r="3.4" fill="%235fd4e6"/></svg>'>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,640&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<style>
+/* ============================================================
+   ANALYTIC DYNAMICS 3D INTERACTIVE SUITE — design system
+   (hand-rolled utility CSS in lieu of Tailwind CDN, so the
+   instrument stays fully styled offline)
+   ============================================================ */
+:root{
+  --bg:#0b111c; --panel:#121b2d; --panel2:#0e1626; --raise:#182338;
+  --ink:#e9eef7; --mut:#8ea0b8; --faint:#5c6b84; --line:#243350; --line2:#1a2740;
+  --amb:#ffb454; --cyn:#5fd4e6; --grn:#7ce38b; --crl:#ff7a76; --blu:#6ea8ff; --vio:#c792ea;
+  --grid:rgba(140,170,220,.14); --tick:#7f92ad;
+  --shadow:0 10px 30px rgba(2,6,16,.45);
+  --eqbg:rgba(94,140,220,.07);
+}
+html[data-theme="light"]{
+  --bg:#eef1f6; --panel:#ffffff; --panel2:#f5f7fb; --raise:#ffffff;
+  --ink:#17233b; --mut:#4d5d78; --faint:#8593aa; --line:#ccd6e4; --line2:#dde4ee;
+  --amb:#d97706; --cyn:#0e7490; --grn:#15803d; --crl:#dc2626; --blu:#2563eb; --vio:#7c3aed;
+  --grid:rgba(40,70,120,.10); --tick:#5a6b85;
+  --shadow:0 8px 24px rgba(30,45,80,.12);
+  --eqbg:rgba(37,99,235,.06);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:"IBM Plex Sans",system-ui,sans-serif; background:var(--bg); color:var(--ink);
+  display:flex; flex-direction:column; overflow:hidden;
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size:28px 28px;
+}
+body::before{ /* coarser blueprint grid layer */
+  content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+  background-image:linear-gradient(var(--line2) 1px, transparent 1px),
+                   linear-gradient(90deg, var(--line2) 1px, transparent 1px);
+  background-size:140px 140px; opacity:.55;
+}
+#bgfx{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.8}
+.mono{font-family:"IBM Plex Mono",monospace}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-thumb{background:var(--line);border-radius:6px}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ---------- header ---------- */
+header{
+  position:relative;z-index:5;display:flex;align-items:center;gap:16px;
+  padding:10px 18px;border-bottom:1px solid var(--line);
+  background:linear-gradient(180deg,var(--panel),color-mix(in srgb,var(--panel) 82%,transparent));
+}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.glyph{width:40px;height:40px;flex:none}
+.glyph .orb{transform-origin:20px 20px;animation:spin 7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+h1{font-family:"Fraunces",serif;font-weight:640;font-size:clamp(16px,2.1vw,22px);letter-spacing:.2px;line-height:1.05;white-space:nowrap}
+h1 em{font-style:italic;color:var(--amb)}
+.tagline{font-size:10.5px;color:var(--mut);letter-spacing:.14em;text-transform:uppercase;margin-top:3px;white-space:nowrap}
+.tagline b{color:var(--cyn);font-weight:600}
+.hspacer{flex:1}
+.hmeta{font-size:11px;color:var(--faint);text-align:right;line-height:1.5;display:none}
+@media(min-width:900px){.hmeta{display:block}}
+#themeBtn{
+  display:flex;align-items:center;gap:8px;padding:7px 13px;border:1px solid var(--line);
+  border-radius:20px;background:var(--panel2);font-size:12px;color:var(--mut);
+  transition:transform .15s,border-color .15s;
+}
+#themeBtn:hover{transform:translateY(-1px);border-color:var(--amb);color:var(--ink)}
+
+/* ---------- module tabs ---------- */
+nav#tabs{position:relative;z-index:5;display:flex;gap:6px;padding:8px 14px 0;border-bottom:1px solid var(--line);overflow-x:auto;background:var(--panel2)}
+.tab{
+  display:flex;align-items:center;gap:9px;padding:8px 14px 10px;border:1px solid transparent;border-bottom:none;
+  border-radius:8px 8px 0 0;color:var(--mut);white-space:nowrap;transition:all .18s;position:relative;top:1px;
+}
+.tab .num{
+  font-family:"IBM Plex Mono",monospace;font-size:11px;width:20px;height:20px;border-radius:5px;
+  display:grid;place-items:center;border:1px solid var(--line);color:var(--faint);transition:all .18s;
+}
+.tab .tt{font-size:12.5px;font-weight:600}
+.tab .ts{display:block;font-size:10px;color:var(--faint);font-weight:400}
+.tab:hover{color:var(--ink);background:var(--panel)}
+.tab.on{color:var(--ink);background:var(--panel);border-color:var(--line);box-shadow:inset 0 2px 0 var(--mac,var(--amb))}
+.tab.on .num{background:var(--mac,var(--amb));border-color:transparent;color:#10151f;font-weight:700}
+.tab[data-m="1"]{--mac:var(--amb)} .tab[data-m="2"]{--mac:var(--cyn)}
+.tab[data-m="3"]{--mac:var(--grn)} .tab[data-m="4"]{--mac:var(--crl)}
+
+/* ---------- main grid ---------- */
+main{position:relative;z-index:2;flex:1;min-height:0;display:grid;grid-template-columns:288px minmax(0,1fr) 372px;grid-template-areas:"left center right"}
+aside,section{min-height:0}
+#leftPanel{grid-area:left;border-right:1px solid var(--line);overflow-y:auto;background:color-mix(in srgb,var(--panel2) 70%,transparent)}
+#centerPanel{grid-area:center;display:flex;flex-direction:column;min-width:0}
+#rightPanel{grid-area:right;border-left:1px solid var(--line);overflow-y:auto;background:color-mix(in srgb,var(--panel2) 70%,transparent)}
+aside.collapsed{display:none}
+
+.card{margin:10px;border:1px solid var(--line);border-radius:9px;background:var(--panel);overflow:hidden;animation:rise .35s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.card h3{
+  font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--mut);
+  padding:9px 12px;border-bottom:1px solid var(--line2);display:flex;align-items:center;gap:8px;background:var(--raise);
+}
+.card h3::before{content:"";width:7px;height:7px;border-radius:2px;background:var(--acc,var(--amb));flex:none}
+.cbody{padding:11px 12px}
+
+/* form bits */
+label.fld{display:block;font-size:11px;color:var(--mut);margin:9px 0 4px}
+select, input[type=range]{width:100%}
+select{
+  background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:6px;
+  padding:7px 9px;font:inherit;font-size:12.5px;outline:none;transition:border-color .15s;
+}
+select:hover,select:focus{border-color:var(--cyn)}
+input[type=range]{-webkit-appearance:none;height:4px;border-radius:3px;background:var(--line);outline:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--acc,var(--amb));
+  border:2px solid var(--panel);box-shadow:0 0 0 1px var(--line);transition:transform .12s;
+}
+input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.25)}
+.srow{display:flex;align-items:center;gap:8px}
+.srow output{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--amb);min-width:52px;text-align:right;flex:none}
+.sysDesc{font-size:11.5px;color:var(--mut);line-height:1.55;margin-top:8px}
+.badge{display:inline-block;font-family:"IBM Plex Mono",monospace;font-size:9.5px;padding:2px 7px;border-radius:10px;border:1px solid var(--line);color:var(--mut)}
+.badge.holo{color:var(--grn);border-color:color-mix(in srgb,var(--grn) 50%,transparent)}
+.badge.nonholo{color:var(--crl);border-color:color-mix(in srgb,var(--crl) 50%,transparent)}
+.badge.cyc{color:var(--cyn);border-color:color-mix(in srgb,var(--cyn) 50%,transparent)}
+.dofBig{font-family:"Fraunces",serif;font-size:30px;color:var(--amb);line-height:1}
+.dofRow{display:flex;align-items:baseline;gap:10px;margin:6px 0}
+.tgl{display:flex;align-items:center;gap:9px;font-size:12px;color:var(--mut);padding:5px 0;cursor:pointer;user-select:none}
+.tgl input{accent-color:var(--amb);width:15px;height:15px;cursor:pointer}
+.tgl:hover{color:var(--ink)}
+.sw{width:9px;height:9px;border-radius:2px;display:inline-block;flex:none}
+.miniBtn{
+  display:inline-flex;align-items:center;gap:6px;font-size:11px;padding:6px 11px;border:1px solid var(--line);
+  border-radius:6px;background:var(--panel2);color:var(--ink);transition:all .15s;margin-top:8px;
+}
+.miniBtn:hover{border-color:var(--amb);transform:translateY(-1px)}
+.verdict{font-size:11.5px;line-height:1.6;padding:9px 11px;border-radius:7px;margin-top:9px;border:1px solid var(--line);background:var(--panel2)}
+.verdict.ok{border-color:color-mix(in srgb,var(--grn) 55%,transparent);color:var(--grn)}
+.verdict.bad{border-color:color-mix(in srgb,var(--crl) 55%,transparent);color:var(--crl)}
+table.mx{width:100%;border-collapse:collapse;font-family:"IBM Plex Mono",monospace;font-size:10.5px;margin-top:7px}
+table.mx td,table.mx th{border:1px solid var(--line2);padding:4px 6px;text-align:center;color:var(--mut)}
+table.mx th{color:var(--ink);background:var(--raise)}
+
+/* ---------- center: stage ---------- */
+#stage{position:relative;flex:1;min-height:300px;margin:10px 10px 0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:
+  radial-gradient(1200px 500px at 70% -10%, color-mix(in srgb,var(--blu) 9%,transparent), transparent 60%),
+  var(--panel2)}
+#stage canvas{position:absolute;inset:0;display:block;outline:none}
+#hud{
+  position:absolute;top:10px;right:10px;z-index:4;min-width:196px;max-width:250px;
+  background:color-mix(in srgb,var(--panel) 86%,transparent);border:1px solid var(--line);
+  border-radius:8px;padding:9px 11px;font-family:"IBM Plex Mono",monospace;font-size:10.5px;
+  backdrop-filter:blur(4px);box-shadow:var(--shadow);
+}
+#hud .hname{font-family:"Fraunces",serif;font-size:13.5px;font-weight:640;margin-bottom:2px}
+#hud .hcoord{color:var(--faint);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px}
+#hud .row{display:flex;justify-content:space-between;gap:10px;padding:1.5px 0;color:var(--mut)}
+#hud .row b{color:var(--ink);font-weight:500}
+#ebar{display:flex;height:6px;border-radius:3px;overflow:hidden;margin:7px 0 3px;background:var(--line2)}
+#ebarT{background:var(--amb)} #ebarU{background:var(--grn)}
+#legend{display:flex;flex-wrap:wrap;gap:7px;margin-top:6px;font-size:9.5px;color:var(--mut)}
+#legend span{display:flex;align-items:center;gap:4px}
+#statusChip{
+  position:absolute;top:10px;left:10px;z-index:4;display:flex;align-items:center;gap:7px;
+  font-family:"IBM Plex Mono",monospace;font-size:10.5px;padding:5px 11px;border-radius:14px;
+  border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 86%,transparent);color:var(--mut);
+}
+#statusChip .dot{width:7px;height:7px;border-radius:50%;background:var(--faint)}
+#statusChip.run .dot{background:var(--grn);animation:pulse 1.2s ease infinite}
+#statusChip.run{color:var(--grn)}
+#statusChip.warn{color:var(--crl)} #statusChip.warn .dot{background:var(--crl)}
+@keyframes pulse{50%{opacity:.35}}
+#stageHint{position:absolute;bottom:9px;left:12px;z-index:4;font-size:10px;color:var(--faint);letter-spacing:.05em;pointer-events:none}
+
+/* transport */
+#transport{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:10px 12px;margin:0 10px}
+.tbtn{
+  width:38px;height:38px;border-radius:9px;border:1px solid var(--line);background:var(--panel);
+  display:grid;place-items:center;font-size:15px;transition:all .15s;color:var(--ink);
+}
+.tbtn:hover{transform:translateY(-2px);border-color:var(--amb);box-shadow:0 6px 14px rgba(0,0,0,.25)}
+.tbtn:active{transform:translateY(0)}
+.tbtn.primary{background:var(--amb);border-color:var(--amb);color:#131826;font-weight:700}
+html[data-theme="light"] .tbtn.primary{color:#fff}
+#spdWrap{display:flex;align-items:center;gap:8px;flex:1;min-width:150px;max-width:300px}
+#spdWrap input{flex:1;--acc:var(--cyn)}
+#tRead{font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--cyn);min-width:86px;text-align:right}
+
+/* charts */
+#chartWrap{margin:0 10px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);overflow:hidden}
+#chartHead{display:flex;align-items:center;gap:6px;padding:7px 10px;border-bottom:1px solid var(--line2);background:var(--raise)}
+.ctab{font-size:11px;padding:5px 12px;border-radius:14px;border:1px solid var(--line);color:var(--mut);transition:all .15s}
+.ctab:hover{color:var(--ink)}
+.ctab.on{background:var(--cyn);border-color:var(--cyn);color:#0d1420;font-weight:600}
+#chartNote{margin-left:auto;font-size:10px;color:var(--faint);font-family:"IBM Plex Mono",monospace}
+#chartCv{width:100%;height:212px;display:block}
+
+/* ---------- right: proofs ---------- */
+details.proof{border-bottom:1px solid var(--line2)}
+details.proof:last-child{border-bottom:none}
+details.proof summary{
+  list-style:none;cursor:pointer;padding:11px 14px;font-size:12.5px;font-weight:600;
+  display:flex;align-items:center;gap:9px;transition:background .15s;user-select:none;
+}
+details.proof summary::-webkit-details-marker{display:none}
+details.proof summary::before{content:"▸";color:var(--faint);font-size:10px;transition:transform .2s;flex:none}
+details.proof[open] summary::before{transform:rotate(90deg)}
+details.proof summary:hover{background:var(--raise)}
+details.proof summary .mchip{margin-left:auto;font-family:"IBM Plex Mono",monospace;font-size:9px;color:var(--faint);border:1px solid var(--line);border-radius:9px;padding:1px 7px}
+.pbody{padding:2px 14px 14px;font-size:12.5px;line-height:1.65;color:var(--mut)}
+.pbody p{margin:7px 0}
+.pbody p b, .pbody li b{color:var(--ink)}
+.tx{color:var(--ink)}
+.tx.blk{
+  display:block;overflow-x:auto;padding:9px 12px;margin:8px 0;border-left:3px solid var(--acc,var(--amb));
+  background:var(--eqbg);border-radius:0 7px 7px 0;
+}
+.step{display:flex;gap:10px;margin:10px 0}
+.step .sn{
+  flex:none;width:20px;height:20px;border-radius:50%;background:var(--acc,var(--amb));color:#131826;
+  font-family:"IBM Plex Mono",monospace;font-size:10.5px;font-weight:700;display:grid;place-items:center;margin-top:2px;
+}
+html[data-theme="light"] .step .sn{color:#fff}
+.step .sl{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--faint);margin-bottom:3px}
+.step .tx.blk{margin:2px 0 0}
+.note{font-size:11px;color:var(--faint);border-top:1px dashed var(--line2);margin-top:9px;padding-top:7px;line-height:1.6}
+.katex{font-size:1.02em}
+
+footer{position:relative;z-index:3;display:flex;gap:14px;align-items:center;padding:6px 16px;border-top:1px solid var(--line);font-size:10.5px;color:var(--faint);background:var(--panel2)}
+footer .kbd{font-family:"IBM Plex Mono",monospace;border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:9.5px}
+
+@media(max-width:1180px){
+  main{grid-template-columns:250px minmax(0,1fr);grid-template-areas:"left center" "right right"}
+  #rightPanel{border-left:none;border-top:1px solid var(--line);max-height:46vh}
+}
+@media(max-width:760px){
+  body{overflow:auto;height:auto}
+  main{display:flex;flex-direction:column}
+  #stage{min-height:320px}
+  aside{border-right:none!important;border-top:1px solid var(--line)}
+  .hmeta{display:none}
+}
+@media (prefers-reduced-motion: reduce){ .glyph .orb{animation:none} }
+</style>
+</head>
+<body>
+
+<canvas id="bgfx"></canvas>
+
+<!-- ======================= HEADER ======================= -->
+<header>
+  <div class="brand">
+    <svg class="glyph" viewBox="0 0 40 40" aria-hidden="true">
+      <ellipse cx="20" cy="20" rx="16" ry="7.2" fill="none" stroke="var(--amb)" stroke-width="1.6" opacity=".9"/>
+      <ellipse cx="20" cy="20" rx="7.2" ry="16" fill="none" stroke="var(--cyn)" stroke-width="1.2" opacity=".55"/>
+      <circle cx="20" cy="20" r="3.6" fill="var(--amb)"/>
+      <g class="orb"><circle cx="36" cy="20" r="2.4" fill="var(--cyn)"/></g>
+    </svg>
+    <div>
+      <h1>Analytic Dynamics <em>3D</em> Interactive Suite</h1>
+      <div class="tagline">Mechanics III · after <b>Dr. Babar Ahmad</b> · RK4 + Symplectic Diagnostics</div>
+    </div>
+  </div>
+  <div class="hspacer"></div>
+  <div class="hmeta mono" id="clock">t = 0.00 s<br><span id="fps">— fps</span></div>
+  <button id="themeBtn" aria-label="Toggle theme"><span id="themeIco">☾</span><span id="themeTxt">Dark</span></button>
+</header>
+
+<!-- ======================= MODULE TABS ======================= -->
+<nav id="tabs" role="tablist" aria-label="Modules">
+  <button class="tab on" data-m="1" role="tab"><span class="num">1</span><span><span class="tt">Lagrangian Mechanics</span><span class="ts">D'Alembert · Euler–Lagrange · DOF</span></span></button>
+  <button class="tab" data-m="2" role="tab"><span class="num">2</span><span><span class="tt">Hamiltonian &amp; Routhian</span><span class="ts">Cyclic coords · Canonical equations</span></span></button>
+  <button class="tab" data-m="3" role="tab"><span class="num">3</span><span><span class="tt">Canonical Transformations</span><span class="ts">Generating functions F₁–F₄</span></span></button>
+  <button class="tab" data-m="4" role="tab"><span class="num">4</span><span><span class="tt">Poisson &amp; Lagrange Brackets</span><span class="ts">Algebra · Constants of motion</span></span></button>
+</nav>
+
+<!-- ======================= MAIN ======================= -->
+<main>
+  <!-- LEFT : selection / parameters / module instruments -->
+  <aside id="leftPanel">
+    <div class="card" style="--acc:var(--blu)">
+      <h3>Mechanical System</h3>
+      <div class="cbody">
+        <select id="sysSel" aria-label="Select system"></select>
+        <div class="sysDesc" id="sysDesc"></div>
+      </div>
+    </div>
+    <div class="card" id="modCard" style="--acc:var(--amb)">
+      <h3 id="modCardTitle">Module Instrument</h3>
+      <div class="cbody" id="modCardBody"></div>
+    </div>
+    <div class="card" style="--acc:var(--grn)">
+      <h3>Parameters <span style="margin-left:auto;font-size:9px;letter-spacing:.05em;color:var(--faint)">LIVE</span></h3>
+      <div class="cbody" id="paramsList"></div>
+    </div>
+    <div class="card" style="--acc:var(--cyn)">
+      <h3>Initial Conditions <span style="margin-left:auto;font-size:9px;color:var(--faint)">ON RESET</span></h3>
+      <div class="cbody" id="icList"></div>
+      <div class="cbody" id="icExtra" style="padding-top:0"></div>
+    </div>
+    <div class="card" style="--acc:var(--vio)">
+      <h3>Display</h3>
+      <div class="cbody">
+        <label class="tgl"><input type="checkbox" id="tgGrid" checked><span class="sw" style="background:var(--faint)"></span>Ground grid</label>
+        <label class="tgl"><input type="checkbox" id="tgAxes"><span class="sw" style="background:var(--blu)"></span>World axes (x,y,z)</label>
+        <label class="tgl"><input type="checkbox" id="tgTrail" checked><span class="sw" style="background:var(--amb)"></span>Trajectory trail</label>
+        <label class="tgl"><input type="checkbox" id="tgVel" checked><span class="sw" style="background:#38bdf8"></span>Velocity vector <i class="mono">v</i></label>
+        <label class="tgl"><input type="checkbox" id="tgForce"><span class="sw" style="background:#fb7185"></span>Net force vector <i class="mono">F=ma</i></label>
+        <label class="tgl"><input type="checkbox" id="tgFrame"><span class="sw" style="background:var(--grn)"></span>Local curvilinear frame</label>
+      </div>
+    </div>
+  </aside>
+
+  <!-- CENTER : 3D stage + transport + charts -->
+  <section id="centerPanel">
+    <div id="stage">
+      <div id="statusChip"><span class="dot"></span><span id="statusTxt">paused</span></div>
+      <div id="hud">
+        <div class="hname" id="hudName">—</div>
+        <div class="hcoord" id="hudCoord">—</div>
+        <div id="hudRows"></div>
+        <div id="ebar"><div id="ebarT" style="width:50%"></div><div id="ebarU" style="width:50%"></div></div>
+        <div class="row"><span>E total</span><b id="hudE">—</b></div>
+        <div class="row"><span>drift ΔE</span><b id="hudDrift">—</b></div>
+        <div id="legend"></div>
+      </div>
+      <div id="stageHint">drag rotate · wheel zoom · right-drag pan</div>
+    </div>
+
+    <div id="transport">
+      <button class="tbtn primary" id="btnPlay" title="Play / Pause (Space)">▶</button>
+      <button class="tbtn" id="btnStep" title="Single step (1/40 s)">⏭</button>
+      <button class="tbtn" id="btnReset" title="Reset (R)">↺</button>
+      <div id="spdWrap"><span class="mono" style="font-size:10px;color:var(--faint)">speed</span>
+        <input type="range" id="spd" min="0.1" max="4" step="0.1" value="1">
+        <output class="mono" id="spdVal" style="font-size:11px;color:var(--cyn)">1.0×</output></div>
+      <div id="tRead">t = 0.00 s</div>
+    </div>
+
+    <div id="chartWrap">
+      <div id="chartHead">
+        <button class="ctab on" id="ctPhase">Phase portrait</button>
+        <button class="ctab" id="ctEnergy">Energy T·U·E</button>
+        <span id="chartNote"></span>
+      </div>
+      <canvas id="chartCv"></canvas>
+    </div>
+  </section>
+
+  <!-- RIGHT : step-by-step proofs -->
+  <aside id="rightPanel">
+    <div class="card" style="margin:10px;--acc:var(--amb)">
+      <h3 id="proofTitle">Derivations &amp; Proofs</h3>
+      <div id="proofs"></div>
+    </div>
+  </aside>
+</main>
+
+<footer>
+  <span>Numerical core: RK4 @ ≤2 ms substeps</span><span>·</span>
+  <span>Renderer: Three.js + OrbitControls</span><span>·</span>
+  <span>Typesetting: KaTeX</span>
+  <span style="margin-left:auto">keys: <span class="kbd">Space</span> play · <span class="kbd">R</span> reset · <span class="kbd">1–4</span> modules</span>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script>
+"use strict";
+/* ================================================================
+   §0  HELPERS / THEME
+================================================================ */
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const fmt=(v,d=3)=>{if(!isFinite(v))return"—";const a=Math.abs(v);return(a>=1e5||a<1e-3&&a>0)?v.toExponential(2):v.toFixed(d)};
+const REDUCED=matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function setTheme(t){
+  document.documentElement.dataset.theme=t;
+  $("themeIco").textContent=t==="dark"?"☾":"☀";
+  $("themeTxt").textContent=t==="dark"?"Dark":"Light";
+  try{localStorage.setItem("ads-theme",t)}catch(e){}
+  refreshPalette();
+}
+$("themeBtn").onclick=()=>setTheme(document.documentElement.dataset.theme==="dark"?"light":"dark");
+try{const saved=localStorage.getItem("ads-theme");if(saved)setTheme(saved);}catch(e){}
+
+/* KaTeX typesetting with graceful fallback */
+function typeset(root){
+  root.querySelectorAll(".tx").forEach(el=>{
+    if(el.dataset.done)return; el.dataset.done="1";
+    const disp=el.classList.contains("blk");
+    if(window.katex){try{katex.render(el.textContent,el,{displayMode:disp,throwOnError:false});return;}catch(e){}}
+    const c=document.createElement("code");c.textContent=el.textContent;
+    c.style.cssText="font-family:'IBM Plex Mono',monospace;font-size:.92em";
+    el.textContent="";el.appendChild(c);
+  });
+}
+
+/* ================================================================
+   §1  AMBIENT BACKGROUND — slowly drawn Lissajous + star specks
+================================================================ */
+const bg=$("bgfx"),bgx=bg.getContext("2d");
+let stars=[],liss=[],lissT=0;
+function bgInit(){
+  bg.width=innerWidth;bg.height=innerHeight;
+  stars=Array.from({length:110},()=>({x:Math.random()*bg.width,y:Math.random()*bg.height,r:Math.random()*1.4+.3,p:Math.random()*6.28,s:.4+Math.random()}));
+  liss=[];lissT=0;
+}
+function bgDraw(dt){
+  bgx.clearRect(0,0,bg.width,bg.height);
+  const cs=getComputedStyle(document.documentElement);
+  const amb=cs.getPropertyValue("--amb").trim(),cyn=cs.getPropertyValue("--cyn").trim();
+  const dark=document.documentElement.dataset.theme==="dark";
+  for(const s of stars){
+    s.p+=dt*s.s*.8;
+    bgx.globalAlpha=(dark?.5:.28)*(0.45+0.55*Math.sin(s.p));
+    bgx.fillStyle=dark?"#9db6e6":"#5a718f";
+    bgx.beginPath();bgx.arc(s.x,s.y,s.r,0,6.29);bgx.fill();
+  }
+  if(!REDUCED){
+    lissT+=dt*.55;
+    const cx=bg.width*.78,cy=bg.height*.42,A=Math.min(bg.width*.3,420),B=Math.min(bg.height*.3,300);
+    liss.push([cx+A*Math.sin(3*lissT*.9+.6),cy+B*Math.sin(2*lissT*.9)]);
+    if(liss.length>520)liss.splice(0,liss.length-520);
+  }
+  bgx.globalAlpha=1;
+  for(let i=1;i<liss.length;i++){
+    bgx.globalAlpha=(i/liss.length)*(dark?.22:.14);
+    bgx.strokeStyle=i%7<cyn.length?amb:cyn;
+    bgx.lineWidth=1.1;
+    bgx.beginPath();bgx.moveTo(liss[i-1][0],liss[i-1][1]);bgx.lineTo(liss[i][0],liss[i][1]);bgx.stroke();
+  }
+  bgx.globalAlpha=1;
+}
+addEventListener("resize",bgInit);bgInit();
+
+/* ================================================================
+   §2  SYSTEM DEFINITIONS  (state layouts, physics, proofs)
+   three-space mapping: three = (phys_x, phys_z, phys_y), Y up
+================================================================ */
+const V3=v=>new THREE.Vector3(v[0],v[2],v[1]);
+const D2R=Math.PI/180;
+
+const SYS={};
+
+/* ---------- 1. Free fall (1D) ---------- */
+SYS.freefall={
+  name:"1D Free Fall",coordSys:"Cartesian · 1D (z up)",accent:"#10b981",
+  desc:"Vertical motion in a uniform field with an elastic floor (restitution e). The derivation assumes the free-flight segment.",
+  params:[
+    {k:"m",l:"mass m",min:.2,max:5,step:.1,def:1,u:"kg"},
+    {k:"g",l:"gravity g",min:1,max:25,step:.1,def:9.8,u:"m/s²"},
+    {k:"e",l:"restitution e",min:.4,max:1,step:.01,def:1,u:""},
+  ],
+  ics:[
+    {k:"z0",l:"z₀ height",min:.5,max:12,step:.1,def:9,u:"m"},
+    {k:"v0",l:"ż₀ velocity",min:-10,max:10,step:.1,def:0,u:"m/s"},
+  ],
+  init:P=>[P.z0,P.v0],
+  deriv:(s,P)=>[s[1],-P.g],
+  collide(s,P){if(s[0]<0){s[0]=-s[0];s[1]=-P.e*s[1];}},
+  pos3:s=>[0,s[0],0], qPairs:[[0,1]],
+  energy:(s,P)=>{const T=.5*P.m*s[1]*s[1],U=P.m*P.g*s[0];return{T,U,E:T+U}},
+  phase:(s,P)=>({x:s[0],y:P.m*s[1],xl:"z",yl:"p_z = mż"}),
+  frame:(s,P)=>[{v:[0,1,0],c:0x34d399,n:"e_z"}],
+  camera:{pos:[7,6,9],tgt:[0,4.5,0]},
+  dof:{N:1,coords:"(z)",cons:[],dofN:1,note:"No constraints — the coordinate z itself is generalized."},
+  cyclic:[],
+};
+
+/* ---------- 2. Simple pendulum ---------- */
+SYS.pendulum={
+  name:"Simple Pendulum",coordSys:"Polar · angle θ",accent:"#f59e0b",
+  desc:"Full nonlinear pendulum. Constraint x²+y²=ℓ² is holonomic; θ is the single generalized coordinate.",
+  params:[
+    {k:"m",l:"mass m",min:.2,max:5,step:.1,def:1,u:"kg"},
+    {k:"l",l:"length ℓ",min:.5,max:3,step:.05,def:1.6,u:"m"},
+    {k:"g",l:"gravity g",min:1,max:25,step:.1,def:9.8,u:"m/s²"},
+  ],
+  ics:[
+    {k:"th0",l:"θ₀ amplitude",min:-170,max:170,step:1,def:120,u:"°"},
+    {k:"w0",l:"θ̇₀ ang. vel.",min:-4,max:4,step:.05,def:0,u:"rad/s"},
+  ],
+  init:P=>[P.th0*D2R,P.w0],
+  deriv:(s,P)=>[s[1],-(P.g/P.l)*Math.sin(s[0])],
+  pos3:s=>{const l=SYS.pendulum._l||1.6,pz=l+.35;return[l*Math.sin(s[0]),pz-l*Math.cos(s[0]),0]},
+  qPairs:[[0,1]],
+  energy:(s,P)=>{const T=.5*P.m*P.l*P.l*s[1]*s[1],U=-P.m*P.g*P.l*Math.cos(s[0]);return{T,U,E:T+U}},
+  phase:(s,P)=>({x:s[0],y:P.m*P.l*P.l*s[1],xl:"θ",yl:"p_θ = mℓ²θ̇"}),
+  frame:(s,P)=>[{v:[Math.sin(s[0]),-Math.cos(s[0]),0],c:0xfbbf24,n:"e_r"},{v:[Math.cos(s[0]),Math.sin(s[0]),0],c:0xc084fc,n:"e_θ"}],
+  camera:{pos:[4.2,2.6,6.4],tgt:[0,1.1,0]},
+  dof:{N:2,coords:"(x, y)",cons:[{t:String.raw`x^{2}+y^{2}-\ell^{2}=0`,type:"holonomic"}],dofN:1,note:"N − r = 2 − 1 = 1 → θ fully specifies configuration."},
+  cyclic:[],
+};
+
+/* ---------- 3. 2D anisotropic harmonic oscillator ---------- */
+SYS.oscillator={
+  name:"2D Harmonic Oscillator",coordSys:"Cartesian · 2D",accent:"#0ea5e9",
+  desc:"Anisotropic oscillator — Lissajous orbits when kₓ ≠ k_y. Each Cartesian direction is an independent Euler–Lagrange equation.",
+  params:[
+    {k:"m",l:"mass m",min:.2,max:3,step:.05,def:1,u:"kg"},
+    {k:"kx",l:"kₓ stiffness",min:1,max:40,step:.5,def:16,u:"N/m"},
+    {k:"ky",l:"k_y stiffness",min:1,max:40,step:.5,def:9,u:"N/m"},
+  ],
+  ics:[
+    {k:"x0",l:"x₀",min:-2,max:2,step:.05,def:1.5,u:"m"},
+    {k:"y0",l:"y₀",min:-2,max:2,step:.05,def:1.2,u:"m"},
+    {k:"vx0",l:"ẋ₀",min:-4,max:4,step:.1,def:0,u:"m/s"},
+    {k:"vy0",l:"ẏ₀",min:-4,max:4,step:.1,def:0,u:"m/s"},
+  ],
+  init:P=>[P.x0,P.y0,P.vx0,P.vy0],
+  deriv:(s,P)=>[s[2],s[3],-P.kx/P.m*s[0],-P.ky/P.m*s[1]],
+  pos3:s=>[s[0],0,s[1]], qPairs:[[0,2],[1,3]],
+  energy:(s,P)=>{const T=.5*P.m*(s[2]*s[2]+s[3]*s[3]),U=.5*P.kx*s[0]*s[0]+.5*P.ky*s[1]*s[1];return{T,U,E:T+U}},
+  phase:(s,P)=>({x:s[0],y:P.m*s[2],xl:"x",yl:"p_x = mẋ"}),
+  frame:(s,P)=>[{v:[1,0,0],c:0xfbbf24,n:"e_x"},{v:[0,0,1],c:0xc084fc,n:"e_y"}],
+  camera:{pos:[0,6.5,7],tgt:[0,0,0]},
+  dof:{N:2,coords:"(x, y)",cons:[],dofN:2},
+  cyclic:[],
+};
+
+/* ---------- 4. Central force / planetary motion ---------- */
+SYS.central={
+  name:"Central Force (Planetary)",coordSys:"Polar · (r, θ)",accent:"#4f83ff",
+  desc:"Motion under F = −μm/r². Angular momentum conservation confines the orbit to a plane; θ is cyclic ⇒ Kepler's second law.",
+  params:[
+    {k:"m",l:"mass m",min:.2,max:5,step:.1,def:1,u:"kg"},
+    {k:"mu",l:"μ (GM)",min:2,max:80,step:1,def:30,u:"m³/s²"},
+  ],
+  ics:[
+    {k:"r0",l:"r₀ radius",min:1.5,max:9,step:.1,def:4,u:"m"},
+    {k:"beta",l:"vθ₀ / v_circ",min:.2,max:1.8,step:.02,def:.8,u:""},
+    {k:"vr0",l:"ṙ₀ radial vel.",min:-2,max:2,step:.05,def:0,u:"m/s"},
+  ],
+  init:P=>{const vc=Math.sqrt(P.mu/P.r0);return[P.r0,0,P.vr0,P.beta*vc/P.r0]},
+  deriv:(s,P)=>[s[2],s[3],s[0]*s[3]*s[3]-P.mu/(s[0]*s[0]),-2*s[2]*s[3]/s[0]],
+  collide(s,P){if(s[0]<.22){sim.halt("collision with centre — press ↺");return true}if(s[0]>120){sim.halt("orbit unbound (r → ∞) — press ↺");return true}return false},
+  pos3:s=>[s[0]*Math.cos(s[1]),0,s[0]*Math.sin(s[1])], qPairs:[[0,2],[1,3]],
+  energy:(s,P)=>{const T=.5*P.m*(s[2]*s[2]+s[0]*s[0]*s[3]*s[3]),U=-P.mu*P.m/s[0];return{T,U,E:T+U}},
+  phase:(s,P)=>({x:s[0],y:P.m*s[2],xl:"r",yl:"p_r = mṙ"}),
+  frame:(s,P)=>[{v:[Math.cos(s[1]),0,Math.sin(s[1])],c:0xfbbf24,n:"e_r"},{v:[-Math.sin(s[1]),0,Math.cos(s[1])],c:0xc084fc,n:"e_θ"}],
+  camera:{pos:[0,10,12],tgt:[0,0,0]},
+  dof:{N:2,coords:"(r, θ)",cons:[],dofN:2,note:"Originally N=3 in space; zero torque fixes the plane ⊥ L, reducing to polar (r,θ)."},
+  cyclic:[{coord:"θ",p:"p_θ = m r²θ̇",get:(s,P)=>P.m*s[0]*s[0]*s[3]}],
+};
+
+/* ---------- 5. Particle on a sphere ---------- */
+SYS.sphere={
+  name:"Particle on a Sphere",coordSys:"Spherical · (θ, φ), r = a",accent:"#9333ea",
+  desc:"Bead constrained to a smooth sphere of radius a under gravity. φ is cyclic (axisymmetry) ⇒ p_φ conserved — a Routhian showcase.",
+  params:[
+    {k:"m",l:"mass m",min:.2,max:5,step:.1,def:1,u:"kg"},
+    {k:"a",l:"radius a",min:.8,max:3,step:.05,def:1.8,u:"m"},
+    {k:"g",l:"gravity g",min:1,max:25,step:.1,def:9.8,u:"m/s²"},
+  ],
+  ics:[
+    {k:"th0",l:"θ₀ from top",min:20,max:160,step:1,def:118,u:"°"},
+    {k:"thd0",l:"θ̇₀",min:-2,max:2,step:.05,def:0,u:"rad/s"},
+    {k:"phd0",l:"φ̇₀",min:-2.5,max:2.5,step:.05,def:.9,u:"rad/s"},
+  ],
+  init:P=>[P.th0*D2R,0,P.thd0,P.phd0],
+  deriv:(s,P)=>{const st=Math.sin(s[0]),ct=Math.cos(s[0]);
+    return[s[2],s[3],st*ct*s[3]*s[3]+(P.g/P.a)*st,-2*(ct/Math.max(1e-3,st))*s[2]*s[3]]},
+  collide(s,P){const e=.02;if(s[0]<e){s[0]=e;s[2]=Math.abs(s[2])}if(s[0]>Math.PI-e){s[0]=Math.PI-e;s[2]=-Math.abs(s[2])}return false},
+  pos3:s=>{const a=SYS.sphere._a||1.8,st=Math.sin(s[0]);return[a*st*Math.cos(s[1]),a*Math.cos(s[0]),a*st*Math.sin(s[1])]},
+  qPairs:[[0,2],[1,3]],
+  energy:(s,P)=>{const st=Math.sin(s[0]);const T=.5*P.m*P.a*P.a*(s[2]*s[2]+st*st*s[3]*s[3]),U=P.m*P.g*P.a*Math.cos(s[0]);return{T,U,E:T+U}},
+  phase:(s,P)=>({x:s[0],y:P.m*P.a*P.a*s[2],xl:"θ",yl:"p_θ = ma²θ̇"}),
+  frame:(s,P)=>{const st=Math.sin(s[0]),ct=Math.cos(s[0]),cp=Math.cos(s[1]),sp=Math.sin(s[1]);
+    return[{v:[st*cp,ct,st*sp],c:0xfbbf24,n:"e_r"},{v:[ct*cp,-st,ct*sp],c:0xc084fc,n:"e_θ"},{v:[-sp,0,cp],c:0x34d399,n:"e_φ"}]},
+  camera:{pos:[4.4,3,6.2],tgt:[0,0,0]},
+  dof:{N:3,coords:"(x, y, z)",cons:[{t:String.raw`x^{2}+y^{2}+z^{2}-a^{2}=0`,type:"holonomic"}],dofN:2},
+  cyclic:[{coord:"φ",p:"p_φ = ma²sin²θ φ̇",get:(s,P)=>P.m*P.a*P.a*Math.sin(s[0])**2*s[3]}],
+};
+
+/* ---------- 6. Particle in a cylindrical box ---------- */
+SYS.cylbox={
+  name:"Particle in Cylindrical Box",coordSys:"Cylindrical · (r, θ, z)",accent:"#ef4444",
+  desc:"Projectile inside a cylinder (radius R, height H) with elastic wall/floor impacts. Between impacts the cylindrical-coordinate Lagrangian applies; θ is cyclic.",
+  params:[
+    {k:"m",l:"mass m",min:.2,max:5,step:.1,def:1,u:"kg"},
+    {k:"R",l:"radius R",min:1,max:4,step:.05,def:2.2,u:"m"},
+    {k:"H",l:"height H",min:2,max:8,step:.1,def:5,u:"m"},
+    {k:"g",l:"gravity g",min:1,max:25,step:.1,def:9.8,u:"m/s²"},
+  ],
+  ics:[
+    {k:"v0",l:"v₀ launch speed",min:1,max:10,step:.1,def:5,u:"m/s"},
+    {k:"alpha",l:"α elevation",min:0,max:90,step:1,def:35,u:"°"},
+    {k:"azim",l:"azimuth",min:0,max:360,step:1,def:40,u:"°"},
+    {k:"z0",l:"z₀ start height",min:.2,max:7,step:.1,def:1,u:"m"},
+  ],
+  init:P=>{const az=P.azim*D2R,vh=P.v0*Math.cos(P.alpha*D2R);
+    return[.15*P.R*Math.cos(az),.15*P.R*Math.sin(az),P.z0,vh*Math.cos(az),vh*Math.sin(az),P.v0*Math.sin(P.alpha*D2R)]},
+  deriv:(s,P)=>[s[3],s[4],s[5],0,0,-P.g],
+  collide(s,P){
+    const r=Math.hypot(s[0],s[1]);
+    if(r>P.R){const nx=s[0]/r,ny=s[1]/r;s[0]=nx*P.R;s[1]=ny*P.R;
+      const vr=s[3]*nx+s[4]*ny;if(vr>0){s[3]-=2*vr*nx;s[4]-=2*vr*ny;}}
+    if(s[2]<0){s[2]=-s[2];s[5]=-s[5]}
+    if(s[2]>P.H){s[2]=2*P.H-s[2];s[5]=-s[5]}
+    return false;
+  },
+  pos3:s=>[s[0],s[2],s[1]], qPairs:[[0,3],[1,4],[2,5]],
+  energy:(s,P)=>{const T=.5*P.m*(s[3]*s[3]+s[4]*s[4]+s[5]*s[5]),U=P.m*P.g*s[2];return{T,U,E:T+U}},
+  phase:(s,P)=>({x:s[2],y:P.m*s[5],xl:"z",yl:"p_z = mż"}),
+  frame:(s,P)=>{const r=Math.hypot(s[0],s[1])||1e-6;
+    return[{v:[s[0]/r,0,s[1]/r],c:0xfbbf24,n:"e_r"},{v:[-s[1]/r,0,s[0]/r],c:0xc084fc,n:"e_θ"},{v:[0,1,0],c:0x34d399,n:"e_z"}]},
+  camera:{pos:[6.5,5.5,8],tgt:[0,2.4,0]},
+  dof:{N:3,coords:"(r, θ, z)",cons:[{t:String.raw`r\le R,\; 0\le z\le H`,type:"unilateral"}],dofN:3,note:"Inequality bounds do not reduce DOF between impacts; they act as impulses."},
+  cyclic:[{coord:"θ",p:"p_θ = mr²θ̇",get:(s,P)=>P.m*(s[0]*s[4]-s[1]*s[3])}],
+};
+
+const SYS_ORDER=["freefall","pendulum","oscillator","central","sphere","cylbox"];
+
+/* ================================================================
+   §3  PROOF CONTENT (LaTeX corpora)
+================================================================ */
+const RAW=String.raw;
+const PROOF_SYS={
+freefall:{
+ m1:{t:"Euler–Lagrange: free fall",steps:[
+  {l:"Kinetic & potential energy (z upward)",x:RAW`T=\tfrac12 m\dot z^{2},\qquad U=mgz,\qquad L=T-U=\tfrac12 m\dot z^{2}-mgz`},
+  {l:"Textbook convention",x:RAW`\text{With }z\text{ measured downward: } L=\tfrac12 m\dot z^{2}+mgz \text{ (same physics, flipped axis).}`},
+  {l:"Generalized momentum",x:RAW`\frac{\partial L}{\partial \dot z}=m\dot z \;\Rightarrow\; \frac{d}{dt}\Big(\frac{\partial L}{\partial \dot z}\Big)=m\ddot z`},
+  {l:"Coordinate derivative",x:RAW`\frac{\partial L}{\partial z}=-mg`},
+  {l:"Euler–Lagrange equation",x:RAW`m\ddot z+mg=0\quad\Rightarrow\quad \ddot z=-g`},
+  {l:"First integral",x:RAW`z(t)=z_{0}+v_{0}t-\tfrac12 gt^{2}`},
+ ]},
+ dal:{t:"D'Alembert & virtual work",steps:[
+  {l:"Virtual displacement",x:RAW`\delta\mathbf r=\delta z\,\hat e_{z}\ \text{(arbitrary, consistent with no constraint)}`},
+  {l:"D'Alembert's principle",x:RAW`(F_{z}-m\ddot z)\,\delta z=(-mg-m\ddot z)\,\delta z=0\quad\forall\,\delta z`},
+  {l:"Result",x:RAW`\Rightarrow\ m\ddot z=-mg\ \ \checkmark`},
+ ]}},
+pendulum:{
+ m1:{t:"Euler–Lagrange: simple pendulum",steps:[
+  {l:"Holonomic constraint",x:RAW`f(x,y)=x^{2}+y^{2}-\ell^{2}=0,\qquad N=2,\ r=1\ \Rightarrow\ N_{\text{DOF}}=1`},
+  {l:"Generalized coordinate",x:RAW`x=\ell\sin\theta,\qquad y=-\ell\cos\theta`},
+  {l:"Kinetic energy",x:RAW`T=\tfrac12 m(\dot x^{2}+\dot y^{2})=\tfrac12 m\ell^{2}\dot\theta^{2}`},
+  {l:"Lagrangian",x:RAW`L=\tfrac12 m\ell^{2}\dot\theta^{2}+mg\ell\cos\theta`},
+  {l:"Momentum side of E–L",x:RAW`\frac{\partial L}{\partial\dot\theta}=m\ell^{2}\dot\theta\ \Rightarrow\ \frac{d}{dt}=m\ell^{2}\ddot\theta`},
+  {l:"Coordinate side of E–L",x:RAW`\frac{\partial L}{\partial\theta}=-mg\ell\sin\theta`},
+  {l:"Equation of motion",x:RAW`m\ell^{2}\ddot\theta+m g\ell\sin\theta=0\quad\Rightarrow\quad \ddot\theta+\frac{g}{\ell}\sin\theta=0`},
+  {l:"Small-angle limit",x:RAW`\sin\theta\approx\theta:\ \ \ddot\theta+\omega^{2}\theta=0,\quad \omega=\sqrt{g/\ell},\quad \tau=2\pi\sqrt{\ell/g}`},
+ ]},
+ dal:{t:"D'Alembert — tension does no virtual work",steps:[
+  {l:"Virtual displacement along arc",x:RAW`\delta\mathbf r=\ell\,\delta\theta\,\hat e_{\theta}\ \perp\ \hat e_{r}\ (\text{rod direction})`},
+  {l:"Constraint force drops out",x:RAW`\mathbf T\cdot\delta\mathbf r=0\ \ \text{(ideal constraint)}`},
+  {l:"D'Alembert projected on }e_\theta",x:RAW`(-mg\sin\theta-m\ell\ddot\theta)\,\ell\,\delta\theta=0\ \Rightarrow\ \ddot\theta+\tfrac{g}{\ell}\sin\theta=0`},
+ ]}},
+oscillator:{
+ m1:{t:"Euler–Lagrange: 2D Cartesian oscillator",steps:[
+  {l:"Lagrangian",x:RAW`L=\tfrac12 m(\dot x^{2}+\dot y^{2})-\tfrac12 k_{x}x^{2}-\tfrac12 k_{y}y^{2}`},
+  {l:"x-equation",x:RAW`\frac{d}{dt}(m\dot x)+k_{x}x=0\ \Rightarrow\ m\ddot x+k_{x}x=0`},
+  {l:"y-equation",x:RAW`m\ddot y+k_{y}y=0`},
+  {l:"Normal frequencies",x:RAW`\omega_{x}=\sqrt{k_{x}/m},\quad \omega_{y}=\sqrt{k_{y}/m}`},
+  {l:"Superposition → Lissajous",x:RAW`x=A\cos(\omega_{x}t+\alpha),\ y=B\cos(\omega_{y}t+\beta)\ \Rightarrow\ \text{closed orbits iff }\omega_{x}/\omega_{y}\in\mathbb Q`},
+ ]},
+ dal:{t:"D'Alembert in Cartesian form",steps:[
+  {l:"Principle",x:RAW`\sum_{i}\big(\mathbf F_{i}-m_{i}\ddot{\mathbf r}_{i}\big)\cdot\delta\mathbf r_{i}=0`},
+  {l:"Here (independent δx, δy)",x:RAW`(-k_{x}x-m\ddot x)\delta x+(-k_{y}y-m\ddot y)\delta y=0\ \Rightarrow\ \text{both coefficients vanish}`},
+ ]}},
+central:{
+ m1:{t:"Euler–Lagrange: central force F = −μm/r²",steps:[
+  {l:"Planarity",x:RAW`\boldsymbol\tau=\mathbf r\times\mathbf F=0\ \Rightarrow\ \mathbf L=\text{const}\ \Rightarrow\ \text{motion in a plane}\Rightarrow(r,\theta)`},
+  {l:"Kinetic energy (polar)",x:RAW`T=\tfrac12 m\big(\dot r^{2}+r^{2}\dot\theta^{2}\big)`},
+  {l:"Potential from the force law",x:RAW`F_{r}=-\frac{\partial U}{\partial r}=-\frac{\mu m}{r^{2}}\ \Rightarrow\ U=-\frac{\mu m}{r}`},
+  {l:"Radial E–L equation",x:RAW`m\ddot r-mr\dot\theta^{2}=-\frac{\mu m}{r^{2}}\ \Rightarrow\ \ddot r-r\dot\theta^{2}=-\frac{\mu}{r^{2}}`},
+  {l:"Angular E–L equation",x:RAW`\frac{d}{dt}\big(mr^{2}\dot\theta\big)=0\ \Rightarrow\ r^{2}\dot\theta=h=\text{const}`},
+  {l:"Kepler's second law",x:RAW`\frac{dA}{dt}=\tfrac12 r^{2}\dot\theta=\tfrac{h}{2}=\text{const (equal areas in equal times)}`},
+ ]},
+ dal:{t:"D'Alembert → Lagrange (why it works)",steps:[
+  {l:"Start",x:RAW`\sum_{i}(\mathbf F_{i}-m_{i}\ddot{\mathbf r}_{i})\cdot\delta\mathbf r_{i}=0,\quad \delta\mathbf r_{i}=\sum_{s}\frac{\partial\mathbf r_{i}}{\partial q_{s}}\delta q_{s}`},
+  {l:"Identity",x:RAW`\sum_{i}m_{i}\ddot{\mathbf r}_{i}\cdot\frac{\partial\mathbf r_{i}}{\partial q_{s}}=\frac{d}{dt}\frac{\partial T}{\partial\dot q_{s}}-\frac{\partial T}{\partial q_{s}}`},
+  {l:"Independent }δq_s",x:RAW`\Rightarrow\ \frac{d}{dt}\frac{\partial L}{\partial\dot q_{s}}-\frac{\partial L}{\partial q_{s}}=0`},
+ ]}},
+sphere:{
+ m1:{t:"Euler–Lagrange: particle on a sphere",steps:[
+  {l:"Constraint & DOF",x:RAW`r=a\ (\text{holonomic, scleronomic}),\qquad N_{\text{DOF}}=3-1=2\ \Rightarrow\ (\theta,\phi)`},
+  {l:"Kinetic energy on the surface",x:RAW`T=\tfrac12 ma^{2}\big(\dot\theta^{2}+\sin^{2}\!\theta\,\dot\phi^{2}\big)`},
+  {l:"Potential",x:RAW`U=mga\cos\theta,\qquad L=T-U`},
+  {l:"θ equation",x:RAW`ma^{2}\ddot\theta-ma^{2}\sin\theta\cos\theta\,\dot\phi^{2}-mga\sin\theta=0`},
+  {l:"Normalized",x:RAW`\ddot\theta=\sin\theta\cos\theta\,\dot\phi^{2}+\frac{g}{a}\sin\theta`},
+  {l:"φ equation (axisymmetry)",x:RAW`\frac{d}{dt}\big(ma^{2}\sin^{2}\!\theta\,\dot\phi\big)=0\ \Rightarrow\ p_{\phi}=\text{const}`},
+ ]},
+ dal:{t:"Virtual work on the surface",steps:[
+  {l:"Allowed displacements",x:RAW`\delta\mathbf r=a\,\delta\theta\,\hat e_{\theta}+a\sin\theta\,\delta\phi\,\hat e_{\phi}\ \ (\perp\hat e_{r})`},
+  {l:"Normal reaction does no work",x:RAW`\mathbf N=N\hat e_{r}\ \Rightarrow\ \mathbf N\cdot\delta\mathbf r=0`},
+ ]}},
+cylbox:{
+ m1:{t:"Euler–Lagrange: cylindrical coordinates",steps:[
+  {l:"Kinetic energy",x:RAW`T=\tfrac12 m\big(\dot r^{2}+r^{2}\dot\theta^{2}+\dot z^{2}\big),\qquad U=mgz`},
+  {l:"r equation",x:RAW`\ddot r-r\dot\theta^{2}=0\ \ (\text{free flight, centrifugal term})`},
+  {l:"θ equation",x:RAW`\frac{d}{dt}(r^{2}\dot\theta)=0\ \Rightarrow\ p_{\theta}=\text{const between impacts}`},
+  {l:"z equation",x:RAW`\ddot z=-g`},
+  {l:"Unilateral constraints",x:RAW`r\le R,\ 0\le z\le H:\ \text{impulsive reflections conserve }E\text{ at }e=1`},
+ ]},
+ dal:{t:"Constraint classification",steps:[
+  {l:"Holonomic",x:RAW`f(q_{1},\dots,q_{N},t)=0\ \ \text{(equality, integrable)}`},
+  {l:"Non-holonomic (example: rolling disk)",x:RAW`\dot x-R\dot\theta\cos\phi=0,\quad \dot y-R\dot\theta\sin\phi=0\ \ \text{(linear in }\dot q,\text{ not integrable)}`},
+  {l:"This system",x:RAW`\text{bounds }r\le R,\ 0\le z\le H\text{ are unilateral inequalities — active only at impact.}`},
+ ]}},
+};
+
+/* Hamiltonian data per system */
+const HAM_SYS={
+freefall:{steps:[
+ {l:"Momentum & Legendre transform",x:RAW`p=\frac{\partial L}{\partial\dot z}=m\dot z,\qquad H=p\dot z-L=\frac{p^{2}}{2m}+mgz=T+U`},
+ {l:"Hamilton's equations",x:RAW`\dot z=\frac{\partial H}{\partial p}=\frac{p}{m},\qquad \dot p=-\frac{\partial H}{\partial z}=-mg`},
+ {l:"Check",x:RAW`\ddot z=\dot p/m=-g\ \ \checkmark`}]},
+pendulum:{steps:[
+ {l:"Canonical momentum",x:RAW`p_{\theta}=\frac{\partial L}{\partial\dot\theta}=m\ell^{2}\dot\theta\ \ (\theta\text{ not cyclic})`},
+ {l:"Hamiltonian (scleronomic ⇒ H = E)",x:RAW`H=\frac{p_{\theta}^{2}}{2m\ell^{2}}-mg\ell\cos\theta`},
+ {l:"Canonical equations",x:RAW`\dot\theta=\frac{p_{\theta}}{m\ell^{2}},\qquad \dot p_{\theta}=-mg\ell\sin\theta`},
+ {l:"Phase-space geometry",x:RAW`\text{orbits = contours of }H;\ \text{separatrix at }E=+mg\ell\text{ (inverted position)}`}]},
+oscillator:{steps:[
+ {l:"Momenta",x:RAW`p_{x}=m\dot x,\quad p_{y}=m\dot y`},
+ {l:"Hamiltonian",x:RAW`H=\frac{p_{x}^{2}+p_{y}^{2}}{2m}+\tfrac12 k_{x}x^{2}+\tfrac12 k_{y}y^{2}`},
+ {l:"Four canonical equations",x:RAW`\dot x=\frac{p_{x}}{m},\ \dot y=\frac{p_{y}}{m},\ \dot p_{x}=-k_{x}x,\ \dot p_{y}=-k_{y}y`}]},
+central:{steps:[
+ {l:"Momenta — θ is cyclic",x:RAW`p_{r}=m\dot r,\qquad p_{\theta}=mr^{2}\dot\theta=\ell=\text{const}`},
+ {l:"Hamiltonian",x:RAW`H=\frac{p_{r}^{2}}{2m}+\frac{p_{\theta}^{2}}{2mr^{2}}-\frac{\mu m}{r}`},
+ {l:"Canonical equations",x:RAW`\dot r=\frac{p_{r}}{m},\quad \dot p_{r}=\frac{p_{\theta}^{2}}{mr^{3}}-\frac{\mu m}{r^{2}},\quad \dot\theta=\frac{p_{\theta}}{mr^{2}},\quad \dot p_{\theta}=0`},
+ {l:"Routhian reduction (ignore θ)",x:RAW`R(r,\dot r;p_{\theta})=L-p_{\theta}\dot\theta=\tfrac12 m\dot r^{2}-\underbrace{\Big(\frac{p_{\theta}^{2}}{2mr^{2}}-\frac{\mu m}{r}\Big)}_{V_{\text{eff}}(r)}`},
+ {l:"Routh's equation for r",x:RAW`\frac{d}{dt}\frac{\partial R}{\partial\dot r}-\frac{\partial R}{\partial r}=0\ \Rightarrow\ m\ddot r=\frac{p_{\theta}^{2}}{mr^{3}}-\frac{\mu m}{r^{2}}`},
+ {l:"Circular orbit",x:RAW`\frac{\partial V_{\text{eff}}}{\partial r}=0\ \Rightarrow\ r_{c}=\frac{p_{\theta}^{2}}{\mu m^{2}},\qquad v_{c}=\sqrt{\frac{\mu}{r_{c}}}\ \ (\text{try }\beta=1)`}]},
+sphere:{steps:[
+ {l:"Momenta — φ is cyclic",x:RAW`p_{\theta}=ma^{2}\dot\theta,\qquad p_{\phi}=ma^{2}\sin^{2}\!\theta\,\dot\phi=\text{const}`},
+ {l:"Hamiltonian",x:RAW`H=\frac{p_{\theta}^{2}}{2ma^{2}}+\frac{p_{\phi}^{2}}{2ma^{2}\sin^{2}\!\theta}+mga\cos\theta`},
+ {l:"Canonical equations",x:RAW`\dot\theta=\frac{p_{\theta}}{ma^{2}},\quad \dot\phi=\frac{p_{\phi}}{ma^{2}\sin^{2}\!\theta},\quad \dot p_{\theta}=\frac{p_{\phi}^{2}\cos\theta}{ma^{2}\sin^{3}\!\theta}-mga\sin\theta,\quad \dot p_{\phi}=0`},
+ {l:"Routhian (ignore φ)",x:RAW`R(\theta,\dot\theta;p_{\phi})=\tfrac12 ma^{2}\dot\theta^{2}-\underbrace{\Big(\frac{p_{\phi}^{2}}{2ma^{2}\sin^{2}\!\theta}+mga\cos\theta\Big)}_{V_{\text{eff}}(\theta)}`},
+ {l:"Routh's equation",x:RAW`ma^{2}\ddot\theta=-\frac{\partial V_{\text{eff}}}{\partial\theta}=\frac{p_{\phi}^{2}\cos\theta}{ma^{2}\sin^{3}\!\theta}+mga\sin\theta`}]},
+cylbox:{steps:[
+ {l:"Momenta",x:RAW`p_{r}=m\dot r,\quad p_{\theta}=mr^{2}\dot\theta,\quad p_{z}=m\dot z`},
+ {l:"Hamiltonian",x:RAW`H=\frac{p_{r}^{2}}{2m}+\frac{p_{\theta}^{2}}{2mr^{2}}+\frac{p_{z}^{2}}{2m}+mgz`},
+ {l:"Canonical equations (between impacts)",x:RAW`\dot p_{\theta}=-\frac{\partial H}{\partial\theta}=0\ \ (\theta\text{ cyclic}),\qquad \dot p_{z}=-mg`},
+ {l:"Impacts",x:RAW`\text{elastic wall reflections preserve }H\ (e=1)`}]},
+};
+
+/* shared reference sections */
+const REF={
+ coordGallery(){return[
+  ["1D / Cartesian (2D, 3D)",RAW`T=\tfrac12 m\sum_{i}\dot x_{i}^{2}\ \Rightarrow\ \frac{d}{dt}(m\dot x_{i})=-\frac{\partial U}{\partial x_{i}}\ \ \text{(Newton recovered)}`],
+  ["Plane polar (r, θ)",RAW`T=\tfrac12 m(\dot r^{2}+r^{2}\dot\theta^{2}):\quad m(\ddot r-r\dot\theta^{2})=F_{r},\ \ \frac{d}{dt}(mr^{2}\dot\theta)=rF_{\theta}`],
+  ["Cylindrical (r, θ, z)",RAW`T=\tfrac12 m(\dot r^{2}+r^{2}\dot\theta^{2}+\dot z^{2})`],
+  ["Spherical (r, θ, φ)",RAW`T=\tfrac12 m\big(\dot r^{2}+r^{2}\dot\theta^{2}+r^{2}\sin^{2}\!\theta\,\dot\phi^{2}\big)`]]},
+ hamiltonPrinciple(){return[
+  ["Action functional",RAW`\delta S=\delta\int_{t_{1}}^{t_{2}}L(q,\dot q,t)\,dt=0,\qquad \delta q(t_{1})=\delta q(t_{2})=0`],
+  ["Expand & integrate by parts",RAW`\delta S=\int\Big(\frac{\partial L}{\partial q}\delta q+\frac{\partial L}{\partial\dot q}\delta\dot q\Big)dt=\int\Big[\frac{\partial L}{\partial q}-\frac{d}{dt}\frac{\partial L}{\partial\dot q}\Big]\delta q\,dt=0`],
+  ["Fundamental lemma",RAW`\forall\,\delta q\ \Rightarrow\ \frac{d}{dt}\frac{\partial L}{\partial\dot q}-\frac{\partial L}{\partial q}=0`]]},
+ multipliers(){return[
+  ["General form",RAW`\frac{d}{dt}\frac{\partial L}{\partial\dot q_{s}}-\frac{\partial L}{\partial q_{s}}=\sum_{a}\lambda_{a}\frac{\partial f_{a}}{\partial q_{s}}`],
+  ["Pendulum in Cartesian, }f=x^{2}+y^{2}-\ell^{2}",RAW`m\ddot x=2\lambda x,\qquad m\ddot y=2\lambda y-mg`],
+  ["Differentiate constraint twice",RAW`x\ddot x+y\ddot y+\dot x^{2}+\dot y^{2}=0\ \Rightarrow\ \lambda=\frac{m(gy-v^{2})}{2\ell^{2}}`],
+  ["Tension recovered",RAW`T=-2\lambda\ell=\frac{mv^{2}}{\ell}+mg\cos\theta\ \ \checkmark`]]},
+ genFns:{
+  F1:{rel:RAW`p=\frac{\partial F_{1}}{\partial q},\qquad P=-\frac{\partial F_{1}}{\partial Q},\qquad K=H+\frac{\partial F_{1}}{\partial t}`,
+   ex:"Oscillator → action–angle",steps:[
+   {l:"Choose",x:RAW`F_{1}(q,Q)=\tfrac12 m\omega q^{2}\cot Q`},
+   {l:"Old momentum",x:RAW`p=\frac{\partial F_{1}}{\partial q}=m\omega q\cot Q`},
+   {l:"New momentum",x:RAW`P=-\frac{\partial F_{1}}{\partial Q}=\tfrac12 m\omega q^{2}\csc^{2}Q=\frac{p^{2}+m^{2}\omega^{2}q^{2}}{2m\omega}=\frac{H_{\text{osc}}}{\omega}`},
+   {l:"New Hamiltonian",x:RAW`K=\omega P\ \Rightarrow\ \dot Q=\frac{\partial K}{\partial P}=\omega,\ \ \dot P=0`},
+   {l:"Solution by quadrature",x:RAW`P=\text{const},\quad Q=\omega t+Q_{0}\ \ \checkmark`}]},
+  F2:{rel:RAW`p=\frac{\partial F_{2}}{\partial q},\qquad Q=\frac{\partial F_{2}}{\partial P},\qquad K=H+\frac{\partial F_{2}}{\partial t}`,
+   ex:"Point transformation",steps:[
+   {l:"Choose",x:RAW`F_{2}(q,P)=\tfrac12 q^{2}P\qquad(\text{note }F_{2}=qP\text{ gives the identity map})`},
+   {l:"Old momentum",x:RAW`p=\frac{\partial F_{2}}{\partial q}=qP\ \Rightarrow\ P=\frac{p}{q}`},
+   {l:"New coordinate",x:RAW`Q=\frac{\partial F_{2}}{\partial P}=\frac{q^{2}}{2}`},
+   {l:"Canonicality check",x:RAW`\{Q,P\}_{q,p}=\frac{\partial Q}{\partial q}\frac{\partial P}{\partial p}=q\cdot\frac{1}{q}=1\ \ \checkmark`}]},
+  F3:{rel:RAW`q=-\frac{\partial F_{3}}{\partial p},\qquad P=-\frac{\partial F_{3}}{\partial Q},\qquad K=H+\frac{\partial F_{3}}{\partial t}`,
+   ex:"Legendre mirror of F₁ (m = 1)",steps:[
+   {l:"Choose",x:RAW`F_{3}(p,Q)=-\frac{p^{2}}{2\omega}\tan Q`},
+   {l:"Old coordinate",x:RAW`q=-\frac{\partial F_{3}}{\partial p}=\frac{p}{\omega}\tan Q\ \Rightarrow\ p=\omega q\cot Q`},
+   {l:"New momentum",x:RAW`P=-\frac{\partial F_{3}}{\partial Q}=\frac{p^{2}}{2\omega}\sec^{2}Q=\frac{p^{2}+\omega^{2}q^{2}}{2\omega}`},
+   {l:"Same action–angle map as F₁",x:RAW`K=\omega P\ \ \checkmark`}]},
+  F4:{rel:RAW`q=-\frac{\partial F_{4}}{\partial p},\qquad Q=\frac{\partial F_{4}}{\partial P},\qquad K=H+\frac{\partial F_{4}}{\partial t}`,
+   ex:"Exchange transformation",steps:[
+   {l:"Choose",x:RAW`F_{4}(p,P)=-pP`},
+   {l:"Relations",x:RAW`q=-\frac{\partial F_{4}}{\partial p}=P,\qquad Q=\frac{\partial F_{4}}{\partial P}=-p`},
+   {l:"Swaps coordinate ↔ momentum",x:RAW`\{Q,P\}_{q,p}=(-1)(-1)\cdot\{p,p\}+\dots=\{p,q\}\cdot(-1)=1\ \ \checkmark`}]},
+ },
+ bracketTheory(){return[
+  ["Definition",RAW`\{u,v\}_{q,p}=\sum_{s}\Big(\frac{\partial u}{\partial q_{s}}\frac{\partial v}{\partial p_{s}}-\frac{\partial u}{\partial p_{s}}\frac{\partial v}{\partial q_{s}}\Big)`],
+  ["Fundamental brackets",RAW`\{q_{i},q_{j}\}=0,\quad \{p_{i},p_{j}\}=0,\quad \{q_{i},p_{j}\}=\delta_{ij}`],
+  ["Antisymmetry & bilinearity",RAW`\{u,v\}=-\{v,u\}\ \ \text{(immediate from definition)}`],
+  ["Leibniz rule",RAW`\{uv,w\}=u\{v,w\}+\{u,w\}v`],
+  ["Jacobi identity",RAW`\{u,\{v,w\}\}+\{v,\{w,u\}\}+\{w,\{u,v\}\}=0`],
+  ["Equations of motion",RAW`\dot f=\{f,H\}+\frac{\partial f}{\partial t}\ \Rightarrow\ \{f,H\}=0\ \Leftrightarrow\ f\text{ is a constant of motion}`],
+  ["Lagrange bracket (dual)",RAW`[u,v]=\sum_{s}\Big(\frac{\partial q_{s}}{\partial u}\frac{\partial p_{s}}{\partial v}-\frac{\partial p_{s}}{\partial u}\frac{\partial q_{s}}{\partial v}\Big);\ \ (Q,P)\text{ canonical}\Leftrightarrow[Q_{i},P_{j}]=\delta_{ij}`]]},
+};
+
+/* ================================================================
+   §4  THREE.JS STAGE
+================================================================ */
+let renderer,scene,camera,controls,sysGroup,gridHelper,axesHelper;
+let R={}; // runtime refs: particle, trail, arrows, frameArrows, extras
+const MAXT=900;
+
+function threeInit(){
+  const stage=$("stage");
+  renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  stage.appendChild(renderer.domElement);
+  scene=new THREE.Scene();
+  camera=new THREE.PerspectiveCamera(50,1,.1,600);
+  scene.add(new THREE.HemisphereLight(0xcfe0ff,0x243149,.9));
+  const dl=new THREE.DirectionalLight(0xffffff,.75);dl.position.set(6,12,7);scene.add(dl);
+  if(!THREE.OrbitControls){ /* minimal fallback orbit control */
+    THREE.OrbitControls=function(cam,dom){this.target=new THREE.Vector3();
+      const sph=new THREE.Spherical().setFromVector3(cam.position.clone().sub(this.target));
+      let down=false,px=0,py=0;const scope=this;
+      const apply=()=>{cam.position.setFromSpherical(sph).add(scope.target);cam.lookAt(scope.target)};
+      dom.addEventListener("pointerdown",e=>{down=true;px=e.clientX;py=e.clientY});
+      addEventListener("pointermove",e=>{if(!down)return;sph.theta-=(e.clientX-px)*.005;sph.phi=clamp(sph.phi-(e.clientY-py)*.005,.05,Math.PI-.05);px=e.clientX;py=e.clientY;apply()});
+      addEventListener("pointerup",()=>down=false);
+      dom.addEventListener("wheel",e=>{e.preventDefault();sph.radius=clamp(sph.radius*(e.deltaY>0?1.1:.9),2,120);apply()},{passive:false});
+      this.update=()=>{};};
+  }
+  controls=new THREE.OrbitControls(camera,renderer.domElement);
+  controls.enableDamping=true;controls.dampingFactor=.08;
+  axesHelper=new THREE.AxesHelper(2.6);axesHelper.visible=false;scene.add(axesHelper);
+  makeGrid();
+  new ResizeObserver(()=>{
+    const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;
+    renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+  }).observe(stage);
+}
+function makeGrid(){
+  if(gridHelper)scene.remove(gridHelper);
+  const dark=document.documentElement.dataset.theme==="dark";
+  gridHelper=new THREE.GridHelper(26,26,dark?0x33456b:0xb6c4da,dark?0x1c2942:0xd4deec);
+  gridHelper.material.transparent=true;gridHelper.material.opacity=dark?.5:.75;
+  scene.add(gridHelper);
+}
+function mkArrow(color,len=1){return new THREE.ArrowHelper(new THREE.Vector3(1,0,0),new THREE.Vector3(),len,color,.18,.09)}
+
+function buildScene(key){
+  const sys=SYS[key],P=sim.P;
+  if(sysGroup)scene.remove(sysGroup);
+  sysGroup=new THREE.Group();scene.add(sysGroup);
+  R={extras:[]};
+  // particle
+  const geo=new THREE.SphereGeometry(.15,20,14);
+  const mat=new THREE.MeshStandardMaterial({color:sys.accent,emissive:sys.accent,emissiveIntensity:.35,roughness:.4});
+  R.particle=new THREE.Mesh(geo,mat);sysGroup.add(R.particle);
+  // trail
+  const tp=new Float32Array(MAXT*3),tg=new THREE.BufferGeometry();
+  tg.setAttribute("position",new THREE.BufferAttribute(tp,3));tg.setDrawRange(0,0);
+  R.trail={geo:tg,arr:tp,n:0,line:new THREE.Line(tg,new THREE.LineBasicMaterial({color:sys.accent,transparent:true,opacity:.8}))};
+  sysGroup.add(R.trail.line);
+  // vectors
+  R.velA=mkArrow(0x38bdf8);R.frcA=mkArrow(0xfb7185);
+  R.frameA=[mkArrow(0xfbbf24,.9),mkArrow(0xc084fc,.9),mkArrow(0x34d399,.9)];
+  [R.velA,R.frcA,...R.frameA].forEach(a=>sysGroup.add(a));
+
+  if(key==="pendulum"){
+    const pz=P.l+.35;
+    R.pivot=new THREE.Mesh(new THREE.SphereGeometry(.09,12,10),new THREE.MeshStandardMaterial({color:0x94a3b8}));
+    R.pivot.position.set(0,pz,0);sysGroup.add(R.pivot);
+    const rg=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]);
+    R.rod=new THREE.Line(rg,new THREE.LineBasicMaterial({color:0x94a3b8}));sysGroup.add(R.rod);
+    const arc=new THREE.EllipseCurve(0,pz,P.l,P.l,-Math.PI/2-1.35,-Math.PI/2+1.35,false,0);
+    const pts=arc.getPoints(60).map(p=>new THREE.Vector3(p.x,p.y,0));
+    R.extras.push(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:sys.accent,transparent:true,opacity:.22})));
+    sysGroup.add(R.extras[0]);
+  }
+  if(key==="central"){
+    const sun=new THREE.Mesh(new THREE.SphereGeometry(.5,24,18),new THREE.MeshBasicMaterial({color:0xffc24d}));
+    sysGroup.add(sun);
+    const pl=new THREE.PointLight(0xffc24d,1.4,80);sysGroup.add(pl);
+  }
+  if(key==="sphere"){
+    R.wire=new THREE.Mesh(new THREE.SphereGeometry(P.a,28,18),new THREE.MeshBasicMaterial({color:sys.accent,wireframe:true,transparent:true,opacity:.16}));
+    sysGroup.add(R.wire);
+  }
+  if(key==="cylbox"){
+    const wall=new THREE.Mesh(new THREE.CylinderGeometry(P.R,P.R,P.H,44,1,true),
+      new THREE.MeshBasicMaterial({color:sys.accent,transparent:true,opacity:.06,side:THREE.DoubleSide}));
+    wall.position.y=P.H/2;sysGroup.add(wall);R.wall=wall;
+    for(const yy of[0,P.H]){
+      const c=new THREE.EllipseCurve(0,0,P.R,P.R,0,2*Math.PI).getPoints(72).map(p=>new THREE.Vector3(p.x,yy,p.y));
+      const ring=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(c),new THREE.LineBasicMaterial({color:sys.accent,transparent:true,opacity:.5}));
+      sysGroup.add(ring);
+    }
+  }
+  if(key==="oscillator"){
+    const wm=new THREE.MeshBasicMaterial({color:0x94a3b8,transparent:true,opacity:.12,side:THREE.DoubleSide});
+    for(const sx of[-2.6,2.6]){const w=new THREE.Mesh(new THREE.PlaneGeometry(.06,1.6,1,1),wm);
+      const wp=new THREE.Mesh(new THREE.PlaneGeometry(4.4,1.1),wm);wp.rotation.x=Math.PI/2;
+      w.position.set(sx,.55,0);wp.position.set(sx,.55,0);wp.rotation.z=Math.PI/2;wp.scale.set(1,1,1);
+      sysGroup.add(w);}
+    const sg=()=>new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineBasicMaterial({color:0x94a3b8}));
+    R.sprA=sg();R.sprB=sg();sysGroup.add(R.sprA,R.sprB);
+  }
+  if(key==="freefall"){
+    const pts=[new THREE.Vector3(0,0,0),new THREE.Vector3(0,13,0)];
+    const guide=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x94a3b8,transparent:true,opacity:.3}));
+    sysGroup.add(guide);
+  }
+  const cam=sys.camera;camera.position.set(...cam.pos);controls.target.set(...cam.tgt);controls.update();
+  R.trail.n=0;R.trail.geo.setDrawRange(0,0);
+}
+function trailPush(v){
+  const T=R.trail;if(!T)return;
+  if(T.n===MAXT){T.arr.copyWithin(0,MAXT/2*3);T.n=MAXT/2;}
+  T.arr.set([v.x,v.y,v.z],T.n*3);T.n++;
+  T.geo.setDrawRange(0,T.n);T.geo.attributes.position.needsUpdate=true;
+}
+
+/* numerical velocity / acceleration in three-space */
+function posOf(key,s){return V3(SYS[key].pos3(s))}
+function velOf(key,s){
+  const sys=SYS[key],e=5e-4,sp=s.slice(),sm=s.slice();
+  for(const[qi,qdi]of sys.qPairs){sp[qi]+=s[qdi]*e;sm[qi]-=s[qdi]*e;}
+  return posOf(key,sp).sub(posOf(key,sm)).multiplyScalar(1/(2*e));
+}
+function accOf(key,s){
+  const e=1e-3,s1=s.slice();rk4(SYS[key],s1,sim.P,e);
+  return velOf(key,s1).sub(velOf(key,s)).multiplyScalar(1/e);
+}
+function setArrow(a,origin,vec,scale,minLen=.03){
+  const v=vec.clone().multiplyScalar(scale);const len=v.length();
+  if(len<minLen){a.visible=false;return;}
+  a.visible=true;a.position.copy(origin);a.setDirection(v.normalize());
+  a.setLength(Math.min(len,4.5),.2,.1);
+}
+
+/* ================================================================
+   §5  SIMULATION ENGINE (RK4)
+================================================================ */
+const sim={key:"pendulum",P:{},s:[],t:0,playing:false,E0:0,speed:1,halted:""};
+
+function rk4(sys,s,P,h){
+  const n=s.length;
+  const k1=sys.deriv(s,P);
+  const s2=s.map((v,i)=>v+.5*h*k1[i]),k2=sys.deriv(s2,P);
+  const s3=s.map((v,i)=>v+.5*h*k2[i]),k3=sys.deriv(s3,P);
+  const s4=s.map((v,i)=>v+h*k3[i]),k4=sys.deriv(s4,P);
+  for(let i=0;i<n;i++)s[i]+=h/6*(k1[i]+2*k2[i]+2*k3[i]+k4[i]);
+}
+function rebuildParams(){
+  const sys=SYS[sim.key];sim.P={};
+  sys.params.forEach(p=>sim.P[p.k]=p.def);
+  sys.ics.forEach(p=>sim.P[p.k]=p.def);
+  if(sim.key==="pendulum")SYS.pendulum._l=sim.P.l;
+  if(sim.key==="sphere")SYS.sphere._a=sim.P.a;
+}
+function resetSim(){
+  const sys=SYS[sim.key];
+  sim.s=sys.init(sim.P);sim.t=0;sim.halted="";
+  const en=sys.energy(sim.s,sim.P);sim.E0=en.E;
+  if(R.trail){R.trail.n=0;R.trail.geo.setDrawRange(0,0);}
+  chartPhase.reset();chartEnergy.reset();
+  setPlaying(false);setStatus("paused");
+  updateHUD(true);
+}
+sim.halt=function(msg){sim.halted=msg;setPlaying(false);setStatus("warn",msg)};
+
+function integrate(dt){
+  const sys=SYS[sim.key];
+  const steps=Math.max(1,Math.ceil(dt/.002)),h=dt/steps;
+  for(let i=0;i<steps;i++){
+    rk4(sys,sim.s,sim.P,h);
+    if(sys.collide&&sys.collide(sim.s,sim.P))return;
+  }
+  sim.t+=dt;
+}
+function setPlaying(v){
+  sim.playing=v&&!sim.halted;
+  $("btnPlay").textContent=sim.playing?"❚❚":"▶";
+  if(!sim.halted)setStatus(sim.playing?"running":"paused");
+}
+function setStatus(mode,txt){
+  const c=$("statusChip");c.className=mode==="running"?"run":mode==="warn"?"warn":"";
+  $("statusTxt").textContent=txt||(mode==="running"?"integrating":mode==="warn"?"halted":"paused");
+}
+
+/* ================================================================
+   §6  CHART ENGINE (HTML5 Canvas, real-time)
+================================================================ */
+let PAL={};
+function refreshPalette(){
+  const cs=getComputedStyle(document.documentElement);
+  PAL={grid:cs.getPropertyValue("--grid").trim(),tick:cs.getPropertyValue("--tick").trim(),
+       ink:cs.getPropertyValue("--ink").trim(),amb:cs.getPropertyValue("--amb").trim(),
+       grn:cs.getPropertyValue("--grn").trim(),cyn:cs.getPropertyValue("--cyn").trim()};
+  makeGrid&&renderer&&makeGrid();
+}
+refreshPalette();
+
+function niceTicks(min,max,n=4){
+  const span=max-min;if(span<=0)return{out:[min],step:1};
+  const raw=span/n,mag=Math.pow(10,Math.floor(Math.log10(raw))),norm=raw/mag;
+  const step=(norm<1.5?1:norm<3.5?2:norm<7.5?5:10)*mag;
+  const out=[];for(let t=Math.ceil(min/step)*step;t<=max+step*1e-6;t+=step)out.push(t);
+  return{out,step};
+}
+class RChart{
+  constructor(cfg){this.cfg=cfg;this.reset();}
+  reset(){this.X=[];this.Y=this.cfg.series.map(()=>[]);this.rx=null;this.ry=null;}
+  push(x,ys){
+    this.X.push(x);ys.forEach((v,i)=>this.Y[i].push(v));
+    const M=this.cfg.max||1600;
+    if(this.X.length>M){const k=this.X.length-M;this.X.splice(0,k);this.Y.forEach(a=>a.splice(0,k));}
+    if(this.cfg.window&&this.X.length>30){
+      const lim=x-this.cfg.window;let k=0;while(k<this.X.length&&this.X[k]<lim)k++;
+      if(k>0){this.X.splice(0,k);this.Y.forEach(a=>a.splice(0,k));}
+    }
+  }
+  draw(cv){
+    const ctx=cv.getContext("2d"),w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;
+    const d=Math.min(devicePixelRatio||1,2);
+    if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d);}
+    ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h);
+    const mL=46,mR=12,mT=12,mB=24,pw=w-mL-mR,ph=h-mT-mB;
+    let xmin=1/0,xmax=-1/0,ymin=1/0,ymax=-1/0;
+    for(let i=0;i<this.X.length;i++){
+      const x=this.X[i];if(x<xmin)xmin=x;if(x>xmax)xmax=x;
+      for(let s=0;s<this.Y.length;s++){const v=this.Y[s][i];if(v<ymin)ymin=v;if(v>ymax)ymax=v;}
+    }
+    ctx.font='10px "IBM Plex Mono",monospace';
+    if(!isFinite(xmin)){ctx.fillStyle=PAL.tick;ctx.textAlign="center";
+      ctx.fillText("press ▶ to integrate",w/2,h/2);return;}
+    if(xmax-xmin<1e-9){xmin-=1;xmax+=1}
+    if(ymax-ymin<1e-9){ymin-=1;ymax+=1}
+    const pad=(ymax-ymin)*.14;ymin-=pad;ymax+=pad;
+    if(this.cfg.zeroY){ymin=Math.min(ymin,0);ymax=Math.max(ymax,0);}
+    const tgt=[[xmin,xmax],[ymin,ymax]];
+    [this.rx,this.ry]=tgt.map((t,i)=>{const p=i===0?this.rx:this.ry;if(!p)return t;
+      const lo=t[0]<p[0]?t[0]:p[0]+(t[0]-p[0])*.06, hi=t[1]>p[1]?t[1]:p[1]+(t[1]-p[1])*.06;return[lo,hi]});
+    [xmin,xmax]=this.rx;[ymin,ymax]=this.ry;
+    const X=x=>mL+(x-xmin)/(xmax-xmin)*pw, Y=y=>mT+(ymax-y)/(ymax-ymin)*ph;
+    ctx.strokeStyle=PAL.grid;ctx.lineWidth=1;ctx.fillStyle=PAL.tick;
+    const tx=niceTicks(xmin,xmax,5),ty=niceTicks(ymin,ymax,4);
+    ctx.textAlign="center";
+    for(const t of tx.out){const px=X(t);ctx.beginPath();ctx.moveTo(px,mT);ctx.lineTo(px,mT+ph);ctx.stroke();
+      ctx.fillText(fmt(t,tx.step<.05?3:tx.step<1?2:1),px,h-8);}
+    ctx.textAlign="right";
+    for(const t of ty.out){const py=Y(t);ctx.beginPath();ctx.moveTo(mL,py);ctx.lineTo(mL+pw,py);ctx.stroke();
+      ctx.fillText(fmt(t,ty.step<.05?3:ty.step<1?2:1),mL-6,py+3);}
+    ctx.save();ctx.beginPath();ctx.rect(mL,mT,pw,ph);ctx.clip();
+    this.cfg.series.forEach((s,si)=>{
+      ctx.strokeStyle=s.color;ctx.lineWidth=1.6;ctx.setLineDash(s.dash||[]);
+      ctx.beginPath();
+      for(let i=0;i<this.X.length;i++){const px=X(this.X[i]),py=Y(this.Y[si][i]);i?ctx.lineTo(px,py):ctx.moveTo(px,py);}
+      ctx.stroke();ctx.setLineDash([]);
+      if(this.X.length){const lx=X(this.X[this.X.length-1]),ly=Y(this.Y[si][this.X.length-1]);
+        ctx.fillStyle=s.color;ctx.beginPath();ctx.arc(lx,ly,2.6,0,6.29);ctx.fill();}
+    });
+    ctx.restore();
+    // legend
+    ctx.textAlign="left";let lx=mL+8;
+    this.cfg.series.forEach(s=>{ctx.fillStyle=s.color;ctx.fillRect(lx,mT+4,10,3);
+      ctx.fillStyle=PAL.tick;ctx.fillText(s.name,lx+14,mT+9);lx+=ctx.measureText(s.name).width+34;});
+  }
+}
+let chartPhase,chartEnergy,chartMode="phase";
+function chartsInit(){
+  chartPhase=new RChart({max:2200,series:[{name:"orbit",color:SYS[sim.key].accent}]});
+  chartEnergy=new RChart({window:26,zeroY:true,series:[
+    {name:"T",color:PAL.amb||"#f59e0b"},{name:"U",color:"#22c55e"},{name:"E",color:"#94a3b8",dash:[5,4]}]});
+}
+function setChartMode(m){
+  chartMode=m;
+  $("ctPhase").classList.toggle("on",m==="phase");
+  $("ctEnergy").classList.toggle("on",m==="energy");
+  updateChartNote();
+}
+function updateChartNote(){
+  const sys=SYS[sim.key],ph=sys.phase(sim.s,sim.P);
+  $("chartNote").textContent=chartMode==="phase"?`${ph.y}  vs  ${ph.x}`:"T,U,E vs t · window 26 s";
+}
+
+/* ================================================================
+   §7  UI BUILDERS
+================================================================ */
+function sliderRow(parent,def,val,cb){
+  const lab=document.createElement("label");lab.className="fld";
+  lab.innerHTML=`${def.l} <span class="mono" style="color:var(--faint)">(${def.u||"—"})</span>`;
+  parent.appendChild(lab);
+  const row=document.createElement("div");row.className="srow";
+  const inp=document.createElement("input");
+  Object.assign(inp,{type:"range",min:def.min,max:def.max,step:def.step,value:val});
+  const out=document.createElement("output");out.textContent=(+val).toFixed(def.step<.1?2:def.step<1?1:0);
+  inp.addEventListener("input",()=>{out.textContent=(+inp.value).toFixed(def.step<.1?2:def.step<1?1:0);cb(+inp.value,inp);});
+  row.append(inp,out);parent.appendChild(row);
+  return inp;
+}
+function buildControls(){
+  const sys=SYS[sim.key];
+  $("sysDesc").textContent=sys.desc;
+  const pl=$("paramsList");pl.innerHTML="";
+  sys.params.forEach(p=>{
+    sliderRow(pl,p,sim.P[p.k],v=>{sim.P[p.k]=v;
+      if(sim.key==="pendulum")SYS.pendulum._l=sim.P.l;
+      if(sim.key==="sphere"){SYS.sphere._a=sim.P.a;if(R.wire)R.wire.scale.setScalar(sim.P.a);}
+      if(sim.key==="cylbox"&&R.wall){R.wall.scale.set(sim.P.R/SYS.cylbox.defR||1,1,1);buildScene(sim.key);updateVisual(0,true);}
+      const en=sys.energy(sim.s,sim.P);sim.E0=en.E;});
+  });
+  const il=$("icList");il.innerHTML="";
+  sys.ics.forEach(p=>{
+    sliderRow(il,p,sim.P[p.k],v=>{sim.P[p.k]=v;});
+  });
+  const ex=$("icExtra");ex.innerHTML="";
+  if(sim.key==="central"){
+    const b=document.createElement("button");b.className="miniBtn";b.textContent="◉ circularize (β = 1, ṙ₀ = 0)";
+    b.onclick=()=>{sim.P.beta=1;sim.P.vr0=0;buildControls();resetSim();};
+    ex.appendChild(b);
+  }
+  updateChartNote();
+}
+function buildSysSelect(){
+  const sel=$("sysSel");sel.innerHTML="";
+  SYS_ORDER.forEach(k=>{const o=document.createElement("option");o.value=k;o.textContent=SYS[k].name;sel.appendChild(o);});
+  sel.value=sim.key;
+  sel.onchange=()=>{sim.key=sel.value;rebuildParams();buildControls();buildScene(sim.key);resetSim();buildModuleCard();buildProofs();};
+}
+
+/* HUD */
+let hudRows=[];
+function buildHUD(){
+  const sys=SYS[sim.key];
+  $("hudName").textContent=sys.name;
+  $("hudCoord").textContent=sys.coordSys;
+  const hr=$("hudRows");hr.innerHTML="";hudRows=[];
+  sys.qPairs.forEach(([qi,qdi],i)=>{
+    for(const[lab,idx]of[["q"+i,qi],["q̇"+i,qdi]]){
+      const r=document.createElement("div");r.className="row";
+      r.innerHTML=`<span>${lab}</span><b>—</b>`;hr.appendChild(r);
+      hudRows.push({el:r.lastChild,idx});
+    }
+  });
+  updateLegend();
+}
+function updateLegend(){
+  const sys=SYS[sim.key],L=$("legend");L.innerHTML="";
+  const add=(c,t)=>{const s=document.createElement("span");s.innerHTML=`<i class="sw" style="background:${c}"></i>${t}`;L.appendChild(s)};
+  if($("tgVel").checked)add("#38bdf8","v");
+  if($("tgForce").checked)add("#fb7185","F");
+  if($("tgFrame").checked)sys.frame(sim.s,sim.P).forEach(f=>add("#"+f.c.toString(16).padStart(6,"0"),f.n));
+}
+function updateHUD(force){
+  const sys=SYS[sim.key],en=sys.energy(sim.s,sim.P);
+  hudRows.forEach(r=>r.el.textContent=fmt(sim.s[r.idx]));
+  $("hudE").textContent=fmt(en.E)+" J";
+  const dE=sim.E0?(en.E-sim.E0)/Math.max(1e-9,Math.abs(sim.E0))*100:0;
+  const dr=$("hudDrift");dr.textContent=(dE>=0?"+":"")+dE.toExponential(1)+" %";
+  dr.style.color=Math.abs(dE)<.1?"var(--grn)":Math.abs(dE)<1?"var(--amb)":"var(--crl)";
+  const tot=Math.abs(en.T)+Math.abs(en.U)||1;
+  $("ebarT").style.width=(Math.abs(en.T)/tot*100)+"%";
+  $("ebarU").style.width=(Math.abs(en.U)/tot*100)+"%";
+  $("tRead").textContent="t = "+sim.t.toFixed(2)+" s";
+  $("clock").innerHTML="t = "+sim.t.toFixed(2)+" s<br><span id='fps'>"+fpsShow+" fps</span>";
+}
+
+/* ================================================================
+   §8  RIGHT PANEL PROOF RENDERER
+================================================================ */
+function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+function eqBlock(parent,tex){parent.appendChild(el("div","tx blk",tex))}
+function stepsInto(parent,steps,acc){
+  steps.forEach((st,i)=>{
+    const d=el("div","step");d.style.setProperty("--acc",acc||"var(--amb)");
+    const sn=el("span","sn",String(i+1));
+    const body=el("div");body.style.flex="1";body.style.minWidth="0";
+    body.appendChild(el("div","sl",st.l));
+    body.appendChild(el("div","tx blk",st.x));
+    d.append(sn,body);parent.appendChild(d);
+  });
+}
+function proofSection(title,build,open,chip){
+  const d=el("details","proof");if(open)d.open=true;
+  const s=el("summary");s.appendChild(document.createTextNode(title));
+  if(chip)s.appendChild(el("span","mchip",chip));
+  d.appendChild(s);
+  const b=el("div","pbody");build(b);d.appendChild(b);return d;
+}
+function refPairsInto(parent,pairs,acc){
+  pairs.forEach(([t,x])=>{
+    parent.appendChild(el("p",null,"")).textContent="";
+    const b=el("div");b.appendChild(el("div","sl",t));b.appendChild(el("div","tx blk",x));
+    b.style.margin="8px 0";parent.appendChild(b);
+  });
+}
+function buildProofs(){
+  const box=$("proofs");box.innerHTML="";
+  const sys=SYS[sim.key],m=state.module,acc=sys.accent;
+  $("proofTitle").textContent="Derivations — "+sys.name;
+  const PS=PROOF_SYS[sim.key];
+
+  if(m===1){
+    box.appendChild(proofSection("Constraints & degrees of freedom",b=>{
+      const df=sys.dof;
+      b.appendChild(el("p",null,`Coordinates ${df.coords}: N = ${df.N}. `)).insertAdjacentHTML("beforeend",
+        ` <b>N<sub>DOF</sub> = N − r = ${df.dofN}</b>.`);
+      if(df.cons.length)df.cons.forEach(c=>{
+        const p=el("div");p.style.margin="7px 0";
+        p.appendChild(el("span","badge "+(c.type==="holonomic"?"holo":"nonholo"),c.type));
+        const tx=el("span","tx");tx.style.marginLeft="8px";tx.textContent=c.t;p.appendChild(tx);b.appendChild(p);
+      });
+      if(df.note)b.appendChild(el("div","note",df.note));
+    },true,"M1"));
+    box.appendChild(proofSection(PS.dal.t,b=>stepsInto(b,PS.dal.steps,acc),true,"M1"));
+    box.appendChild(proofSection(PS.m1.t,b=>stepsInto(b,PS.m1.steps,acc),true,"M1"));
+    box.appendChild(proofSection("Reference: L in every coordinate system",b=>{
+      refPairsInto(b,REF.coordGallery(),acc);
+      b.appendChild(el("div","note","Non-holonomic constraints (linear in q̇, non-integrable) require the multiplier extension of D'Alembert's principle — see Module 2, Lagrange multipliers."));
+    },false,"ref"));
+  }
+  if(m===2){
+    box.appendChild(proofSection("Ignorable coordinates & momenta",b=>{
+      if(sys.cyclic.length){
+        sys.cyclic.forEach(c=>{
+          const p=el("p");p.appendChild(el("span","badge cyc","cyclic: "+c.coord));
+          const tx=el("span","tx");tx.style.marginLeft="8px";tx.textContent=c.p;p.appendChild(tx);b.appendChild(p);
+        });
+        b.appendChild(el("div","note","Live values tracked in the Module 2 instrument panel (left)."));
+      } else b.appendChild(el("p",null,"This system has no cyclic coordinates — every ∂L/∂qₛ ≠ 0. Cyclic coordinates appear when L has a continuous symmetry (Noether)."));
+    },true,"M2"));
+    box.appendChild(proofSection("Hamiltonian & canonical equations",b=>stepsInto(b,HAM_SYS[sim.key].steps,acc),true,"M2"));
+    if(sim.key==="central"||sim.key==="sphere"){
+      box.appendChild(proofSection("Routhian reduction — worked",b=>{
+        b.appendChild(el("p",null,"For ignorable coordinate qₛ define ")).appendChild(el("span","tx",RAW`R=L-p_{s}\dot q_{s}\ \ (\dot q_{s}\text{ eliminated via }p_{s})`));
+        b.appendChild(el("p",null,"Routh's equation for the remaining coordinates:"));
+        eqBlock(b,RAW`\frac{d}{dt}\frac{\partial R}{\partial\dot q_{k}}-\frac{\partial R}{\partial q_{k}}=0`);
+        b.appendChild(el("div","note","R behaves as a Lagrangian in the non-cyclic variables with the conserved momentum baked into an effective potential. Steps 4–6 above apply it to this system. (Sign convention varies by author; this one matches R = T − V_eff.)"));
+      },false,"M2"));
+    }
+    box.appendChild(proofSection("Hamilton's principle δ∫L dt = 0",b=>refPairsInto(b,REF.hamiltonPrinciple(),acc),false,"M2"));
+    box.appendChild(proofSection("Lagrange multipliers — pendulum tension",b=>refPairsInto(b,REF.multipliers(),acc),false,"M2"));
+  }
+  if(m===3){
+    box.appendChild(proofSection("Canonical condition",b=>{
+      eqBlock(b,RAW`(Q,P)\text{ canonical}\iff \{Q_{i},P_{j}\}=\delta_{ij},\ \{Q_{i},Q_{j}\}=\{P_{i},P_{j}\}=0`);
+      eqBlock(b,RAW`\text{equivalently } MJM^{T}=J,\ \ J=\begin{pmatrix}0&I\\-I&0\end{pmatrix},\ \ M=\frac{\partial(Q,P)}{\partial(q,p)}`);
+      b.appendChild(el("div","note","In 1-DOF this collapses to the single Jacobian condition ∂Q/∂q · ∂P/∂p − ∂Q/∂p · ∂P/∂q = 1. Test candidate maps in the Module 3 instrument (left)."));
+    },true,"M3"));
+    const gf=REF.genFns[state.gf||"F1"];
+    box.appendChild(proofSection("Generating function "+(state.gf||"F1")+" — "+gf.ex,b=>{
+      b.appendChild(el("div","sl","type relations"));eqBlock(b,gf.rel);
+      stepsInto(b,gf.steps,acc);
+    },true,"M3"));
+    box.appendChild(proofSection("All four types at a glance",b=>{
+      [["F₁(q,Q,t)",REF.genFns.F1.rel],["F₂(q,P,t)",REF.genFns.F2.rel],["F₃(p,Q,t)",REF.genFns.F3.rel],["F₄(p,P,t)",REF.genFns.F4.rel]]
+      .forEach(([t,x])=>{const d=el("div");d.appendChild(el("div","sl",t));d.appendChild(el("div","tx blk",x));d.style.margin="8px 0";b.appendChild(d);});
+      b.appendChild(el("div","note","Types are related by Legendre transforms: F₂ = F₁ + PQ, F₃ = F₁ − q p, F₄ = F₁ + PQ − q p."));
+    },false,"ref"));
+  }
+  if(m===4){
+    box.appendChild(proofSection("Poisson bracket algebra",b=>refPairsInto(b,REF.bracketTheory(),acc),true,"M4"));
+    box.appendChild(proofSection("Worked: {L_z, H} = 0 for central forces",b=>{
+      stepsInto(b,[
+        {l:"Angular momentum",x:RAW`L_{z}=xp_{y}-yp_{x}`},
+        {l:"Kinetic part",x:RAW`\{L_{z},p^{2}\}=0\ \ (\text{rotations leave }p^{2}\text{ invariant})`},
+        {l:"Potential part",x:RAW`\{L_{z},r\}=\{L_{z},\sqrt{x^{2}+y^{2}}\}=0\ \ (\text{rotations leave }r\text{ invariant})`},
+        {l:"Conclusion",x:RAW`\{L_{z},H\}=\{L_{z},\tfrac{p^{2}}{2m}\}-\mu m\{L_{z},\tfrac{1}{r}\}=0\ \Rightarrow\ L_{z}\text{ conserved}\ \checkmark`},
+      ],acc);
+    },true,"M4"));
+    box.appendChild(proofSection("Constants of motion — live link",b=>{
+      b.appendChild(el("p",null,`For the running ${sys.name.toLowerCase()} simulation, the total-energy drift is shown in the HUD (top right of the stage). A true constant of motion satisfies {f, H} = 0 exactly; RK4 keeps ΔE at machine-precision scale for smooth phases.`));
+      if(sys.cyclic.length)sys.cyclic.forEach(c=>{
+        const p=el("p");p.appendChild(el("span","badge cyc","{ "+c.p.split("=")[0].trim()+", H } = 0"));
+        b.appendChild(p);
+      });
+    },false,"M4"));
+  }
+  typeset(box);
+}
+
+/* ================================================================
+   §9  MODULE INSTRUMENTS (left card)
+================================================================ */
+const state={module:1,gf:"F1"};
+
+/* --- Module 3 : canonical transformation engine --- */
+const TRANS=[
+ {n:"Identity — Q = q, P = p",f:(q,p)=>[q,p],ok:true},
+ {n:"Scaling — Q = 2q, P = p/2",f:(q,p)=>[2*q,p/2],ok:true},
+ {n:"Exchange — Q = p, P = −q",f:(q,p)=>[p,-q],ok:true},
+ {n:"Point — Q = q³, P = p/(3q²)",f:(q,p)=>[q**3,p/(3*q*q)],ok:true,sing:(q,p)=>Math.abs(q)<.25},
+ {n:"Shear — Q = q, P = p + q",f:(q,p)=>[q,p+q],ok:true},
+ {n:"Action–angle — Q = atan2(q,p), P = (q²+p²)/2",f:(q,p)=>[Math.atan2(q,p),.5*(q*q+p*p)],ok:true,sing:(q,p)=>q*q+p*p<.05},
+ {n:"Bad scaling — Q = 2q, P = 2p",f:(q,p)=>[2*q,2*p],ok:false},
+ {n:"Bad mix — Q = q + p, P = q − p",f:(q,p)=>[q+p,q-p],ok:false},
+];
+function canonTest(T){
+  const grid=[-2,-1,-.45,.45,1,2];let maxDev=0,pts=[],n=0;
+  for(const q of grid)for(const p of grid){
+    if(T.sing&&T.sing(q,p))continue;
+    const h=1e-5*Math.max(1,Math.abs(q),Math.abs(p));
+    const [Q1,P1]=T.f(q+h,p),[Q2,P2]=T.f(q-h,p),[Q3,P3]=T.f(q,p+h),[Q4,P4]=T.f(q,p-h);
+    if([Q1,P1,Q2,P2,Q3,P3,Q4,P4].some(v=>!isFinite(v)))continue;
+    const a=(Q1-Q2)/(2*h),b=(Q3-Q4)/(2*h),c=(P1-P2)/(2*h),d=(P3-P4)/(2*h);
+    // MJM^T with J=[[0,1],[-1,0]]  →  [[a b],[c d]] J [[a c],[b d]]
+    const m00=a*b-b*a, m01=a*d-b*c, m10=c*b-d*a, m11=c*d-d*c;
+    const dev=Math.max(Math.abs(m00),Math.abs(m11),Math.abs(m01-1),Math.abs(m10+1));
+    maxDev=Math.max(maxDev,dev);n++;
+    if(pts.length<3)pts.push({q,p,Q:T.f(q,p)[0],P:T.f(q,p)[1],br:a*d-b*c});
+  }
+  return{maxDev,n,pts,canon:maxDev<1e-3&&n>0};
+}
+function buildM3Card(){
+  const c=$("modCardBody");c.innerHTML="";
+  const lab=el("label","fld","Candidate transformation (q,p) → (Q,P)");c.appendChild(lab);
+  const sel=document.createElement("select");
+  TRANS.forEach((T,i)=>{const o=el("option",null,T.n);o.value=i;sel.appendChild(o)});
+  c.appendChild(sel);
+  const btn=el("button","miniBtn","⚖ Test canonicity (Jacobian + {Q,P})");c.appendChild(btn);
+  const out=el("div");out.id="m3out";c.appendChild(out);
+  const run=()=>{
+    const r=canonTest(TRANS[+sel.value]);
+    out.innerHTML="";
+    const v=el("div","verdict "+(r.canon?"ok":"bad"),
+      r.canon?`✓ CANONICAL — max deviation from MJMᵀ = J is ${r.maxDev.toExponential(2)} over ${r.n} sample points.`
+             :`✗ NOT canonical — max deviation ${r.maxDev.toExponential(2)} (should be ≈ 0).`);
+    out.appendChild(v);
+    const tb=document.createElement("table");tb.className="mx";
+    tb.innerHTML="<tr><th>(q,p)</th><th>(Q,P)</th><th>{Q,P}</th></tr>";
+    r.pts.forEach(pt=>{tb.insertAdjacentHTML("beforeend",
+      `<tr><td>(${pt.q}, ${pt.p})</td><td>(${fmt(pt.Q,2)}, ${fmt(pt.P,2)})</td><td>${fmt(pt.br,3)}</td></tr>`)});
+    out.appendChild(tb);
+  };
+  btn.onclick=run;sel.onchange=run;run();
+  // generating function browser
+  c.appendChild(el("label","fld","Generating function type"));
+  const gsel=document.createElement("select");
+  ["F1","F2","F3","F4"].forEach(t=>{const o=el("option",null,t+" — "+({F1:"(q,Q)",F2:"(q,P)",F3:"(p,Q)",F4:"(p,P)"}[t]));o.value=t;gsel.appendChild(o)});
+  gsel.value=state.gf;c.appendChild(gsel);
+  const geq=el("div","tx blk",REF.genFns[state.gf].rel);c.appendChild(geq);
+  gsel.onchange=()=>{state.gf=gsel.value;geq.textContent=REF.genFns[state.gf].rel;delete geq.dataset.done;typeset(c);buildProofs();};
+}
+
+/* --- Module 4 : Poisson bracket engine --- */
+const PBCTX={
+ osc1:{name:"1-D oscillator phase space (q, p)",dof:1,H:(q,p)=>.5*(p[0]*p[0]+q[0]*q[0]),
+  fns:[["q",q=>q[0]],["p",p=>p[0]],["q²/2",q=>.5*q[0]*q[0]],["p²/2",p=>.5*p[0]*p[0]],
+       ["qp",(q,p)=>q[0]*p[0]],["H = (p²+q²)/2",(q,p)=>.5*(p[0]*p[0]+q[0]*q[0])]]},
+ cen2:{name:"2-D central force (x, y; μ=10, m=1)",dof:2,H:(q,p)=>.5*(p[0]**2+p[1]**2)-10/Math.hypot(q[0],q[1]),
+  fns:[["x",q=>q[0]],["y",q=>q[1]],["pₓ",p=>p[0]],["p_y",p=>p[1]],
+       ["r",(q)=>Math.hypot(q[0],q[1])],["L_z = xp_y − yp_x",(q,p)=>q[0]*p[1]-q[1]*p[0]],
+       ["H",(q,p)=>.5*(p[0]**2+p[1]**2)-10/Math.hypot(q[0],q[1])]]},
+};
+function pbEval(ctx,f,g,q,p){
+  let sum=0;
+  for(let s=0;s<ctx.dof;s++){
+    const h=1e-4*Math.max(1,Math.abs(q[s]),Math.abs(p[s]));
+    const qp=q.slice(),qm=q.slice(),pp=p.slice(),pm=p.slice();
+    qp[s]+=h;qm[s]-=h;pp[s]+=h;pm[s]-=h;
+    const dq=(f(qp,p)-f(qm,p))/(2*h), dp=(f(q,pp)-f(q,pm))/(2*h);
+    const gq=(g(qp,p)-g(qm,p))/(2*h), gp=(g(q,pp)-g(q,pm))/(2*h);
+    sum+=dq*gp-dp*gq;
+  }
+  return sum;
+}
+function pbFn(ctx,f,g){return(q,p)=>pbEval(ctx,f,g,q,p)}
+function buildM4Card(){
+  const c=$("modCardBody");c.innerHTML="";
+  const lab=el("label","fld","Phase-space context");c.appendChild(lab);
+  const cs=document.createElement("select");
+  Object.entries(PBCTX).forEach(([k,v])=>{const o=el("option",null,v.name);o.value=k;cs.appendChild(o)});
+  c.appendChild(cs);
+  const mkSel=(label,idx)=>{
+    c.appendChild(el("label","fld",label));
+    const s=document.createElement("select");c.appendChild(s);return s;
+  };
+  const su=mkSel("u"),sv=mkSel("v"),sw=mkSel("w (for Jacobi)");
+  const qsl=[],psl=[];
+  const slBox=el("div");c.appendChild(slBox);
+  const out=el("div");out.id="m4out";c.appendChild(out);
+  function rebuild(){
+    const ctx=PBCTX[cs.value];
+    [su,sv,sw].forEach(s=>{s.innerHTML="";ctx.fns.forEach((f,i)=>{const o=el("option",null,f[0]);o.value=i;s.appendChild(o)})});
+    sv.selectedIndex=Math.min(1,ctx.fns.length-1);sw.selectedIndex=Math.min(ctx.fns.length-1,ctx.fns.length-1);
+    slBox.innerHTML="";qsl.length=0;psl.length=0;
+    if(cs.value==="osc1"){
+      qsl.push(sliderRow(slBox,{l:"sample point q₀",min:-2,max:2,step:.05,def:1,u:""},1,run));
+      psl.push(sliderRow(slBox,{l:"sample point p₀",min:-2,max:2,step:.05,def:1,u:""},1,run));
+    }else{
+      qsl.push(sliderRow(slBox,{l:"r₀",min:1,max:6,step:.1,def:3,u:"m"},3,run));
+      qsl.push(sliderRow(slBox,{l:"θ₀",min:0,max:6.28,step:.02,def:.5,u:"rad"},.5,run));
+      psl.push(sliderRow(slBox,{l:"p_r",min:-2,max:2,step:.05,def:.1,u:""},.1,run));
+      psl.push(sliderRow(slBox,{l:"p_θ (angular)",min:-6,max:6,step:.1,def:2.6,u:""},2.6,run));
+    }
+    run();
+  }
+  function point(){
+    if(cs.value==="osc1")return{q:[+qsl[0].value],p:[+psl[0].value]};
+    const r=+qsl[0].value,th=+qsl[1].value,pr=+psl[0].value,pt=+psl[1].value;
+    return{q:[r*Math.cos(th),r*Math.sin(th)],
+           p:[pr*Math.cos(th)-pt*Math.sin(th)/r, pr*Math.sin(th)+pt*Math.cos(th)/r]};
+  }
+  function run(){
+    const ctx=PBCTX[cs.value],{q,p}=point();
+    const u=ctx.fns[+su.value][1],v=ctx.fns[+sv.value][1],w=ctx.fns[+sw.value][1];
+    const uv=pbEval(ctx,u,v,q,p),vu=pbEval(ctx,v,u,q,p);
+    const j1=pbEval(ctx,pbFn(ctx,u,v),w,q,p),j2=pbEval(ctx,pbFn(ctx,v,w),u,q,p),j3=pbEval(ctx,pbFn(ctx,w,u),v,q,p);
+    const jac=j1+j2+j3;
+    const uH=pbEval(ctx,u,ctx.H,q,p);
+    out.innerHTML="";
+    const tb=document.createElement("table");tb.className="mx";
+    tb.innerHTML=`<tr><th>quantity</th><th>value</th><th>check</th></tr>
+      <tr><td>{u, v}</td><td>${fmt(uv,5)}</td><td>—</td></tr>
+      <tr><td>{u,v}+{v,u}</td><td>${(uv+vu).toExponential(2)}</td><td>${Math.abs(uv+vu)<1e-6?"✓ antisym":"✗"}</td></tr>
+      <tr><td>Jacobi cyclic sum</td><td>${jac.toExponential(2)}</td><td>${Math.abs(jac)<1e-4?"✓ Jacobi":"✗"}</td></tr>
+      <tr><td>{u, H}</td><td>${fmt(uH,5)}</td><td>${Math.abs(uH)<1e-3?"✓ conserved":"evol."}</td></tr>`;
+    out.appendChild(tb);
+    const vv=el("div","verdict "+(Math.abs(uH)<1e-3?"ok":""),
+      Math.abs(uH)<1e-3?"u Poisson-commutes with H at this point → candidate constant of motion."
+      :"u does not commute with H → it evolves in time ( df/dt = {f,H} ).");
+    out.appendChild(vv);
+  }
+  cs.onchange=rebuild;su.onchange=run;sv.onchange=run;sw.onchange=run;
+  rebuild();
+}
+
+/* --- Module 1 : DOF calculator / Module 2 : cyclic monitor --- */
+let m2live=[];
+function buildM1Card(){
+  const c=$("modCardBody");c.innerHTML="";const sys=SYS[sim.key],df=sys.dof;
+  $("modCardTitle").textContent="Constraints & DOF Calculator";
+  c.appendChild(el("div","dofRow")).innerHTML=
+    `<span class="dofBig">${df.dofN}</span><span style="font-size:11.5px;color:var(--mut)">degrees of freedom<br><span class="mono">N − r = ${df.N} − ${df.N-df.dofN}</span></span>`;
+  const p1=el("p",null,"");p1.innerHTML=`Coordinates ${df.coords}, <b>N = ${df.N}</b>`;c.appendChild(p1);
+  df.cons.forEach(cn=>{
+    const d=el("div");d.style.margin="7px 0";
+    d.appendChild(el("span","badge "+(cn.type==="holonomic"?"holo":"nonholo"),cn.type));
+    const tx=el("span","tx");tx.style.marginLeft="8px";tx.textContent=cn.t;d.appendChild(tx);c.appendChild(d);
+  });
+  if(!df.cons.length)c.appendChild(el("p",null,"No constraints — all coordinates are independent."));
+  if(df.note)c.appendChild(el("div","note",df.note));
+  c.appendChild(el("div","note","D'Alembert: Σ (Fᵢ − mᵢ r̈ᵢ)·δrᵢ = 0 — ideal constraint forces do no virtual work, leaving only independent δqₛ."));
+  typeset(c);
+}
+function buildM2Card(){
+  const c=$("modCardBody");c.innerHTML="";m2live=[];
+  $("modCardTitle").textContent="Hamiltonian Monitor";
+  const sys=SYS[sim.key];
+  if(sys.cyclic.length){
+    sys.cyclic.forEach(cy=>{
+      const d=el("div");d.style.margin="6px 0";
+      d.appendChild(el("span","badge cyc","cyclic "+cy.coord));
+      const t1=el("div","tx");t1.style.margin="4px 0 2px";t1.textContent=cy.p;d.appendChild(t1);
+      const val=el("div","mono");val.style.cssText="font-size:12px;color:var(--cyn)";val.textContent="—";d.appendChild(val);
+      c.appendChild(d);m2live.push({get:cy.get,el:val});
+    });
+  }else c.appendChild(el("p",null,"No cyclic coordinates in this system."));
+  c.appendChild(el("label","fld","Hamiltonian H(q,p)"));
+  const hamTex={freefall:RAW`H=\frac{p^{2}}{2m}+mgz`,pendulum:RAW`H=\frac{p_{\theta}^{2}}{2m\ell^{2}}-mg\ell\cos\theta`,
+    oscillator:RAW`H=\frac{p_{x}^{2}+p_{y}^{2}}{2m}+\tfrac12 k_{x}x^{2}+\tfrac12 k_{y}y^{2}`,
+    central:RAW`H=\frac{p_{r}^{2}}{2m}+\frac{p_{\theta}^{2}}{2mr^{2}}-\frac{\mu m}{r}`,
+    sphere:RAW`H=\frac{p_{\theta}^{2}}{2ma^{2}}+\frac{p_{\phi}^{2}}{2ma^{2}\sin^{2}\theta}+mga\cos\theta`,
+    cylbox:RAW`H=\frac{p_{r}^{2}}{2m}+\frac{p_{\theta}^{2}}{2mr^{2}}+\frac{p_{z}^{2}}{2m}+mgz`}[sim.key];
+  const he=el("div","tx blk",hamTex);c.appendChild(he);
+  const hv=el("div","mono");hv.style.cssText="font-size:12px;color:var(--amb)";hv.id="m2Hval";c.appendChild(hv);
+  typeset(c);
+}
+function buildM3CardTitle(){$("modCardTitle").textContent="Canonicality Verifier"}
+function buildM4CardTitle(){$("modCardTitle").textContent="Poisson Bracket Evaluator"}
+function buildModuleCard(){
+  const titles={1:"Constraints & DOF Calculator",2:"Hamiltonian Monitor",3:"Canonicality Verifier",4:"Poisson Bracket Evaluator"};
+  const accs={1:"var(--amb)",2:"var(--cyn)",3:"var(--grn)",4:"var(--crl)"};
+  $("modCard").style.setProperty("--acc",accs[state.module]);
+  ({1:buildM1Card,2:buildM2Card,3:()=>{buildM3CardTitle();buildM3Card()},4:()=>{buildM4CardTitle();buildM4Card()}})[state.module]();
+}
+
+/* ================================================================
+   §10  MAIN LOOP & WIRING
+================================================================ */
+let lastT=0,fpsAcc=0,fpsN=0,fpsShow=60,frameSkip=0;
+function updateVisual(dt,forcePos){
+  const sys=SYS[sim.key];
+  const pos=posOf(sim.key,sim.s);
+  R.particle.position.copy(pos);
+  if(sim.key==="pendulum"&&R.rod){
+    const pa=R.rod.geometry.attributes.position;
+    pa.setXYZ(0,0,SYS.pendulum._l+.35,0);pa.setXYZ(1,pos.x,pos.y,pos.z);pa.needsUpdate=true;
+  }
+  if(sim.key==="oscillator"&&R.sprA){
+    for(const[spr,sx]of[[R.sprA,-2.6],[R.sprB,2.6]]){
+      const pa=spr.geometry.attributes.position;
+      pa.setXYZ(0,sx,.15,0);pa.setXYZ(1,pos.x,pos.y,pos.z);pa.needsUpdate=true;
+    }
+  }
+  if(sim.playing||forcePos){if($("tgTrail").checked)trailPush(pos);}
+  R.trail.line.visible=$("tgTrail").checked;
+  if($("tgVel").checked){setArrow(R.velA,pos,velOf(sim.key,sim.s),.35);}else R.velA.visible=false;
+  if($("tgForce").checked){setArrow(R.frcA,pos,accOf(sim.key,sim.s).multiplyScalar(sim.P.m||1),.14);}else R.frcA.visible=false;
+  const fr=sys.frame(sim.s,sim.P);
+  R.frameA.forEach((a,i)=>{
+    if(!$("tgFrame").checked||!fr[i]){a.visible=false;return;}
+    const v=new THREE.Vector3(...fr[i].v);
+    a.visible=true;a.position.copy(pos);a.setDirection(v.normalize());a.setLength(.95,.18,.09);
+    a.setColor(fr[i].c);
+  });
+}
+function pushCharts(){
+  const sys=SYS[sim.key],ph=sys.phase(sim.s,sim.P),en=sys.energy(sim.s,sim.P);
+  chartPhase.push(ph.x,[ph.y]);
+  chartEnergy.push(sim.t,[en.T,en.U,en.E]);
+}
+function loop(tms){
+  requestAnimationFrame(loop);
+  const t=tms/1000,dt=Math.min(.05,t-lastT||.016);lastT=t;
+  fpsAcc+=dt;fpsN++;if(fpsAcc>=.5){fpsShow=Math.round(fpsN/fpsAcc);fpsAcc=0;fpsN=0;}
+  bgDraw(dt);
+  if(sim.playing){
+    integrate(dt*sim.speed);
+    pushCharts();
+    if((frameSkip++%3)===0)updateHUD();
+    if(m2live.length&&(frameSkip%10)===0){
+      m2live.forEach(m=>m.el.textContent="= "+fmt(m.get(sim.s,sim.P))+"  (conserved)");
+      const hv=$("m2Hval");if(hv)hv.textContent="H = "+fmt(SYS[sim.key].energy(sim.s,sim.P).E)+" J";
+    }
+  }
+  updateVisual(dt);
+  controls.update();
+  renderer.render(scene,camera);
+  (chartMode==="phase"?chartPhase:chartEnergy).draw($("chartCv"));
+}
+
+/* controls wiring */
+$("btnPlay").onclick=()=>{if(sim.halted){resetSim();}setPlaying(!sim.playing);};
+$("btnStep").onclick=()=>{setPlaying(false);integrate(1/40);pushCharts();updateHUD(true);updateVisual(0,true);};
+$("btnReset").onclick=()=>resetSim();
+$("spd").oninput=e=>{sim.speed=+e.target.value;$("spdVal").textContent=sim.speed.toFixed(1)+"×";};
+$("ctPhase").onclick=()=>setChartMode("phase");
+$("ctEnergy").onclick=()=>setChartMode("energy");
+["tgAxes","tgGrid","tgTrail","tgVel","tgForce","tgFrame"].forEach(id=>{
+  $(id).addEventListener("change",()=>{
+    if(id==="tgAxes")axesHelper.visible=$("tgAxes").checked;
+    if(id==="tgGrid")gridHelper.visible=$("tgGrid").checked;
+    updateLegend();
+  });
+});
+document.querySelectorAll(".tab").forEach(b=>{
+  b.onclick=()=>setModule(+b.dataset.m);
+});
+function setModule(m){
+  state.module=m;
+  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("on",+b.dataset.m===m));
+  buildModuleCard();buildProofs();
+}
+addEventListener("keydown",e=>{
+  if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+  if(e.code==="Space"){e.preventDefault();$("btnPlay").click();}
+  if(e.key==="r"||e.key==="R")resetSim();
+  if(e.key>="1"&&e.key<="4")setModule(+e.key);
+});
+
+/* ================================================================
+   §11  BOOT
+================================================================ */
+threeInit();
+buildSysSelect();
+rebuildParams();
+buildControls();
+buildScene(sim.key);
+chartsInit();
+resetSim();
+buildHUD();
+buildModuleCard();
+buildProofs();
+updateHUD(true);
+updateVisual(0,true);
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

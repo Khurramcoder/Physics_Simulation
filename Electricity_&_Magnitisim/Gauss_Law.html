@@ -1,0 +1,2376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>⚡ Gauss's Law 3D Physics Explorer</title>
+
+<style>
+/* =========================================================
+   GAUSS'S LAW 3D PHYSICS EXPLORER - FIXED VERSION
+   ========================================================= */
+
+:root {
+  --bg-0: #05070d;
+  --bg-1: #0a0f1c;
+  --bg-2: #0f172a;
+  --panel: rgba(15, 23, 42, 0.55);
+  --panel-border: rgba(0, 212, 255, 0.18);
+  --neon: #00d4ff;
+  --neon-2: #3b82f6;
+  --neon-3: #8b5cf6;
+  --pos: #ff4d6d;
+  --neg: #4dd0ff;
+  --warn: #fbbf24;
+  --ok: #22c55e;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --dim: #64748b;
+  --glow: 0 0 20px rgba(0, 212, 255, 0.35);
+  --glow-soft: 0 0 12px rgba(0, 212, 255, 0.2);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  color: var(--text);
+  background: var(--bg-0);
+  user-select: none;
+}
+
+body {
+  background:
+    radial-gradient(ellipse at 20% 10%, rgba(0, 212, 255, 0.08), transparent 50%),
+    radial-gradient(ellipse at 80% 90%, rgba(139, 92, 246, 0.08), transparent 50%),
+    radial-gradient(ellipse at 50% 50%, rgba(59, 130, 246, 0.04), transparent 70%),
+    var(--bg-0);
+}
+
+#starfield {
+  position: fixed; inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.4;
+}
+
+.app {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 280px 1fr 360px;
+  grid-template-rows: 64px 1fr 36px;
+  height: 100vh;
+  gap: 10px;
+  padding: 10px;
+}
+
+.topbar {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  background: var(--panel);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--panel-border);
+  border-radius: 14px;
+  box-shadow: var(--glow-soft);
+}
+
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand-logo {
+  width: 38px; height: 38px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--neon), var(--neon-3));
+  display: grid; place-items: center;
+  font-size: 20px;
+  box-shadow: var(--glow);
+  animation: pulse 3s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 0 18px rgba(0, 212, 255, 0.4); }
+  50% { box-shadow: 0 0 28px rgba(0, 212, 255, 0.7); }
+}
+.brand-title {
+  font-size: 17px; font-weight: 700; letter-spacing: 0.3px;
+  background: linear-gradient(90deg, #fff, var(--neon));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.brand-sub { font-size: 11px; color: var(--muted); letter-spacing: 1.5px; text-transform: uppercase; }
+
+.top-actions { display: flex; align-items: center; gap: 10px; }
+.top-btn {
+  background: rgba(0, 212, 255, 0.08);
+  border: 1px solid var(--panel-border);
+  color: var(--text);
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex; align-items: center; gap: 6px;
+}
+.top-btn:hover { background: rgba(0, 212, 255, 0.18); border-color: var(--neon); box-shadow: var(--glow-soft); }
+.progress-chip {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 12px;
+  background: rgba(34, 197, 94, 0.1);
+  border: 1px solid rgba(34, 197, 94, 0.3);
+  border-radius: 10px;
+  font-size: 12px; color: var(--ok);
+}
+.progress-bar { width: 80px; height: 4px; background: rgba(255,255,255,0.08); border-radius: 2px; overflow: hidden; }
+.progress-fill { height: 100%; background: linear-gradient(90deg, var(--ok), var(--neon)); width: 0%; transition: width 0.6s ease; }
+
+.sidebar {
+  background: var(--panel);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--panel-border);
+  border-radius: 14px;
+  padding: 14px 10px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--neon) transparent;
+}
+.sidebar::-webkit-scrollbar { width: 4px; }
+.sidebar::-webkit-scrollbar-thumb { background: var(--neon); border-radius: 2px; }
+
+.sidebar-title { font-size: 10px; letter-spacing: 2px; color: var(--dim); text-transform: uppercase; padding: 8px 10px 10px; }
+
+.module-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px; margin-bottom: 4px;
+  border-radius: 10px; cursor: pointer;
+  font-size: 13px; color: var(--muted);
+  transition: all 0.2s;
+  position: relative; border: 1px solid transparent;
+}
+.module-item:hover { background: rgba(0, 212, 255, 0.06); color: var(--text); }
+.module-item.active {
+  background: linear-gradient(90deg, rgba(0, 212, 255, 0.15), rgba(139, 92, 246, 0.08));
+  color: #fff; border-color: var(--panel-border);
+  box-shadow: var(--glow-soft);
+}
+.module-item.active::before {
+  content: ''; position: absolute;
+  left: 0; top: 20%; bottom: 20%;
+  width: 3px; background: var(--neon);
+  border-radius: 2px; box-shadow: var(--glow);
+}
+.module-num {
+  width: 26px; height: 26px; border-radius: 7px;
+  background: rgba(255,255,255,0.05);
+  display: grid; place-items: center;
+  font-size: 11px; font-weight: 600; color: var(--neon);
+  flex-shrink: 0;
+}
+.module-item.active .module-num { background: var(--neon); color: var(--bg-0); }
+.module-item.done .module-num { background: rgba(34, 197, 94, 0.2); color: var(--ok); }
+.module-label { flex: 1; }
+
+.main {
+  position: relative;
+  background: var(--panel);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--panel-border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+#canvas3d { width: 100%; height: 100%; display: block; cursor: grab; }
+#canvas3d:active { cursor: grabbing; }
+
+.scene-overlay { position: absolute; top: 16px; left: 16px; z-index: 5; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.scene-badge {
+  background: rgba(5, 7, 13, 0.7); backdrop-filter: blur(10px);
+  border: 1px solid var(--panel-border);
+  padding: 8px 14px; border-radius: 10px;
+  font-size: 12px; color: var(--muted);
+  display: flex; align-items: center; gap: 8px;
+}
+.scene-badge strong { color: var(--neon); font-weight: 600; }
+
+.scene-controls {
+  position: absolute; bottom: 16px; left: 16px; right: 16px;
+  z-index: 5; display: flex; gap: 8px; flex-wrap: wrap; pointer-events: none;
+}
+.scene-controls > * { pointer-events: auto; }
+.scene-btn {
+  background: rgba(5, 7, 13, 0.7); backdrop-filter: blur(10px);
+  border: 1px solid var(--panel-border); color: var(--text);
+  padding: 8px 12px; border-radius: 8px; font-size: 12px;
+  cursor: pointer; transition: all 0.2s;
+  display: flex; align-items: center; gap: 6px;
+}
+.scene-btn:hover { background: rgba(0, 212, 255, 0.15); border-color: var(--neon); }
+.scene-btn.active { background: rgba(0, 212, 255, 0.2); border-color: var(--neon); color: var(--neon); }
+
+.readout {
+  position: absolute; top: 16px; right: 16px; z-index: 5;
+  background: rgba(5, 7, 13, 0.75); backdrop-filter: blur(12px);
+  border: 1px solid var(--panel-border); border-radius: 12px;
+  padding: 12px 16px; min-width: 200px;
+  font-family: 'JetBrains Mono', 'Consolas', monospace; font-size: 12px;
+}
+.readout-title { font-size: 10px; letter-spacing: 2px; color: var(--dim); text-transform: uppercase; margin-bottom: 6px; }
+.readout-row { display: flex; justify-content: space-between; padding: 3px 0; color: var(--muted); }
+.readout-row .val { color: var(--neon); font-weight: 600; }
+
+.rightpanel {
+  background: var(--panel); backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--panel-border); border-radius: 14px;
+  padding: 16px; overflow-y: auto;
+  scrollbar-width: thin; scrollbar-color: var(--neon) transparent;
+}
+.rightpanel::-webkit-scrollbar { width: 4px; }
+.rightpanel::-webkit-scrollbar-thumb { background: var(--neon); border-radius: 2px; }
+
+.panel-tabs { display: flex; gap: 4px; margin-bottom: 14px; padding: 4px; background: rgba(255,255,255,0.03); border-radius: 10px; }
+.panel-tab {
+  flex: 1; padding: 8px; text-align: center;
+  font-size: 11px; letter-spacing: 1px; text-transform: uppercase;
+  color: var(--muted); cursor: pointer; border-radius: 7px; transition: all 0.2s;
+}
+.panel-tab.active { background: rgba(0, 212, 255, 0.15); color: var(--neon); }
+
+.panel-content { display: none; }
+.panel-content.active { display: block; animation: fadeIn 0.3s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+.module-title {
+  font-size: 18px; font-weight: 700; margin-bottom: 4px;
+  background: linear-gradient(90deg, #fff, var(--neon));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.module-subtitle { font-size: 11px; color: var(--muted); letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 14px; }
+
+.section {
+  margin-bottom: 18px; padding: 12px;
+  background: rgba(255,255,255,0.02);
+  border: 1px solid rgba(255,255,255,0.04); border-radius: 10px;
+}
+.section-title {
+  font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase;
+  color: var(--neon); margin-bottom: 8px;
+  display: flex; align-items: center; gap: 6px;
+}
+
+.slider-group { margin-bottom: 12px; }
+.slider-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+.slider-label .value { color: var(--neon); font-family: 'JetBrains Mono', monospace; font-weight: 600; }
+input[type="range"] {
+  width: 100%; -webkit-appearance: none; appearance: none;
+  height: 4px; background: rgba(255,255,255,0.08); border-radius: 2px; outline: none;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none;
+  width: 16px; height: 16px; border-radius: 50%;
+  background: var(--neon); cursor: pointer;
+  box-shadow: 0 0 10px var(--neon); transition: transform 0.15s;
+}
+input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+input[type="range"]::-moz-range-thumb {
+  width: 16px; height: 16px; border-radius: 50%;
+  background: var(--neon); cursor: pointer; border: none;
+  box-shadow: 0 0 10px var(--neon);
+}
+
+.btn {
+  padding: 8px 14px; border-radius: 8px; font-size: 12px; cursor: pointer;
+  border: 1px solid var(--panel-border);
+  background: rgba(0, 212, 255, 0.08); color: var(--text);
+  transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px;
+}
+.btn:hover { background: rgba(0, 212, 255, 0.2); border-color: var(--neon); box-shadow: var(--glow-soft); }
+.btn-primary {
+  background: linear-gradient(135deg, var(--neon), var(--neon-2));
+  color: var(--bg-0); border-color: var(--neon); font-weight: 600;
+}
+.btn-primary:hover { box-shadow: var(--glow); }
+.btn-row { display: flex; gap: 6px; flex-wrap: wrap; }
+
+.math-display {
+  background: rgba(0, 0, 0, 0.3); border: 1px solid var(--panel-border);
+  border-radius: 8px; padding: 12px; margin: 8px 0;
+  font-size: 14px; overflow-x: auto; text-align: center;
+}
+
+.deriv-step {
+  padding: 10px 12px; margin-bottom: 8px;
+  background: rgba(0, 212, 255, 0.04);
+  border-left: 3px solid var(--neon); border-radius: 6px;
+  font-size: 13px; line-height: 1.6; color: var(--text);
+}
+.deriv-step .step-num {
+  display: inline-block; width: 20px; height: 20px;
+  background: var(--neon); color: var(--bg-0);
+  border-radius: 50%; text-align: center; line-height: 20px;
+  font-size: 11px; font-weight: 700; margin-right: 8px;
+}
+.deriv-step .step-math {
+  display: block; margin-top: 6px; padding: 6px;
+  background: rgba(0,0,0,0.2); border-radius: 4px; text-align: center;
+}
+
+.quiz-q { padding: 12px; background: rgba(255,255,255,0.03); border-radius: 10px; margin-bottom: 10px; }
+.quiz-q-text { font-size: 13px; margin-bottom: 10px; color: var(--text); }
+.quiz-option {
+  padding: 8px 12px; margin-bottom: 6px;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.06); border-radius: 8px;
+  font-size: 12px; cursor: pointer; transition: all 0.2s;
+}
+.quiz-option:hover { background: rgba(0, 212, 255, 0.1); border-color: var(--neon); }
+.quiz-option.correct { background: rgba(34, 197, 94, 0.2); border-color: var(--ok); color: var(--ok); }
+.quiz-option.wrong { background: rgba(255, 77, 109, 0.2); border-color: var(--pos); color: var(--pos); }
+
+.tutor-msg {
+  padding: 10px 12px;
+  background: linear-gradient(135deg, rgba(0, 212, 255, 0.08), rgba(139, 92, 246, 0.05));
+  border: 1px solid var(--panel-border); border-radius: 10px;
+  font-size: 12px; line-height: 1.6; color: var(--text); margin-bottom: 8px;
+}
+.tutor-msg .tutor-icon {
+  display: inline-block; width: 22px; height: 22px;
+  background: var(--neon); color: var(--bg-0);
+  border-radius: 50%; text-align: center; line-height: 22px;
+  font-size: 12px; margin-right: 8px; vertical-align: middle;
+}
+
+.statusbar {
+  grid-column: 1 / -1;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 16px;
+  background: var(--panel); backdrop-filter: blur(20px);
+  border: 1px solid var(--panel-border); border-radius: 10px;
+  font-size: 11px; color: var(--muted);
+  font-family: 'JetBrains Mono', monospace;
+}
+.status-dot {
+  display: inline-block; width: 8px; height: 8px;
+  border-radius: 50%; background: var(--ok);
+  margin-right: 6px; box-shadow: 0 0 8px var(--ok);
+  animation: blink 2s infinite;
+}
+@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+.loader {
+  position: fixed; inset: 0; background: var(--bg-0);
+  z-index: 1000; display: grid; place-items: center;
+  transition: opacity 0.6s;
+}
+.loader.hide { opacity: 0; pointer-events: none; }
+.loader-content { text-align: center; }
+.loader-ring {
+  width: 60px; height: 60px;
+  border: 3px solid rgba(0, 212, 255, 0.1);
+  border-top-color: var(--neon); border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin: 0 auto 16px; box-shadow: var(--glow);
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.loader-text { font-size: 12px; letter-spacing: 3px; color: var(--neon); text-transform: uppercase; }
+
+.error-banner {
+  position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+  background: rgba(255, 77, 109, 0.2); border: 1px solid var(--pos);
+  color: var(--pos); padding: 12px 24px; border-radius: 10px;
+  font-size: 13px; z-index: 2000; display: none;
+  backdrop-filter: blur(10px);
+}
+.error-banner.show { display: block; }
+
+@media (max-width: 1100px) { .app { grid-template-columns: 220px 1fr 300px; } }
+@media (max-width: 900px) {
+  .app { grid-template-columns: 1fr; grid-template-rows: 60px 1fr auto auto 30px; }
+  .sidebar { display: none; }
+  .rightpanel { max-height: 40vh; }
+}
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(0, 212, 255, 0.3); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--neon); }
+
+.hidden { display: none !important; }
+.text-neon { color: var(--neon); }
+.text-muted { color: var(--muted); }
+.text-sm { font-size: 12px; }
+.mt-2 { margin-top: 8px; }
+.mb-2 { margin-bottom: 8px; }
+</style>
+</head>
+<body>
+
+<canvas id="starfield"></canvas>
+
+<div class="error-banner" id="errorBanner">⚠️ Some libraries failed to load. Running in fallback mode.</div>
+
+<div class="loader" id="loader">
+  <div class="loader-content">
+    <div class="loader-ring"></div>
+    <div class="loader-text">Initializing Laboratory</div>
+  </div>
+</div>
+
+<div class="app">
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-logo">⚡</div>
+      <div>
+        <div class="brand-title">Gauss's Law 3D Explorer</div>
+        <div class="brand-sub">Electromagnetism Laboratory</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <div class="progress-chip">
+        <span id="progressText">0/12</span>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      </div>
+      <button class="top-btn" id="btnFullscreen">⛶ Fullscreen</button>
+      <button class="top-btn" id="btnReset">↻ Reset</button>
+    </div>
+  </div>
+
+  <div class="sidebar" id="sidebar">
+    <div class="sidebar-title">Modules</div>
+  </div>
+
+  <div class="main">
+    <canvas id="canvas3d"></canvas>
+    <div class="scene-overlay">
+      <div class="scene-badge" id="sceneBadge">
+        <strong id="sceneTitle">Module 1</strong>
+        <span id="sceneDesc">Electric Flux Explorer</span>
+      </div>
+    </div>
+    <div class="readout" id="readout">
+      <div class="readout-title">Live Readout</div>
+      <div id="readoutContent"></div>
+    </div>
+    <div class="scene-controls" id="sceneControls"></div>
+  </div>
+
+  <div class="rightpanel">
+    <div class="panel-tabs">
+      <div class="panel-tab active" data-tab="theory">Theory</div>
+      <div class="panel-tab" data-tab="controls">Controls</div>
+      <div class="panel-tab" data-tab="derive">Derivation</div>
+      <div class="panel-tab" data-tab="quiz">Quiz</div>
+      <div class="panel-tab" data-tab="tutor">Tutor</div>
+    </div>
+    <div class="panel-content active" id="tab-theory"></div>
+    <div class="panel-content" id="tab-controls"></div>
+    <div class="panel-content" id="tab-derive"></div>
+    <div class="panel-content" id="tab-quiz"></div>
+    <div class="panel-content" id="tab-tutor"></div>
+  </div>
+
+  <div class="statusbar">
+    <div><span class="status-dot"></span>Three.js · MathJax · GSAP</div>
+    <div id="statusInfo">Module 1 · Electric Flux Explorer</div>
+    <div id="fpsCounter">-- FPS</div>
+  </div>
+</div>
+
+<!-- Load libraries with fallback handling -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] },
+  svg: { fontCache: 'global' }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+
+<script>
+/* =========================================================
+   GAUSS'S LAW 3D PHYSICS EXPLORER - ROBUST VERSION
+   Handles CDN failures gracefully
+   ========================================================= */
+
+// ============ GLOBAL STATE ============
+const App = {
+  currentModule: 0,
+  scene: null,
+  camera: null,
+  renderer: null,
+  controls: null,
+  clock: null,
+  animationId: null,
+  sceneObjects: [],
+  fieldLines: [],
+  charges: [],
+  completedModules: new Set(),
+  fps: 60,
+  frameCount: 0,
+  lastFpsTime: 0,
+  libsLoaded: { three: false, orbit: false, gsap: false, mathjax: false }
+};
+
+const EPSILON_0 = 8.854e-12;
+const K = 8.9875e9;
+
+const MODULES = [
+  { id: 1, title: "Electric Flux Explorer", subtitle: "Foundation of Gauss's Law", icon: "📐", sceneTitle: "Module 1", sceneDesc: "Electric Flux Explorer" },
+  { id: 2, title: "Surface Integral", subtitle: "From discrete to continuous", icon: "∮", sceneTitle: "Module 2", sceneDesc: "Surface Integral Visualization" },
+  { id: 3, title: "Gauss's Law", subtitle: "The integral form", icon: "⚡", sceneTitle: "Module 3", sceneDesc: "Gauss's Law Simulator" },
+  { id: 4, title: "Differential Form", subtitle: "∇ · E = /ε₀", icon: "∇", sceneTitle: "Module 4", sceneDesc: "Divergence Visualization" },
+  { id: 5, title: "Infinite Line Charge", subtitle: "Cylindrical symmetry", icon: "━", sceneTitle: "Module 5", sceneDesc: "Line Charge Laboratory" },
+  { id: 6, title: "Infinite Sheet Charge", subtitle: "Planar symmetry", icon: "▭", sceneTitle: "Module 6", sceneDesc: "Sheet Charge Simulator" },
+  { id: 7, title: "Spherical Shell", subtitle: "Shell theorem", icon: "◯", sceneTitle: "Module 7", sceneDesc: "Spherical Shell Explorer" },
+  { id: 8, title: "Solid Charged Sphere", subtitle: "E ∝ r inside", icon: "●", sceneTitle: "Module 8", sceneDesc: "Solid Sphere Explorer" },
+  { id: 9, title: "Coulomb from Gauss", subtitle: "Deriving Coulomb's Law", icon: "→", sceneTitle: "Module 9", sceneDesc: "Coulomb's Law Derivation" },
+  { id: 10, title: "Conductors", subtitle: "Charge on surface", icon: "▣", sceneTitle: "Module 10", sceneDesc: "Conductor Charge Distribution" },
+  { id: 11, title: "Conductor with Cavity", subtitle: "Shielding effect", icon: "◉", sceneTitle: "Module 11", sceneDesc: "Cavity in Conductor" },
+  { id: 12, title: "External Field", subtitle: "E = σ/ε₀ at surface", icon: "⇉", sceneTitle: "Module 12", sceneDesc: "Field at Conductor Surface" }
+];
+
+const QUIZZES = {
+  1: [
+    { q: "Electric flux through a surface is maximum when the angle between E and A is:", opts: ["0°", "45°", "90°", "180°"], ans: 0, explain: "Flux Φ = EA cos θ. Maximum when θ = 0° (cos 0° = 1)." },
+    { q: "If E is parallel to the surface, the flux is:", opts: ["Maximum", "EA", "Zero", "Negative"], ans: 2, explain: "When E is parallel to the surface, it is perpendicular to the area vector, so θ = 90° and cos 90° = 0." },
+    { q: "The SI unit of electric flux is:", opts: ["V/m", "N·m²/C", "C/m²", "V·m"], ans: 1, explain: "Electric flux Φ = E·A has units (N/C)·m² = N·m²/C." }
+  ],
+  2: [
+    { q: "A surface integral is the limit of:", opts: ["A sum over patches", "A line integral", "A volume", "A point"], ans: 0, explain: "Surface integral = lim(Σ E·ΔA) as patches → 0." },
+    { q: "The area vector dA points:", opts: ["Along the surface", "Normal to the surface", "Toward the charge", "Randomly"], ans: 1, explain: "By convention, dA is perpendicular (normal) to the surface element." }
+  ],
+  3: [
+    { q: "Gauss's Law states the total flux through a closed surface equals:", opts: ["q_enc / ε₀", "q_enc · ε₀", "E · A", "Zero always"], ans: 0, explain: "∮ E·dA = q_enc / ε₀ is the integral form of Gauss's Law." },
+    { q: "A charge outside a Gaussian surface contributes:", opts: ["Positive flux", "Negative flux", "Zero net flux", "Infinite flux"], ans: 2, explain: "Every field line entering also exits, so net flux from external charges is zero." }
+  ],
+  5: [
+    { q: "The electric field of an infinite line charge varies as:", opts: ["1/r", "1/r²", "r", "constant"], ans: 0, explain: "E = λ/(2πε₀r), so E ∝ 1/r." },
+    { q: "For a line charge, the Gaussian surface is a:", opts: ["Sphere", "Cube", "Cylinder", "Plane"], ans: 2, explain: "Cylindrical symmetry demands a cylindrical Gaussian surface." }
+  ],
+  6: [
+    { q: "The electric field of an infinite sheet is:", opts: ["σ/(2ε₀)", "σ/ε₀", "σ·r", "Zero"], ans: 0, explain: "E = σ/(2ε₀), independent of distance from the sheet." },
+    { q: "The flux through the curved side of the pillbox is:", opts: ["Maximum", "σ·A/ε₀", "Zero", "Negative"], ans: 2, explain: "E is parallel to the curved surface, so E·dA = 0 there." }
+  ],
+  7: [
+    { q: "Inside a uniformly charged spherical shell, E is:", opts: ["Maximum", "kQ/r²", "Zero", "Proportional to r"], ans: 2, explain: "By the shell theorem, E = 0 everywhere inside." },
+    { q: "Outside a spherical shell, the field is the same as if all charge were at the:", opts: ["Surface", "Center", "Edge", "Infinity"], ans: 1, explain: "Outside, E = kQ/r², as if all charge were concentrated at the center." }
+  ],
+  8: [
+    { q: "Inside a uniformly charged solid sphere, E varies as:", opts: ["1/r²", "1/r", "r", "constant"], ans: 2, explain: "Inside: E = (ρr)/(3ε₀) ∝ r." },
+    { q: "The maximum field of a solid charged sphere occurs at:", opts: ["Center", "Surface", "Infinity", "Halfway"], ans: 1, explain: "E increases linearly inside and decreases as 1/r² outside, so maximum is at r = R." }
+  ]
+};
+
+const TUTOR_MESSAGES = {
+  1: "💡 Think of flux as 'how much field pierces the surface'. Imagine rain falling through a window — tilt the window, and less rain gets through. That's the cos θ factor!",
+  2: "💡 A surface integral is just adding up tiny contributions. Imagine dividing a curved surface into postage-stamp-sized patches, computing E·ΔA for each, then summing. The limit as patches shrink gives the integral.",
+  3: " Gauss's Law is powerful because of symmetry. If you can find a surface where E is constant and perpendicular everywhere, the integral becomes trivial: E·(Area) = q_enc/ε₀.",
+  4: " The divergence ∇·E measures how much field 'spreads out' from a point. Where there's charge, field diverges. Where there's no charge, field lines are continuous — divergence is zero.",
+  5: "💡 For a line charge, use a cylinder. Field is radial and constant on the curved surface. The two end caps contribute nothing because E is parallel to them.",
+  6: "💡 The infinite sheet gives a uniform field — remarkable! No matter how far you go, E stays the same. This is because the sheet looks the same from any distance.",
+  7: "💡 The shell theorem is counterintuitive: inside a hollow charged shell, you feel NO electric force. Every bit of shell pulls you, but they perfectly cancel!",
+  8: "💡 Inside a solid sphere, only the charge within radius r matters. As r grows, enclosed charge grows as r³, but area grows as r², giving E ∝ r.",
+  9: "💡 Coulomb's Law is just Gauss's Law applied to a point charge with spherical symmetry. They are equivalent statements!",
+  10: "💡 In a conductor at equilibrium, charges move until E inside = 0. All excess charge ends up on the surface.",
+  11: "💡 A cavity inside a conductor is perfectly shielded. External fields cannot penetrate — this is a Faraday cage!",
+  12: "💡 Right at a conductor's surface, E = σ/ε₀ pointing normal to the surface. Note the factor of 2 difference from a single sheet — the other 'side' is inside the conductor where E = 0."
+};
+
+// ============ CHECK LIBRARIES ============
+function checkLibraries() {
+  if (typeof THREE !== 'undefined') App.libsLoaded.three = true;
+  if (typeof THREE !== 'undefined' && THREE.OrbitControls) App.libsLoaded.orbit = true;
+  if (typeof gsap !== 'undefined') App.libsLoaded.gsap = true;
+  if (typeof MathJax !== 'undefined') App.libsLoaded.mathjax = true;
+
+  if (!App.libsLoaded.three) {
+    document.getElementById('errorBanner').classList.add('show');
+    document.getElementById('errorBanner').textContent = '⚠️ Three.js failed to load. Check your internet connection.';
+    return false;
+  }
+  return true;
+}
+
+// ============ INITIALIZATION ============
+function init() {
+  try {
+    initStarfield();
+
+    if (!checkLibraries()) {
+      // Fallback: still hide loader and show basic UI
+      hideLoader();
+      buildSidebar();
+      bindUI();
+      loadModule(0);
+      return;
+    }
+
+    initThree();
+    buildSidebar();
+    bindUI();
+    loadModule(0);
+  } catch (err) {
+    console.error('Init error:', err);
+    document.getElementById('errorBanner').classList.add('show');
+    document.getElementById('errorBanner').textContent = '⚠️ Error: ' + err.message;
+  } finally {
+    hideLoader();
+  }
+}
+
+function hideLoader() {
+  const loader = document.getElementById('loader');
+  if (loader) loader.classList.add('hide');
+}
+
+// ============ STARFIELD BACKGROUND ============
+function initStarfield() {
+  const canvas = document.getElementById('starfield');
+  const ctx = canvas.getContext('2d');
+  let stars = [];
+
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    stars = [];
+    for (let i = 0; i < 120; i++) {
+      stars.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 1.2,
+        a: Math.random(),
+        s: Math.random() * 0.02 + 0.005
+      });
+    }
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (const s of stars) {
+      s.a += s.s;
+      const alpha = 0.3 + 0.7 * Math.abs(Math.sin(s.a));
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(0, 212, 255, ${alpha * 0.6})`;
+      ctx.fill();
+    }
+    requestAnimationFrame(draw);
+  }
+  draw();
+}
+
+// ============ THREE.JS SETUP ============
+function initThree() {
+  const canvas = document.getElementById('canvas3d');
+  const container = canvas.parentElement;
+
+  App.scene = new THREE.Scene();
+  App.scene.fog = new THREE.FogExp2(0x05070d, 0.015);
+
+  App.camera = new THREE.PerspectiveCamera(
+    50,
+    container.clientWidth / container.clientHeight,
+    0.1,
+    1000
+  );
+  App.camera.position.set(8, 6, 10);
+
+  App.renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias: true,
+    alpha: true
+  });
+  App.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  App.renderer.setSize(container.clientWidth, container.clientHeight);
+  App.renderer.setClearColor(0x05070d, 1);
+
+  // OrbitControls with fallback
+  if (App.libsLoaded.orbit) {
+    App.controls = new THREE.OrbitControls(App.camera, canvas);
+    App.controls.enableDamping = true;
+    App.controls.dampingFactor = 0.08;
+    App.controls.minDistance = 3;
+    App.controls.maxDistance = 50;
+  } else {
+    // Simple mouse drag fallback
+    setupFallbackControls(canvas);
+  }
+
+  App.clock = new THREE.Clock();
+
+  window.addEventListener('resize', () => {
+    const w = container.clientWidth;
+    const h = container.clientHeight;
+    App.camera.aspect = w / h;
+    App.camera.updateProjectionMatrix();
+    App.renderer.setSize(w, h);
+  });
+}
+
+// Fallback controls if OrbitControls fails
+function setupFallbackControls(canvas) {
+  let isDragging = false;
+  let prevX = 0, prevY = 0;
+  let theta = Math.PI / 4, phi = Math.PI / 3, radius = 13;
+
+  function updateCamera() {
+    App.camera.position.x = radius * Math.sin(phi) * Math.cos(theta);
+    App.camera.position.y = radius * Math.cos(phi);
+    App.camera.position.z = radius * Math.sin(phi) * Math.sin(theta);
+    App.camera.lookAt(0, 0, 0);
+  }
+  updateCamera();
+
+  canvas.addEventListener('mousedown', (e) => { isDragging = true; prevX = e.clientX; prevY = e.clientY; });
+  canvas.addEventListener('mousemove', (e) => {
+    if (!isDragging) return;
+    const dx = e.clientX - prevX, dy = e.clientY - prevY;
+    theta -= dx * 0.01;
+    phi = Math.max(0.1, Math.min(Math.PI - 0.1, phi - dy * 0.01));
+    prevX = e.clientX; prevY = e.clientY;
+    updateCamera();
+  });
+  canvas.addEventListener('mouseup', () => isDragging = false);
+  canvas.addEventListener('mouseleave', () => isDragging = false);
+  canvas.addEventListener('wheel', (e) => {
+    radius = Math.max(3, Math.min(50, radius + e.deltaY * 0.01));
+    updateCamera();
+  });
+
+  // Touch support
+  canvas.addEventListener('touchstart', (e) => {
+    if (e.touches.length === 1) { isDragging = true; prevX = e.touches[0].clientX; prevY = e.touches[0].clientY; }
+  });
+  canvas.addEventListener('touchmove', (e) => {
+    if (!isDragging || e.touches.length !== 1) return;
+    const dx = e.touches[0].clientX - prevX, dy = e.touches[0].clientY - prevY;
+    theta -= dx * 0.01;
+    phi = Math.max(0.1, Math.min(Math.PI - 0.1, phi - dy * 0.01));
+    prevX = e.touches[0].clientX; prevY = e.touches[0].clientY;
+    updateCamera();
+    e.preventDefault();
+  }, { passive: false });
+  canvas.addEventListener('touchend', () => isDragging = false);
+
+  App.controls = { update: () => {} };
+}
+
+// ============ SCENE HELPERS ============
+function clearScene() {
+  for (const obj of App.sceneObjects) {
+    App.scene.remove(obj);
+    if (obj.geometry) obj.geometry.dispose();
+    if (obj.material) {
+      if (Array.isArray(obj.material)) obj.material.forEach(m => m.dispose());
+      else obj.material.dispose();
+    }
+  }
+  App.sceneObjects = [];
+  App.fieldLines = [];
+  App.charges = [];
+
+  const toRemove = [];
+  App.scene.traverse(o => { if (o.isLight) toRemove.push(o); });
+  toRemove.forEach(o => App.scene.remove(o));
+}
+
+function addDefaultLighting() {
+  const ambient = new THREE.AmbientLight(0xffffff, 0.4);
+  App.scene.add(ambient);
+  App.sceneObjects.push(ambient);
+
+  const dir = new THREE.DirectionalLight(0xffffff, 0.8);
+  dir.position.set(5, 10, 7);
+  App.scene.add(dir);
+  App.sceneObjects.push(dir);
+
+  const point = new THREE.PointLight(0x00d4ff, 0.5, 30);
+  point.position.set(-5, 5, -5);
+  App.scene.add(point);
+  App.sceneObjects.push(point);
+}
+
+function addGrid() {
+  const grid = new THREE.GridHelper(30, 30, 0x00d4ff, 0x1e293b);
+  grid.material.opacity = 0.3;
+  grid.material.transparent = true;
+  App.scene.add(grid);
+  App.sceneObjects.push(grid);
+}
+
+function addAxes() {
+  const axes = new THREE.AxesHelper(3);
+  App.scene.add(axes);
+  App.sceneObjects.push(axes);
+}
+
+function createArrow(from, to, color = 0x00d4ff, headLength = 0.3, headWidth = 0.15) {
+  const dir = new THREE.Vector3().subVectors(to, from);
+  const len = dir.length();
+  dir.normalize();
+  const arrow = new THREE.ArrowHelper(dir, from, len, color, headLength, headWidth);
+  App.scene.add(arrow);
+  App.sceneObjects.push(arrow);
+  return arrow;
+}
+
+function createCharge(position, sign = 1, radius = 0.4) {
+  const color = sign > 0 ? 0xff4d6d : 0x4dd0ff;
+  const geo = new THREE.SphereGeometry(radius, 32, 32);
+  const mat = new THREE.MeshPhongMaterial({
+    color, emissive: color, emissiveIntensity: 0.4, shininess: 100
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.position.copy(position);
+  App.scene.add(mesh);
+  App.sceneObjects.push(mesh);
+
+  const glowGeo = new THREE.SphereGeometry(radius * 1.5, 32, 32);
+  const glowMat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.15 });
+  const glow = new THREE.Mesh(glowGeo, glowMat);
+  mesh.add(glow);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 64; canvas.height = 64;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = sign > 0 ? '#ff4d6d' : '#4dd0ff';
+  ctx.font = 'bold 48px Arial';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(sign > 0 ? '+' : '−', 32, 32);
+  const tex = new THREE.CanvasTexture(canvas);
+  const spriteMat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+  const sprite = new THREE.Sprite(spriteMat);
+  sprite.scale.set(0.6, 0.6, 0.6);
+  sprite.position.set(0, radius + 0.4, 0);
+  mesh.add(sprite);
+
+  const charge = { mesh, sign, position: position.clone(), glow };
+  App.charges.push(charge);
+  return charge;
+}
+
+function createFieldLines(charges, numLines = 12, maxDist = 8) {
+  for (const line of App.fieldLines) {
+    App.scene.remove(line);
+    if (line.geometry) line.geometry.dispose();
+    if (line.material) line.material.dispose();
+  }
+  App.fieldLines = [];
+
+  for (const charge of charges) {
+    if (charge.sign < 0) continue;
+    for (let i = 0; i < numLines; i++) {
+      const theta = (i / numLines) * Math.PI * 2;
+      const phi = Math.acos(2 * (i / numLines) - 1);
+      const startDir = new THREE.Vector3(
+        Math.sin(phi) * Math.cos(theta),
+        Math.sin(phi) * Math.sin(theta),
+        Math.cos(phi)
+      );
+      const points = traceFieldLine(charge.position.clone(), startDir, charges, maxDist);
+      if (points.length > 2) {
+        const geo = new THREE.BufferGeometry().setFromPoints(points);
+        const mat = new THREE.LineBasicMaterial({ color: 0x00d4ff, transparent: true, opacity: 0.6 });
+        const line = new THREE.Line(geo, mat);
+        App.scene.add(line);
+        App.fieldLines.push(line);
+      }
+    }
+  }
+}
+
+function traceFieldLine(startPos, startDir, charges, maxDist) {
+  const points = [startPos.clone()];
+  let pos = startPos.clone();
+  let dir = startDir.clone().normalize();
+  const step = 0.15;
+
+  for (let i = 0; i < 200; i++) {
+    const E = computeE(pos, charges);
+    if (E.length() < 1e-6) break;
+    dir.copy(E).normalize();
+    pos.add(dir.multiplyScalar(step));
+    points.push(pos.clone());
+    if (pos.length() > maxDist) break;
+    let nearNeg = false;
+    for (const c of charges) {
+      if (c.sign < 0 && pos.distanceTo(c.position) < 0.4) { nearNeg = true; break; }
+    }
+    if (nearNeg) break;
+  }
+  return points;
+}
+
+function computeE(pos, charges) {
+  const E = new THREE.Vector3();
+  for (const c of charges) {
+    const r = new THREE.Vector3().subVectors(pos, c.position);
+    const rLen = r.length();
+    if (rLen < 0.3) continue;
+    const mag = c.sign * K / (rLen * rLen);
+    E.add(r.normalize().multiplyScalar(mag * 1e-10));
+  }
+  return E;
+}
+
+// ============ MODULE LOADERS ============
+function loadModule(index) {
+  App.currentModule = index;
+  const mod = MODULES[index];
+
+  document.querySelectorAll('.module-item').forEach((el, i) => {
+    el.classList.toggle('active', i === index);
+  });
+
+  document.getElementById('sceneTitle').textContent = mod.sceneTitle;
+  document.getElementById('sceneDesc').textContent = mod.sceneDesc;
+  document.getElementById('statusInfo').textContent = `Module ${mod.id} · ${mod.title}`;
+
+  clearScene();
+  addDefaultLighting();
+  addGrid();
+  addAxes();
+
+  App.camera.position.set(8, 6, 10);
+  if (App.controls && App.controls.target) {
+    App.controls.target.set(0, 0, 0);
+    App.controls.update();
+  }
+
+  loadModuleContent(index);
+  loadModuleTheory(index);
+  loadModuleControls(index);
+  loadModuleDerivation(index);
+  loadModuleQuiz(index);
+  loadModuleTutor(index);
+
+  App.completedModules.add(index);
+  updateProgress();
+
+  if (window.MathJax && window.MathJax.typesetPromise) {
+    try { window.MathJax.typesetPromise(); } catch(e) {}
+  }
+}
+
+function loadModuleContent(index) {
+  const loaders = [
+    loadModule1, loadModule2, loadModule3, loadModule4,
+    loadModule5, loadModule6, loadModule7, loadModule8,
+    loadModule9, loadModule10, loadModule11, loadModule12
+  ];
+  if (loaders[index]) loaders[index]();
+}
+
+// ============ MODULE 1: ELECTRIC FLUX ============
+function loadModule1() {
+  const planeGeo = new THREE.PlaneGeometry(4, 4, 1, 1);
+  const planeMat = new THREE.MeshPhongMaterial({
+    color: 0x00d4ff, transparent: true, opacity: 0.25,
+    side: THREE.DoubleSide, emissive: 0x00d4ff, emissiveIntensity: 0.2
+  });
+  const plane = new THREE.Mesh(planeGeo, planeMat);
+  plane.rotation.y = 0;
+  App.scene.add(plane);
+  App.sceneObjects.push(plane);
+  App._fluxPlane = plane;
+
+  const wireGeo = new THREE.EdgesGeometry(planeGeo);
+  const wireMat = new THREE.LineBasicMaterial({ color: 0x00d4ff });
+  const wire = new THREE.LineSegments(wireGeo, wireMat);
+  wire.rotation.y = 0;
+  plane.add(wire);
+
+  App._areaArrow = createArrow(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, 2.5), 0x22c55e, 0.4, 0.2);
+
+  App._fieldArrows = [];
+  App._fluxE = 1;
+  App._fluxA = 16;
+  App._fluxTheta = 0;
+  updateFluxFieldArrows();
+  updateFluxReadout();
+}
+
+function updateFluxFieldArrows() {
+  for (const a of (App._fieldArrows || [])) App.scene.remove(a);
+  App._fieldArrows = [];
+
+  const E = App._fluxE || 1;
+  const theta = (App._fluxTheta || 0) * Math.PI / 180;
+  const dir = new THREE.Vector3(Math.cos(theta), 0, Math.sin(theta)).normalize();
+
+  for (let i = -2; i <= 2; i++) {
+    for (let j = -2; j <= 2; j++) {
+      const start = new THREE.Vector3(i * 0.8, j * 0.8, -3);
+      const end = start.clone().add(dir.clone().multiplyScalar(2));
+      createArrow(start, end, 0xfbbf24, 0.25, 0.12);
+    }
+  }
+}
+
+function updateFluxReadout() {
+  const E = App._fluxE || 1;
+  const A = App._fluxA || 16;
+  const theta = App._fluxTheta || 0;
+  const thetaRad = theta * Math.PI / 180;
+  const flux = E * A * Math.cos(thetaRad);
+
+  document.getElementById('readoutContent').innerHTML = `
+    <div class="readout-row"><span>E</span><span class="val">${E.toFixed(2)} N/C</span></div>
+    <div class="readout-row"><span>A</span><span class="val">${A.toFixed(2)} m²</span></div>
+    <div class="readout-row"><span>θ</span><span class="val">${theta.toFixed(1)}°</span></div>
+    <div class="readout-row"><span>cos θ</span><span class="val">${Math.cos(thetaRad).toFixed(3)}</span></div>
+    <div class="readout-row" style="border-top:1px solid rgba(255,255,255,0.1);padding-top:6px;margin-top:4px;">
+      <span><strong>Φ</strong></span><span class="val" style="font-size:14px;">${flux.toFixed(2)} N·m²/C</span>
+    </div>
+  `;
+}
+
+// ============ MODULE 2: SURFACE INTEGRAL ============
+function loadModule2() {
+  App._surfacePatches = [];
+  App._surfaceResolution = 10;
+  buildSurfacePatches();
+  updateSurfaceReadout();
+}
+
+function buildSurfacePatches() {
+  for (const p of App._surfacePatches) {
+    App.scene.remove(p);
+    if (p.geometry) p.geometry.dispose();
+    if (p.material) p.material.dispose();
+  }
+  App._surfacePatches = [];
+
+  const res = App._surfaceResolution;
+  const radius = 3;
+
+  for (let i = 0; i < res; i++) {
+    for (let j = 0; j < res; j++) {
+      const phi1 = (i / res) * Math.PI * 0.5;
+      const phi2 = ((i + 1) / res) * Math.PI * 0.5;
+      const theta1 = (j / res) * Math.PI * 2;
+      const theta2 = ((j + 1) / res) * Math.PI * 2;
+
+      const patchGeo = new THREE.BufferGeometry();
+      const vertices = new Float32Array([
+        radius * Math.sin(phi1) * Math.cos(theta1), radius * Math.cos(phi1), radius * Math.sin(phi1) * Math.sin(theta1),
+        radius * Math.sin(phi2) * Math.cos(theta1), radius * Math.cos(phi2), radius * Math.sin(phi2) * Math.sin(theta1),
+        radius * Math.sin(phi2) * Math.cos(theta2), radius * Math.cos(phi2), radius * Math.sin(phi2) * Math.sin(theta2),
+        radius * Math.sin(phi1) * Math.cos(theta2), radius * Math.cos(phi1), radius * Math.sin(phi1) * Math.sin(theta2)
+      ]);
+      const indices = [0,1,2, 0,2,3];
+      patchGeo.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
+      patchGeo.setIndex(indices);
+      patchGeo.computeVertexNormals();
+
+      const patchMat = new THREE.MeshPhongMaterial({
+        color: 0x00d4ff, transparent: true, opacity: 0.3,
+        side: THREE.DoubleSide, emissive: 0x00d4ff, emissiveIntensity: 0.15
+      });
+      const patch = new THREE.Mesh(patchGeo, patchMat);
+      App.scene.add(patch);
+      App.sceneObjects.push(patch);
+      App._surfacePatches.push(patch);
+
+      const edgeGeo = new THREE.EdgesGeometry(patchGeo);
+      const edgeMat = new THREE.LineBasicMaterial({ color: 0x00d4ff, transparent: true, opacity: 0.6 });
+      const edge = new THREE.LineSegments(edgeGeo, edgeMat);
+      App.scene.add(edge);
+      App.sceneObjects.push(edge);
+      App._surfacePatches.push(edge);
+    }
+  }
+}
+
+function updateSurfaceReadout() {
+  const res = App._surfaceResolution;
+  const patches = res * res;
+  document.getElementById('readoutContent').innerHTML = `
+    <div class="readout-row"><span>Resolution</span><span class="val">${res}×${res}</span></div>
+    <div class="readout-row"><span>Patches</span><span class="val">${patches}</span></div>
+    <div class="readout-row"><span>ΔA per patch</span><span class="val">${(4*Math.PI*9/patches).toFixed(3)} m²</span></div>
+    <div class="readout-row" style="border-top:1px solid rgba(255,255,255,0.1);padding-top:6px;margin-top:4px;">
+      <span>∮ E·dA</span><span class="val">→ integral</span>
+    </div>
+  `;
+}
+
+// ============ MODULE 3: GAUSS'S LAW ============
+function loadModule3() {
+  const sphereGeo = new THREE.SphereGeometry(3, 32, 32);
+  const sphereMat = new THREE.MeshPhongMaterial({
+    color: 0x00d4ff, transparent: true, opacity: 0.15,
+    side: THREE.DoubleSide, emissive: 0x00d4ff, emissiveIntensity: 0.1
+  });
+  const sphere = new THREE.Mesh(sphereGeo, sphereMat);
+  App.scene.add(sphere);
+  App.sceneObjects.push(sphere);
+  App._gaussSphere = sphere;
+
+  const wireGeo = new THREE.WireframeGeometry(sphereGeo);
+  const wireMat = new THREE.LineBasicMaterial({ color: 0x00d4ff, transparent: true, opacity: 0.3 });
+  sphere.add(new THREE.LineSegments(wireGeo, wireMat));
+
+  App._gaussCharges = [];
+  addGaussCharge(new THREE.Vector3(0, 0, 0), 1);
+  addGaussCharge(new THREE.Vector3(1.5, 0.5, 0), -1);
+
+  createFieldLines(App._gaussCharges, 16, 6);
+  updateGaussReadout();
+}
+
+function addGaussCharge(pos, sign) {
+  const c = createCharge(pos, sign, 0.35);
+  App._gaussCharges.push(c);
+  return c;
+}
+
+function updateGaussReadout() {
+  let qEnc = 0, qOut = 0;
+  for (const c of App._gaussCharges) {
+    if (c.position.length() < 3) qEnc += c.sign;
+    else qOut += c.sign;
+  }
+  const flux = qEnc;
+  document.getElementById('readoutContent').innerHTML = `
+    <div class="readout-row"><span>q<sub>enc</sub></span><span class="val">${qEnc > 0 ? '+' : ''}${qEnc}q</span></div>
+    <div class="readout-row"><span>q<sub>outside</sub></span><span class="val">${qOut > 0 ? '+' : ''}${qOut}q</span></div>
+    <div class="readout-row"><span>Flux ∝</span><span class="val">${flux > 0 ? '+' : ''}${flux} q/ε₀</span></div>
+    <div class="readout-row" style="border-top:1px solid rgba(255,255,255,0.1);padding-top:6px;margin-top:4px;">
+      <span>∮E·dA</span><span class="val">= q<sub>enc</sub>/ε₀</span>
+    </div>
+  `;
+}
+
+// ============ MODULE 4: DIFFERENTIAL FORM ============
+function loadModule4() {
+  const cloudGeo = new THREE.SphereGeometry(1.5, 32, 32);
+  const cloudMat = new THREE.MeshPhongMaterial({
+    color: 0xff4d6d, transparent: true, opacity: 0.4,
+    emissive: 0xff4d6d, emissiveIntensity: 0.3
+  });
+  const cloud = new THREE.Mesh(cloudGeo, cloudMat);
+  App.scene.add(cloud);
+  App.sceneObjects.push(cloud);
+  App._chargeCloud = cloud;
+
+  const cubeGeo = new THREE.BoxGeometry(1, 1, 1);
+  const cubeMat = new THREE.MeshPhongMaterial({
+    color: 0x00d4ff, transparent: true, opacity: 0.2,
+    side: THREE.DoubleSide, emissive: 0x00d4ff, emissiveIntensity: 0.2
+  });
+  const cube = new THREE.Mesh(cubeGeo, cubeMat);
+  App.scene.add(cube);
+  App.sceneObjects.push(cube);
+  App._divCube = cube;
+
+  const edgeGeo = new THREE.EdgesGeometry(cubeGeo);
+  const edgeMat = new THREE.LineBasicMaterial({ color: 0x00d4ff });
+  cube.add(new THREE.LineSegments(edgeGeo, edgeMat));
+
+  App._divArrows = [];
+  const dirs = [[1,0,0], [-1,0,0], [0,1,0], [0,-1,0], [0,0,1], [0,0,-1]];
+  for (const d of dirs) {
+    const from = new THREE.Vector3(d[0]*0.5, d[1]*0.5, d[2]*0.5);
+    const to = from.clone().add(new THREE.Vector3(d[0], d[1], d[2]).multiplyScalar(1.5));
+    createArrow(from, to, 0x22c55e, 0.3, 0.15);
+  }
+
+  const c = createCharge(new THREE.Vector3(0,0,0), 1, 0.3);
+  createFieldLines([c], 16, 8);
+  App._divRho = 1;
+  updateDivReadout();
+}
+
+function updateDivReadout() {
+  const rho = App._divRho || 1;
+  document.getElementById('readoutContent').innerHTML = `
+    <div class="readout-row"><span>ρ (density)</span><span class="val">${rho.toFixed(2)}</span></div>
+    <div class="readout-row"><span>∇ · E</span><span class="val">${rho.toFixed(2)}/ε₀</span></div>
+    <div class="readout-row" style="border-top:1px solid rgba(255,255,255,0.1);padding-top:6px;margin-top:4px;">
+      <span>Formula</span><span class="val">∇·E = ρ/ε₀</span>
+    </div>
+  `;
+}
+
+// ============ MODULE 5: INFINITE LINE CHARGE ============
+function loadModule5() {
+  const lineGeo = new THREE.CylinderGeometry(0.1, 0.1, 12, 16);
+  const lineMat = new THREE.MeshPhongMaterial({
+    color: 0xff4d6d, emissive: 0xff4d6d, emissiveIntensity: 0.4
+  });
+  const line = new THREE.Mesh(lineGeo, lineMat);
+  App.scene.add(line);
+  App.sceneObjects.push(line);
+  App._lineCharge = line;
+
+  const cylGeo = new THREE.CylinderGeometry(3, 3, 8, 32, 1, true);
+  const cylMat = new THREE.MeshPhongMaterial({
+    color: 0x00d4ff, transparent: true, opacity: 0.15,
+    side: THREE.DoubleSide, emissive: 0x00d4ff, emissiveIntensity: 0.1
+  });
+  const cyl = new THREE.Mesh(cylGeo, cylMat);
+  App.scene.add(cyl);
+  App.sceneObjects.push(cyl);
+  App._gaussCyl = cyl;
+
+  const capGeo = new THREE.CircleGeometry(3, 32);
+  const capMat = new THREE.MeshPhongMaterial({
+    color: 0x00d4ff, transparent: true, opacity: 0.2, side: THREE.DoubleSide
+  });
+  const topCap = new THREE.Mesh(capGeo, capMat);
+  topCap.rotation.x = -Math.PI / 2;
+  topCap.position.y = 4;
+  cyl.add(topCap);
+  const botCap = new THREE.Mesh(capGeo.clone(), capMat.clone());
+  botCap.rotation.x = Math.PI / 2;
+  botCap.position.y = -4;
+  cyl.add(botCap);
+
+  const cylWire = new THREE.WireframeGeometry(cylGeo);
+  const cylWireMat = new THREE.LineBasicMaterial({ color: 0x00d4ff, transparent: true, opacity: 0.4 });
+  cyl.add(new THREE.LineSegments(cylWire, cylWireMat));
+
+  App._lineFieldArrows = [];
+  App._lineR = 3;
+  App._lineLambda = 1;
+  updateLineField();
+  updateLineReadout();
+}
+
+function updateLineField() {
+  for (const a of (App._lineFieldArrows || [])) App.scene.remove(a);
+  App._lineFieldArrows = [];
+
+  const r = App._lineR || 3;
+  const lambda = App._lineLambda || 1;
+
+  for (let y = -3; y <= 3; y += 1.5) {
+    for (let i = 0; i < 8; i++) {
+      const theta = (i / 8) * Math.PI * 2;
+      const x = r * Math.cos(theta);
+      const z = r * Math.sin(theta);
+      const from = new THREE.Vector3(x, y, z);
+      const dir = new THREE.Vector3(Math.cos(theta), 0, Math.sin(theta));
+      const len = 1.5 * Math.sign(lambda);
+      const to = from.clone().add(dir.multiplyScalar(len));
+      createArrow(from, to, 0xfbbf24, 0.25, 0.12);
+    }
+  }
+}
+
+function updateLineReadout() {
+  const r = App._lineR || 3;
+  const lambda = App._lineLambda || 1;
+  const E = lambda / (2 * Math.PI * EPSILON_0 * r);
+  document.getElementById('readoutContent').innerHTML = `
+    <div class="readout-row"><span>λ</span><span class="val">${lambda.toFixed(2)} C/m</span></div>
+    <div class="readout-row"><span>r</span><span class="val">${r.toFixed(2)} m</span></div>
+    <div class="readout-row"><span>E</span><span class="val">${E.toExponential(2)} N/C</span></div>
+    <div class="readout-row" style="border-top:1px solid rgba(255,255,255,0.1);padding-top:6px;margin-top:4px;">
+      <span>Formula</span><span class="val">λ/(2πε₀r)</span>
+    </div>
+  `;
+}
+
+// ============ MODULE 6: INFINITE SHEET ============
+function loadModule6() {
+  const sheetGeo = new THREE.PlaneGeometry(10, 10, 1, 1);
+  const sheetMat = new THREE.MeshPhongMaterial({
+    color: 0xff4d6d, transparent: true, opacity: 0.4,
+    side: THREE.DoubleSide, emissive: 0xff4d6d, emissiveIntensity: 0.3
+  });
+  const sheet = new THREE.Mesh(sheetGeo, sheetMat);
+  sheet.rotation.x = -Math.PI / 2;
+  App.scene.add(sheet);
+  App.sceneObjects.push(sheet);
+  App._sheet = sheet;
+
+  const sheetWire = new THREE.GridHelper(10, 10, 0xff4d6d, 0xff4d6d);
+  sheetWire.material.opacity = 0.3;
+  sheetWire.material.transparent = true;
+  sheet.add(sheetWire);
+
+  const pillGeo = new THREE.CylinderGeometry(2, 2, 4, 32, 1, true);
+  const pillMat = new THREE.MeshPhongMaterial({
+    color: 0x00d4ff, transparent: true, opacity: 0.15,
+    side: THREE.DoubleSide, emissive: 0x00d4ff, emissiveIntensity: 0.1
+  });
+  const pill = new THREE.Mesh(pillGeo, pillMat);
+  App.scene.add(pill);
+  App.sceneObjects.push(pill);
+  App._pillbox = pill;
+
+  const capGeo = new THREE.CircleGeometry(2, 32);
+  const capMat = new THREE.MeshPhongMaterial({
+    color: 0x00d4ff, transparent: true, opacity: 0.25, side: THREE.DoubleSide
+  });
+  const topCap = new THREE.Mesh(capGeo, capMat);
+  topCap.rotation.x = -Math.PI / 2;
+  topCap.position.y = 2;
+  pill.add(topCap);
+  const botCap = new THREE.Mesh(capGeo.clone(), capMat.clone());
+  botCap.rotation.x = Math.PI / 2;
+  botCap.position.y = -2;
+  pill.add(botCap);
+
+  App._sheetFieldArrows = [];
+  App._sheetSigma = 1;
+  updateSheetField();
+  updateSheetReadout();
+}
+
+function updateSheetField() {
+  for (const a of (App._sheetFieldArrows || [])) App.scene.remove(a);
+  App._sheetFieldArrows = [];
+
+  const sigma = App._sheetSigma || 1;
+  const sign = Math.sign(sigma);
+
+  for (let x = -4; x <= 4; x += 2) {
+    for (let z = -4; z <= 4; z += 2) {
+      const upFrom = new THREE.Vector3(x, 0.1, z);
+      const upTo = new THREE.Vector3(x, 2.5 * sign, z);
+      App._sheetFieldArrows.push(createArrow(upFrom, upTo, 0xfbbf24, 0.3, 0.15));
+      const downFrom = new THREE.Vector3(x, -0.1, z);
+      const downTo = new THREE.Vector3(x, -2.5 * sign, z);
+      App._sheetFieldArrows.push(createArrow(downFrom, downTo, 0xfbbf24, 0.3, 0.15));
+    }
+  }
+}
+
+function updateSheetReadout() {
+  const sigma = App._sheetSigma || 1;
+  const E = Math.abs(sigma) / (2 * EPSILON_0);
+  document.getElementById('readoutContent').innerHTML = `
+    <div class="readout-row"><span>σ</span><span class="val">${sigma.toFixed(2)} C/m²</span></div>
+    <div class="readout-row"><span>E</span><span class="val">${E.toExponential(2)} N/C</span></div>
+    <div class="readout-row"><span>Distance</span><span class="val">independent!</span></div>
+    <div class="readout-row" style="border-top:1px solid rgba(255,255,255,0.1);padding-top:6px;margin-top:4px;">
+      <span>Formula</span><span class="val">σ/(2ε₀)</span>
+    </div>
+  `;
+}
+
+// ============ MODULE 7: SPHERICAL SHELL ============
+function loadModule7() {
+  const shellGeo = new THREE.SphereGeometry(3, 32, 32);
+  const shellMat = new THREE.MeshPhongMaterial({
+    color: 0xff4d6d, transparent: true, opacity: 0.3,
+    side: THREE.DoubleSide, emissive: 0xff4d6d, emissiveIntensity: 0.2
+  });
+  const shell = new THREE.Mesh(shellGeo, shellMat);
+  App.scene.add(shell);
+  App.sceneObjects.push(shell);
+  App._shell = shell;
+
+  const wireGeo = new THREE.WireframeGeometry(shellGeo);
+  const wireMat = new THREE.LineBasicMaterial({ color: 0xff4d6d, transparent: true, opacity: 0.4 });
+  shell.add(new THREE.LineSegments(wireGeo, wireMat));
+
+  App._testCharge = createCharge(new THREE.Vector3(5, 0, 0), 1, 0.25);
+  App._shellFieldArrows = [];
+  updateShellField();
+  updateShellReadout();
+}
+
+function updateShellField() {
+  for (const a of (App._shellFieldArrows || [])) App.scene.remove(a);
+  App._shellFieldArrows = [];
+
+  const r = App._testCharge.position.length();
+  const R = 3;
+
+  if (r > R) {
+    for (let i = 0; i < 12; i++) {
+      const theta = (i / 12) * Math.PI * 2;
+      const y = (Math.random() - 0.5) * 4;
+      const x = r * Math.cos(theta);
+      const z = r * Math.sin(theta);
+      const from = new THREE.Vector3(x, y, z);
+      const dir = from.clone().normalize();
+      const to = from.clone().add(dir.multiplyScalar(1.5));
+      App._shellFieldArrows.push(createArrow(from, to, 0xfbbf24, 0.25, 0.12));
+    }
+  }
+}
+
+function updateShellReadout() {
+  const r = App._testCharge.position.length();
+  const R = 3;
+  const Q = 1;
+  const E = r > R ? Q / (4 * Math.PI * EPSILON_0 * r * r) : 0;
+  const region = r > R ? 'Outside' : 'Inside';
+
+  document.getElementById('readoutContent').innerHTML = `
+    <div class="readout-row"><span>Region</span><span class="val">${region}</span></div>
+    <div class="readout-row"><span>r</span><span class="val">${r.toFixed(2)} m</span></div>
+    <div class="readout-row"><span>R (shell)</span><span class="val">${R} m</span></div>
+    <div class="readout-row"><span>E</span><span class="val">${r > R ? E.toExponential(2) : '0'}</span></div>
+    <div class="readout-row" style="border-top:1px solid rgba(255,255,255,0.1);padding-top:6px;margin-top:4px;">
+      <span>Shell theorem</span><span class="val">${r > R ? 'kQ/r²' : 'E = 0'}</span>
+    </div>
+  `;
+}
+
+// ============ MODULE 8: SOLID SPHERE ============
+function loadModule8() {
+  const sphereGeo = new THREE.SphereGeometry(3, 32, 32);
+  const sphereMat = new THREE.MeshPhongMaterial({
+    color: 0xff4d6d, transparent: true, opacity: 0.5,
+    emissive: 0xff4d6d, emissiveIntensity: 0.3
+  });
+  const sphere = new THREE.Mesh(sphereGeo, sphereMat);
+  App.scene.add(sphere);
+  App.sceneObjects.push(sphere);
+  App._solidSphere = sphere;
+
+  const gGeo = new THREE.SphereGeometry(2, 32, 32);
+  const gMat = new THREE.MeshPhongMaterial({
+    color: 0x00d4ff, transparent: true, opacity: 0.15,
+    side: THREE.DoubleSide, emissive: 0x00d4ff, emissiveIntensity: 0.1
+  });
+  const gSphere = new THREE.Mesh(gGeo, gMat);
+  App.scene.add(gSphere);
+  App.sceneObjects.push(gSphere);
+  App._gaussSolid = gSphere;
+
+  const gWire = new THREE.WireframeGeometry(gGeo);
+  const gWireMat = new THREE.LineBasicMaterial({ color: 0x00d4ff, transparent: true, opacity: 0.4 });
+  gSphere.add(new THREE.LineSegments(gWire, gWireMat));
+
+  drawEvsRGraph();
+  App._gaussR = 2;
+  updateSolidReadout();
+}
+
+function drawEvsRGraph() {
+  const graphGroup = new THREE.Group();
+  graphGroup.position.set(-6, 0, 0);
+  graphGroup.rotation.y = Math.PI / 4;
+
+  const xAxis = createArrow(new THREE.Vector3(0, -3, 0), new THREE.Vector3(5, -3, 0), 0xffffff, 0.15, 0.08);
+  const yAxis = createArrow(new THREE.Vector3(0, -3, 0), new THREE.Vector3(0, 3, 0), 0xffffff, 0.15, 0.08);
+  graphGroup.add(xAxis);
+  graphGroup.add(yAxis);
+
+  const points = [];
+  const R = 3;
+  for (let r = 0; r <= R; r += 0.1) {
+    const E = r / R;
+    points.push(new THREE.Vector3(r, E * 2 - 3, 0));
+  }
+  for (let r = R; r <= 5; r += 0.1) {
+    const E = (R * R) / (r * r);
+    points.push(new THREE.Vector3(r, E * 2 - 3, 0));
+  }
+  const curveGeo = new THREE.BufferGeometry().setFromPoints(points);
+  const curveMat = new THREE.LineBasicMaterial({ color: 0x00d4ff, linewidth: 2 });
+  graphGroup.add(new THREE.Line(curveGeo, curveMat));
+
+  const rMarkerGeo = new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(R, -3, 0), new THREE.Vector3(R, 3, 0)
+  ]);
+  const rMarker = new THREE.Line(rMarkerGeo, new THREE.LineDashedMaterial({
+    color: 0xff4d6d, dashSize: 0.2, gapSize: 0.1
+  }));
+  rMarker.computeLineDistances();
+  graphGroup.add(rMarker);
+
+  App.scene.add(graphGroup);
+  App.sceneObjects.push(graphGroup);
+}
+
+function updateSolidReadout() {
+  const r = App._gaussR || 2;
+  const R = 3;
+  const Q = 1;
+  let E;
+  if (r <= R) E = Q * r / (4 * Math.PI * EPSILON_0 * R * R * R);
+  else E = Q / (4 * Math.PI * EPSILON_0 * r * r);
+  const region = r <= R ? 'Inside (∝ r)' : 'Outside (∝ 1/r²)';
+
+  document.getElementById('readoutContent').innerHTML = `
+    <div class="readout-row"><span>Region</span><span class="val">${region}</span></div>
+    <div class="readout-row"><span>r</span><span class="val">${r.toFixed(2)} m</span></div>
+    <div class="readout-row"><span>R</span><span class="val">${R} m</span></div>
+    <div class="readout-row"><span>E</span><span class="val">${E.toExponential(2)} N/C</span></div>
+    <div class="readout-row" style="border-top:1px solid rgba(255,255,255,0.1);padding-top:6px;margin-top:4px;">
+      <span>Max E at</span><span class="val">r = R (surface)</span>
+    </div>
+  `;
+}
+
+// ============ MODULE 9: COULOMB FROM GAUSS ============
+function loadModule9() {
+  const c = createCharge(new THREE.Vector3(0, 0, 0), 1, 0.4);
+
+  const gGeo = new THREE.SphereGeometry(3, 32, 32);
+  const gMat = new THREE.MeshPhongMaterial({
+    color: 0x00d4ff, transparent: true, opacity: 0.15,
+    side: THREE.DoubleSide, emissive: 0x00d4ff, emissiveIntensity: 0.1
+  });
+  const gSphere = new THREE.Mesh(gGeo, gMat);
+  App.scene.add(gSphere);
+  App.sceneObjects.push(gSphere);
+  App._coulombSphere = gSphere;
+
+  const gWire = new THREE.WireframeGeometry(gGeo);
+  const gWireMat = new THREE.LineBasicMaterial({ color: 0x00d4ff, transparent: true, opacity: 0.4 });
+  gSphere.add(new THREE.LineSegments(gWire, gWireMat));
+
+  createFieldLines([c], 20, 8);
+  App._coulombTest = createCharge(new THREE.Vector3(4, 0, 0), 1, 0.25);
+  updateCoulombReadout();
+}
+
+function updateCoulombReadout() {
+  const r = App._coulombTest ? App._coulombTest.position.length() : 4;
+  const q1 = 1, q2 = 1;
+  const E = q1 / (4 * Math.PI * EPSILON_0 * r * r);
+  const F = q1 * q2 / (4 * Math.PI * EPSILON_0 * r * r);
+
+  document.getElementById('readoutContent').innerHTML = `
+    <div class="readout-row"><span>q₁</span><span class="val">+1 C</span></div>
+    <div class="readout-row"><span>q₂</span><span class="val">+1 C</span></div>
+    <div class="readout-row"><span>r</span><span class="val">${r.toFixed(2)} m</span></div>
+    <div class="readout-row"><span>E at q₂</span><span class="val">${E.toExponential(2)}</span></div>
+    <div class="readout-row" style="border-top:1px solid rgba(255,255,255,0.1);padding-top:6px;margin-top:4px;">
+      <span>F</span><span class="val">${F.toExponential(2)} N</span>
+    </div>
+  `;
+}
+
+// ============ MODULE 10: CONDUCTOR ============
+function loadModule10() {
+  const condGeo = new THREE.BoxGeometry(4, 4, 4);
+  const condMat = new THREE.MeshPhongMaterial({
+    color: 0x94a3b8, transparent: true, opacity: 0.4,
+    emissive: 0x334155, emissiveIntensity: 0.2, shininess: 80
+  });
+  const cond = new THREE.Mesh(condGeo, condMat);
+  App.scene.add(cond);
+  App.sceneObjects.push(cond);
+  App._conductor = cond;
+
+  cond.add(new THREE.LineSegments(
+    new THREE.EdgesGeometry(condGeo),
+    new THREE.LineBasicMaterial({ color: 0x00d4ff })
+  ));
+
+  App._surfaceCharges = [];
+  for (let i = 0; i < 40; i++) {
+    const face = Math.floor(Math.random() * 6);
+    let x, y, z;
+    const r = 2.01;
+    switch (face) {
+      case 0: x = r; y = (Math.random()-0.5)*4; z = (Math.random()-0.5)*4; break;
+      case 1: x = -r; y = (Math.random()-0.5)*4; z = (Math.random()-0.5)*4; break;
+      case 2: y = r; x = (Math.random()-0.5)*4; z = (Math.random()-0.5)*4; break;
+      case 3: y = -r; x = (Math.random()-0.5)*4; z = (Math.random()-0.5)*4; break;
+      case 4: z = r; x = (Math.random()-0.5)*4; y = (Math.random()-0.5)*4; break;
+      case 5: z = -r; x = (Math.random()-0.5)*4; y = (Math.random()-0.5)*4; break;
+    }
+    createCharge(new THREE.Vector3(x, y, z), 1, 0.12);
+  }
+  updateConductorReadout();
+}
+
+function updateConductorReadout() {
+  document.getElementById('readoutContent').innerHTML = `
+    <div class="readout-row"><span>Type</span><span class="val">Conductor</span></div>
+    <div class="readout-row"><span>E inside</span><span class="val" style="color:var(--ok)">= 0</span></div>
+    <div class="readout-row"><span>Charge</span><span class="val">On surface only</span></div>
+    <div class="readout-row"><span>Surface charges</span><span class="val">${App._surfaceCharges.length}</span></div>
+    <div class="readout-row" style="border-top:1px solid rgba(255,255,255,0.1);padding-top:6px;margin-top:4px;">
+      <span>Equilibrium</span><span class="val">E<sub>in</sub> = 0</span>
+    </div>
+  `;
+}
+
+// ============ MODULE 11: CONDUCTOR WITH CAVITY ============
+function loadModule11() {
+  const outerGeo = new THREE.BoxGeometry(6, 6, 6);
+  const outerMat = new THREE.MeshPhongMaterial({
+    color: 0x94a3b8, transparent: true, opacity: 0.3,
+    emissive: 0x334155, emissiveIntensity: 0.2
+  });
+  const outer = new THREE.Mesh(outerGeo, outerMat);
+  App.scene.add(outer);
+  App.sceneObjects.push(outer);
+  App._cavityOuter = outer;
+
+  outer.add(new THREE.LineSegments(
+    new THREE.EdgesGeometry(outerGeo),
+    new THREE.LineBasicMaterial({ color: 0x00d4ff })
+  ));
+
+  const cavGeo = new THREE.SphereGeometry(1.5, 32, 32);
+  const cavMat = new THREE.MeshPhongMaterial({
+    color: 0x05070d, transparent: true, opacity: 0.6, side: THREE.BackSide
+  });
+  const cavity = new THREE.Mesh(cavGeo, cavMat);
+  outer.add(cavity);
+
+  const cavWire = new THREE.WireframeGeometry(cavGeo);
+  cavity.add(new THREE.LineSegments(cavWire, new THREE.LineBasicMaterial({
+    color: 0x8b5cf6, transparent: true, opacity: 0.5
+  })));
+
+  App._cavityInnerCharge = createCharge(new THREE.Vector3(0, 0, 0), 1, 0.3);
+
+  App._cavityInduced = [];
+  for (let i = 0; i < 16; i++) {
+    const phi = Math.acos(2 * Math.random() - 1);
+    const theta = Math.random() * Math.PI * 2;
+    const r = 1.55;
+    const pos = new THREE.Vector3(
+      r * Math.sin(phi) * Math.cos(theta),
+      r * Math.sin(phi) * Math.sin(theta),
+      r * Math.cos(phi)
+    );
+    App._cavityInduced.push(createCharge(pos, -1, 0.1));
+  }
+
+  App._cavityOuterCharges = [];
+  for (let i = 0; i < 24; i++) {
+    const face = Math.floor(Math.random() * 6);
+    let x, y, z;
+    const r = 3.01;
+    switch (face) {
+      case 0: x = r; y = (Math.random()-0.5)*6; z = (Math.random()-0.5)*6; break;
+      case 1: x = -r; y = (Math.random()-0.5)*6; z = (Math.random()-0.5)*6; break;
+      case 2: y = r; x = (Math.random()-0.5)*6; z = (Math.random()-0.5)*6; break;
+      case 3: y = -r; x = (Math.random()-0.5)*6; z = (Math.random()-0.5)*6; break;
+      case 4: z = r; x = (Math.random()-0.5)*6; y = (Math.random()-0.5)*6; break;
+      case 5: z = -r; x = (Math.random()-0.5)*6; y = (Math.random()-0.5)*6; break;
+    }
+    App._cavityOuterCharges.push(createCharge(new THREE.Vector3(x, y, z), 1, 0.1));
+  }
+  updateCavityReadout();
+}
+
+function updateCavityReadout() {
+  document.getElementById('readoutContent').innerHTML = `
+    <div class="readout-row"><span>Inner charge</span><span class="val">+q</span></div>
+    <div class="readout-row"><span>Cavity surface</span><span class="val">−q (induced)</span></div>
+    <div class="readout-row"><span>Outer surface</span><span class="val">+q</span></div>
+    <div class="readout-row"><span>E in conductor</span><span class="val" style="color:var(--ok)">= 0</span></div>
+    <div class="readout-row" style="border-top:1px solid rgba(255,255,255,0.1);padding-top:6px;margin-top:4px;">
+      <span>Net flux</span><span class="val">Outer = +q/ε₀</span>
+    </div>
+  `;
+}
+
+// ============ MODULE 12: EXTERNAL FIELD ============
+function loadModule12() {
+  const surfGeo = new THREE.PlaneGeometry(10, 10);
+  const surfMat = new THREE.MeshPhongMaterial({
+    color: 0x94a3b8, transparent: true, opacity: 0.5,
+    side: THREE.DoubleSide, emissive: 0x334155, emissiveIntensity: 0.2
+  });
+  const surf = new THREE.Mesh(surfGeo, surfMat);
+  surf.rotation.x = -Math.PI / 2;
+  App.scene.add(surf);
+  App.sceneObjects.push(surf);
+  App._extSurf = surf;
+
+  App._surfCharges = [];
+  for (let x = -4; x <= 4; x += 1) {
+    for (let z = -4; z <= 4; z += 1) {
+      App._surfCharges.push(createCharge(new THREE.Vector3(x, 0.05, z), 1, 0.08));
+    }
+  }
+
+  App._extFieldArrows = [];
+  App._extSigma = 1;
+  updateExtField();
+  updateExtReadout();
+}
+
+function updateExtField() {
+  for (const a of (App._extFieldArrows || [])) App.scene.remove(a);
+  App._extFieldArrows = [];
+
+  const sigma = App._extSigma || 1;
+  const sign = Math.sign(sigma);
+
+  for (let x = -4; x <= 4; x += 2) {
+    for (let z = -4; z <= 4; z += 2) {
+      const from = new THREE.Vector3(x, 0.1, z);
+      const to = new THREE.Vector3(x, 3 * sign, z);
+      App._extFieldArrows.push(createArrow(from, to, 0xfbbf24, 0.3, 0.15));
+    }
+  }
+}
+
+function updateExtReadout() {
+  const sigma = App._extSigma || 1;
+  const E = sigma / EPSILON_0;
+  document.getElementById('readoutContent').innerHTML = `
+    <div class="readout-row"><span>σ</span><span class="val">${sigma.toFixed(2)} C/m²</span></div>
+    <div class="readout-row"><span>E (outside)</span><span class="val">${E.toExponential(2)} N/C</span></div>
+    <div class="readout-row"><span>E (inside)</span><span class="val" style="color:var(--ok)">= 0</span></div>
+    <div class="readout-row" style="border-top:1px solid rgba(255,255,255,0.1);padding-top:6px;margin-top:4px;">
+      <span>Formula</span><span class="val">σ/ε₀</span>
+    </div>
+  `;
+}
+
+// ============ PANEL CONTENT LOADERS ============
+function loadModuleTheory(index) {
+  const theories = [
+    `<div class="module-title">Electric Flux</div><div class="module-subtitle">Foundation of Gauss's Law</div>
+     <div class="section"><div class="section-title">📐 Definition</div>
+       <p class="text-sm">Electric flux measures how much electric field "flows" through a surface. It depends on three factors: field strength, area size, and the angle between field and surface normal.</p>
+       <div class="math-display">$$\\Phi = \\vec{E} \\cdot \\vec{A} = EA\\cos\\theta$$</div></div>
+     <div class="section"><div class="section-title">💡 Key Insights</div>
+       <ul class="text-sm" style="padding-left:18px;line-height:1.8;">
+         <li><span class="text-neon">θ = 0°</span>: Maximum flux (field perpendicular to surface)</li>
+         <li><span class="text-neon">θ = 90°</span>: Zero flux (field parallel to surface)</li>
+         <li><span class="text-neon">θ = 180°</span>: Negative flux (field enters surface)</li>
+       </ul></div>
+     <div class="section"><div class="section-title">📏 Units</div><p class="text-sm">SI unit: N·m²/C or V·m (volt-meters)</p></div>`,
+
+    `<div class="module-title">Surface Integral</div><div class="module-subtitle">From discrete sum to continuous integral</div>
+     <div class="section"><div class="section-title">∮ The Integral</div>
+       <p class="text-sm">For a curved surface, we divide it into tiny patches ΔA, each with its own area vector. The total flux is the sum of contributions from all patches:</p>
+       <div class="math-display">$$\\Phi = \\sum_i \\vec{E}_i \\cdot \\Delta\\vec{A}_i \\;\\longrightarrow\\; \\int \\vec{E} \\cdot d\\vec{A}$$</div></div>
+     <div class="section"><div class="section-title">🔬 Continuous Limit</div>
+       <p class="text-sm">As patch size → 0, the discrete sum becomes a surface integral. The area vector $d\\vec{A}$ is always perpendicular to the surface element.</p></div>`,
+
+    `<div class="module-title">Gauss's Law</div><div class="module-subtitle">The integral form</div>
+     <div class="section"><div class="section-title">⚡ The Law</div>
+       <p class="text-sm">The total electric flux through any closed surface equals the enclosed charge divided by ε₀:</p>
+       <div class="math-display">$$\\oint \\vec{E} \\cdot d\\vec{A} = \\frac{q_{enc}}{\\varepsilon_0}$$</div></div>
+     <div class="section"><div class="section-title">🎯 Key Points</div>
+       <ul class="text-sm" style="padding-left:18px;line-height:1.8;">
+         <li>Only <span class="text-neon">enclosed</span> charges contribute to net flux</li>
+         <li>External charges contribute <span class="text-neon">zero</span> net flux</li>
+         <li>The surface can be <em>any</em> closed shape</li>
+         <li>Most useful when symmetry simplifies the integral</li>
+       </ul></div>`,
+
+    `<div class="module-title">Differential Form</div><div class="module-subtitle">∇ · E = ρ/ε₀</div>
+     <div class="section"><div class="section-title">∇ Divergence</div>
+       <p class="text-sm">The differential form relates the divergence of E at a point to the charge density at that point:</p>
+       <div class="math-display">$$\\nabla \\cdot \\vec{E} = \\frac{\\rho}{\\varepsilon_0}$$</div></div>
+     <div class="section"><div class="section-title">📐 Derivation Sketch</div>
+       <p class="text-sm">Apply integral form to a tiny volume ΔV. Flux out = (·E)ΔV. Enclosed charge = ΔV. Equate and divide by ΔV.</p></div>`,
+
+    `<div class="module-title">Infinite Line Charge</div><div class="module-subtitle">Cylindrical symmetry</div>
+     <div class="section"><div class="section-title">━ The Setup</div>
+       <p class="text-sm">An infinitely long wire with uniform linear charge density λ. By symmetry, E must be radial and depend only on distance r.</p>
+       <div class="math-display">$$E = \\frac{\\lambda}{2\\pi\\varepsilon_0 r}$$</div></div>
+     <div class="section"><div class="section-title">🔧 Gaussian Surface</div>
+       <p class="text-sm">Choose a cylinder of radius r and length L. Flux through curved surface = E·(2πrL). Enclosed charge = λL. Solve for E.</p></div>`,
+
+    `<div class="module-title">Infinite Sheet Charge</div><div class="module-subtitle">Planar symmetry</div>
+     <div class="section"><div class="section-title">▭ The Setup</div>
+       <p class="text-sm">An infinite plane with uniform surface charge density σ. Field is perpendicular to the sheet and uniform in magnitude.</p>
+       <div class="math-display">$$E = \\frac{\\sigma}{2\\varepsilon_0}$$</div></div>
+     <div class="section"><div class="section-title">🎁 Gaussian Pillbox</div>
+       <p class="text-sm">A cylinder (pillbox) piercing the sheet. Flux through curved side = 0. Flux through two caps = 2EA. Enclosed charge = σA.</p></div>`,
+
+    `<div class="module-title">Spherical Shell</div><div class="module-subtitle">The shell theorem</div>
+     <div class="section"><div class="section-title">◯ Outside (r > R)</div>
+       <p class="text-sm">Field is identical to that of a point charge at the center:</p>
+       <div class="math-display">$$E = \\frac{1}{4\\pi\\varepsilon_0}\\frac{Q}{r^2}$$</div></div>
+     <div class="section"><div class="section-title">◯ Inside (r < R)</div>
+       <p class="text-sm">Field is exactly zero everywhere inside the shell:</p>
+       <div class="math-display">$$E = 0$$</div>
+       <p class="text-sm mt-2">This is the <span class="text-neon">shell theorem</span> — a beautiful result from Gauss's Law.</p></div>`,
+
+    `<div class="module-title">Solid Charged Sphere</div><div class="module-subtitle">E ∝ r inside</div>
+     <div class="section"><div class="section-title">● Inside (r < R)</div>
+       <p class="text-sm">Only charge within radius r contributes. Field grows linearly:</p>
+       <div class="math-display">$$E = \\frac{\\rho r}{3\\varepsilon_0} = \\frac{Qr}{4\\pi\\varepsilon_0 R^3}$$</div></div>
+     <div class="section"><div class="section-title">● Outside (r > R)</div>
+       <p class="text-sm">Behaves like a point charge at center:</p>
+       <div class="math-display">$$E = \\frac{1}{4\\pi\\varepsilon_0}\\frac{Q}{r^2}$$</div></div>
+     <div class="section"><div class="section-title">📈 Maximum Field</div>
+       <p class="text-sm">Maximum E occurs at the surface r = R, where the two expressions meet.</p></div>`,
+
+    `<div class="module-title">Coulomb from Gauss</div><div class="module-subtitle">Deriving Coulomb's Law</div>
+     <div class="section"><div class="section-title">→ The Derivation</div>
+       <p class="text-sm">Coulomb's Law is a special case of Gauss's Law applied to a point charge with spherical symmetry.</p>
+       <div class="math-display">$$\\oint \\vec{E} \\cdot d\\vec{A} = \\frac{Q}{\\varepsilon_0}$$</div>
+       <p class="text-sm mt-2">For a sphere of radius r: $E \\cdot 4\\pi r^2 = Q/\\varepsilon_0$</p>
+       <div class="math-display">$$E = \\frac{1}{4\\pi\\varepsilon_0}\\frac{Q}{r^2}$$</div></div>
+     <div class="section"><div class="section-title">⚡ Force Between Charges</div>
+       <p class="text-sm">Force on q₂ in field of q₁:</p>
+       <div class="math-display">$$F = q_2 E = \\frac{1}{4\\pi\\varepsilon_0}\\frac{q_1 q_2}{r^2}$$</div></div>`,
+
+    `<div class="module-title">Conductors</div><div class="module-subtitle">Charge on surface</div>
+     <div class="section"><div class="section-title"> Equilibrium</div>
+       <p class="text-sm">In electrostatic equilibrium, charges in a conductor move until:</p>
+       <ul class="text-sm" style="padding-left:18px;line-height:1.8;">
+         <li><span class="text-neon">E = 0</span> everywhere inside</li>
+         <li>All excess charge resides on the <span class="text-neon">outer surface</span></li>
+         <li>Surface is an equipotential</li>
+       </ul></div>
+     <div class="section"><div class="section-title">🔬 Proof Sketch</div>
+       <p class="text-sm">If E ≠ 0 inside, free electrons would move — contradiction with equilibrium. Apply Gauss's law to any internal surface: q_enc = 0, so ρ = 0 inside.</p></div>`,
+
+    `<div class="module-title">Conductor with Cavity</div><div class="module-subtitle">Faraday cage effect</div>
+     <div class="section"><div class="section-title">◉ Shielding</div>
+       <p class="text-sm">A cavity inside a conductor is perfectly shielded from external fields. If a charge +q is placed in the cavity:</p>
+       <ul class="text-sm" style="padding-left:18px;line-height:1.8;">
+         <li>−q is induced on the cavity wall</li>
+         <li>+q appears on the outer surface</li>
+         <li>E = 0 in the conductor material</li>
+       </ul></div>`,
+
+    `<div class="module-title">External Field</div><div class="module-subtitle">E = σ/ε₀ at surface</div>
+     <div class="section"><div class="section-title">⇉ At the Surface</div>
+       <p class="text-sm">Just outside a conductor, the field is perpendicular to the surface with magnitude:</p>
+       <div class="math-display">$$E = \\frac{\\sigma}{\\varepsilon_0}$$</div></div>
+     <div class="section"><div class="section-title">⚖️ vs. Insulating Sheet</div>
+       <p class="text-sm">Note the factor of 2 difference:</p>
+       <ul class="text-sm" style="padding-left:18px;line-height:1.8;">
+         <li>Conductor surface: $E = \\sigma/\\varepsilon_0$</li>
+         <li>Insulating sheet: $E = \\sigma/(2\\varepsilon_0)$</li>
+       </ul>
+       <p class="text-sm mt-2">The conductor has field only on one side; the sheet has field on both.</p></div>`
+  ];
+
+  document.getElementById('tab-theory').innerHTML = theories[index] || '<p class="text-muted">Content loading...</p>';
+}
+
+function loadModuleControls(index) {
+  const controls = [
+    `<div class="module-title">Controls</div><div class="module-subtitle">Adjust parameters</div>
+     <div class="slider-group"><div class="slider-label"><span>Electric Field E</span><span class="value" id="valE">1.00 N/C</span></div>
+       <input type="range" id="sliderE" min="0" max="3" step="0.05" value="1"></div>
+     <div class="slider-group"><div class="slider-label"><span>Area A</span><span class="value" id="valA">16.00 m²</span></div>
+       <input type="range" id="sliderA" min="1" max="25" step="0.5" value="16"></div>
+     <div class="slider-group"><div class="slider-label"><span>Angle θ</span><span class="value" id="valTheta">0°</span></div>
+       <input type="range" id="sliderTheta" min="0" max="180" step="1" value="0"></div>
+     <div class="btn-row">
+       <button class="btn" onclick="animateFluxAngle(0)">θ = 0°</button>
+       <button class="btn" onclick="animateFluxAngle(45)">θ = 45°</button>
+       <button class="btn" onclick="animateFluxAngle(90)">θ = 90°</button>
+       <button class="btn btn-primary" onclick="animateFluxDemo()">▶ Demo</button>
+     </div>`,
+
+    `<div class="module-title">Controls</div><div class="module-subtitle">Mesh refinement</div>
+     <div class="slider-group"><div class="slider-label"><span>Resolution</span><span class="value" id="valRes">10</span></div>
+       <input type="range" id="sliderRes" min="3" max="25" step="1" value="10"></div>
+     <p class="text-sm text-muted mt-2">Increase resolution to see how the discrete sum approaches the continuous integral.</p>`,
+
+    `<div class="module-title">Controls</div><div class="module-subtitle">Add and move charges</div>
+     <div class="btn-row mb-2">
+       <button class="btn btn-primary" onclick="addGaussChargeUI(1)">+ Add +q</button>
+       <button class="btn btn-primary" onclick="addGaussChargeUI(-1)">− Add −q</button>
+       <button class="btn" onclick="clearGaussCharges()">Clear</button>
+     </div>
+     <p class="text-sm text-muted">Drag charges with mouse. Charges inside the sphere (r < 3) contribute to flux.</p>`,
+
+    `<div class="module-title">Controls</div><div class="module-subtitle">Charge density</div>
+     <div class="slider-group"><div class="slider-label"><span>Charge density ρ</span><span class="value" id="valRho">1.00</span></div>
+       <input type="range" id="sliderRho" min="0" max="3" step="0.1" value="1"></div>
+     <p class="text-sm text-muted mt-2">Higher ρ means stronger divergence of E from the volume.</p>`,
+
+    `<div class="module-title">Controls</div><div class="module-subtitle">Line charge parameters</div>
+     <div class="slider-group"><div class="slider-label"><span>Distance r</span><span class="value" id="valR">3.00 m</span></div>
+       <input type="range" id="sliderR" min="1" max="6" step="0.1" value="3"></div>
+     <div class="slider-group"><div class="slider-label"><span>Linear density λ</span><span class="value" id="valLambda">1.00 C/m</span></div>
+       <input type="range" id="sliderLambda" min="-3" max="3" step="0.1" value="1"></div>`,
+
+    `<div class="module-title">Controls</div><div class="module-subtitle">Sheet charge parameters</div>
+     <div class="slider-group"><div class="slider-label"><span>Surface density σ</span><span class="value" id="valSigma">1.00 C/m²</span></div>
+       <input type="range" id="sliderSigma" min="-3" max="3" step="0.1" value="1"></div>`,
+
+    `<div class="module-title">Controls</div><div class="module-subtitle">Move test charge</div>
+     <div class="slider-group"><div class="slider-label"><span>Radial position r</span><span class="value" id="valTestR">5.00 m</span></div>
+       <input type="range" id="sliderTestR" min="0.5" max="7" step="0.1" value="5"></div>
+     <p class="text-sm text-muted mt-2">R = 3 m is the shell radius. Watch E drop to zero inside!</p>`,
+
+    `<div class="module-title">Controls</div><div class="module-subtitle">Gaussian sphere radius</div>
+     <div class="slider-group"><div class="slider-label"><span>Radius r</span><span class="value" id="valGR">2.00 m</span></div>
+       <input type="range" id="sliderGR" min="0.5" max="5" step="0.1" value="2"></div>
+     <p class="text-sm text-muted mt-2">R = 3 m. Watch the Gaussian sphere expand and enclosed charge change.</p>`,
+
+    `<div class="module-title">Controls</div><div class="module-subtitle">Test charge position</div>
+     <div class="slider-group"><div class="slider-label"><span>Distance r</span><span class="value" id="valCR">4.00 m</span></div>
+       <input type="range" id="sliderCR" min="1.5" max="8" step="0.1" value="4"></div>
+     <p class="text-sm text-muted mt-2">Move the test charge to see how force varies with distance.</p>`,
+
+    `<div class="module-title">Controls</div><div class="module-subtitle">Observe equilibrium</div>
+     <p class="text-sm">Watch the charges arrange themselves on the conductor's surface. Inside the conductor, E = 0.</p>
+     <div class="btn-row mt-2">
+       <button class="btn" onclick="toggleConductorCutaway()">Toggle Cutaway</button>
+       <button class="btn btn-primary" onclick="animateConductorCharges()">Animate</button>
+     </div>`,
+
+    `<div class="module-title">Controls</div><div class="module-subtitle">Cavity and inner charge</div>
+     <div class="slider-group"><div class="slider-label"><span>Inner charge position</span><span class="value" id="valCavX">0.00</span></div>
+       <input type="range" id="sliderCavX" min="-1" max="1" step="0.1" value="0"></div>
+     <p class="text-sm text-muted mt-2">Move the inner charge around. Notice the induced charges rearrange on the cavity wall.</p>`,
+
+    `<div class="module-title">Controls</div><div class="module-subtitle">Surface charge density</div>
+     <div class="slider-group"><div class="slider-label"><span>σ</span><span class="value" id="valExtSigma">1.00 C/m²</span></div>
+       <input type="range" id="sliderExtSigma" min="-3" max="3" step="0.1" value="1"></div>`
+  ];
+
+  document.getElementById('tab-controls').innerHTML = controls[index] || '';
+  bindModuleControls(index);
+}
+
+function bindModuleControls(index) {
+  if (index === 0) {
+    const sE = document.getElementById('sliderE');
+    const sA = document.getElementById('sliderA');
+    const sT = document.getElementById('sliderTheta');
+    if (sE) sE.oninput = () => {
+      App._fluxE = +sE.value;
+      document.getElementById('valE').textContent = (+sE.value).toFixed(2) + ' N/C';
+      updateFluxFieldArrows(); updateFluxReadout();
+    };
+    if (sA) sA.oninput = () => {
+      const a = +sA.value; App._fluxA = a;
+      const side = Math.sqrt(a);
+      if (App._fluxPlane) {
+        App._fluxPlane.geometry.dispose();
+        App._fluxPlane.geometry = new THREE.PlaneGeometry(side, side);
+      }
+      document.getElementById('valA').textContent = a.toFixed(2) + ' m²';
+      updateFluxReadout();
+    };
+    if (sT) sT.oninput = () => {
+      const t = +sT.value; App._fluxTheta = t;
+      if (App._fluxPlane) App._fluxPlane.rotation.y = t * Math.PI / 180;
+      if (App._areaArrow) App._areaArrow.setDirection(new THREE.Vector3(Math.sin(t*Math.PI/180), 0, Math.cos(t*Math.PI/180)));
+      document.getElementById('valTheta').textContent = t + '°';
+      updateFluxFieldArrows(); updateFluxReadout();
+    };
+  }
+  if (index === 1) {
+    const sR = document.getElementById('sliderRes');
+    if (sR) sR.oninput = () => {
+      App._surfaceResolution = +sR.value;
+      document.getElementById('valRes').textContent = sR.value;
+      buildSurfacePatches(); updateSurfaceReadout();
+    };
+  }
+  if (index === 3) {
+    const sRho = document.getElementById('sliderRho');
+    if (sRho) sRho.oninput = () => {
+      App._divRho = +sRho.value;
+      document.getElementById('valRho').textContent = (+sRho.value).toFixed(2);
+      if (App._chargeCloud) {
+        App._chargeCloud.material.opacity = 0.2 + 0.3 * (+sRho.value);
+        App._chargeCloud.scale.setScalar(0.8 + 0.3 * (+sRho.value));
+      }
+      updateDivReadout();
+    };
+  }
+  if (index === 4) {
+    const sR = document.getElementById('sliderR');
+    const sL = document.getElementById('sliderLambda');
+    if (sR) sR.oninput = () => {
+      App._lineR = +sR.value;
+      if (App._gaussCyl) App._gaussCyl.scale.x = App._gaussCyl.scale.z = +sR.value / 3;
+      document.getElementById('valR').textContent = (+sR.value).toFixed(2) + ' m';
+      updateLineField(); updateLineReadout();
+    };
+    if (sL) sL.oninput = () => {
+      App._lineLambda = +sL.value;
+      document.getElementById('valLambda').textContent = (+sL.value).toFixed(2) + ' C/m';
+      updateLineField(); updateLineReadout();
+    };
+  }
+  if (index === 5) {
+    const sS = document.getElementById('sliderSigma');
+    if (sS) sS.oninput = () => {
+      App._sheetSigma = +sS.value;
+      document.getElementById('valSigma').textContent = (+sS.value).toFixed(2) + ' C/m²';
+      updateSheetField(); updateSheetReadout();
+    };
+  }
+  if (index === 6) {
+    const sT = document.getElementById('sliderTestR');
+    if (sT) sT.oninput = () => {
+      const r = +sT.value;
+      if (App._testCharge) App._testCharge.position.set(r, 0, 0);
+      document.getElementById('valTestR').textContent = r.toFixed(2) + ' m';
+      updateShellField(); updateShellReadout();
+    };
+  }
+  if (index === 7) {
+    const sG = document.getElementById('sliderGR');
+    if (sG) sG.oninput = () => {
+      const r = +sG.value; App._gaussR = r;
+      if (App._gaussSolid) App._gaussSolid.scale.setScalar(r / 2);
+      document.getElementById('valGR').textContent = r.toFixed(2) + ' m';
+      updateSolidReadout();
+    };
+  }
+  if (index === 8) {
+    const sC = document.getElementById('sliderCR');
+    if (sC) sC.oninput = () => {
+      const r = +sC.value;
+      if (App._coulombTest) App._coulombTest.position.set(r, 0, 0);
+      document.getElementById('valCR').textContent = r.toFixed(2) + ' m';
+      updateCoulombReadout();
+    };
+  }
+  if (index === 10) {
+    const sX = document.getElementById('sliderCavX');
+    if (sX) sX.oninput = () => {
+      const x = +sX.value;
+      if (App._cavityInnerCharge) App._cavityInnerCharge.position.x = x;
+      document.getElementById('valCavX').textContent = x.toFixed(2);
+    };
+  }
+  if (index === 11) {
+    const sE = document.getElementById('sliderExtSigma');
+    if (sE) sE.oninput = () => {
+      App._extSigma = +sE.value;
+      document.getElementById('valExtSigma').textContent = (+sE.value).toFixed(2) + ' C/m²';
+      updateExtField(); updateExtReadout();
+    };
+  }
+}
+
+function loadModuleDerivation(index) {
+  const derivations = [
+    `<div class="module-title">Derivation</div><div class="module-subtitle">Electric flux formula</div>
+     <div class="deriv-step"><span class="step-num">1</span>Define flux as the dot product of E and A:
+       <span class="step-math">$$\\Phi = \\vec{E} \\cdot \\vec{A}$$</span></div>
+     <div class="deriv-step"><span class="step-num">2</span>Expand the dot product:
+       <span class="step-math">$$\\Phi = |\\vec{E}|\\,|\\vec{A}|\\cos\\theta = EA\\cos\\theta$$</span></div>
+     <div class="deriv-step"><span class="step-num">3</span>For a non-uniform field or curved surface, integrate:
+       <span class="step-math">$$\\Phi = \\int \\vec{E} \\cdot d\\vec{A}$$</span></div>`,
+
+    `<div class="module-title">Derivation</div><div class="module-subtitle">Surface integral construction</div>
+     <div class="deriv-step"><span class="step-num">1</span>Divide surface S into N small patches ΔAᵢ:
+       <span class="step-math">$$S = \\bigcup_{i=1}^N \\Delta A_i$$</span></div>
+     <div class="deriv-step"><span class="step-num">2</span>Approximate flux through each patch:
+       <span class="step-math">$$\\Delta\\Phi_i \\approx \\vec{E}(\\vec{r}_i) \\cdot \\Delta\\vec{A}_i$$</span></div>
+     <div class="deriv-step"><span class="step-num">3</span>Sum all contributions:
+       <span class="step-math">$$\\Phi \\approx \\sum_{i=1}^N \\vec{E}_i \\cdot \\Delta\\vec{A}_i$$</span></div>
+     <div class="deriv-step"><span class="step-num">4</span>Take the limit as patches shrink to zero:
+       <span class="step-math">$$\\Phi = \\lim_{N\\to\\infty} \\sum_{i=1}^N \\vec{E}_i \\cdot \\Delta\\vec{A}_i = \\int_S \\vec{E} \\cdot d\\vec{A}$$</span></div>`,
+
+    `<div class="module-title">Derivation</div><div class="module-subtitle">Gauss's Law from Coulomb's Law</div>
+     <div class="deriv-step"><span class="step-num">1</span>Start with Coulomb's Law for a point charge q:
+       <span class="step-math">$$\\vec{E} = \\frac{1}{4\\pi\\varepsilon_0}\\frac{q}{r^2}\\hat{r}$$</span></div>
+     <div class="deriv-step"><span class="step-num">2</span>Choose a spherical Gaussian surface of radius r:
+       <span class="step-math">$$\\oint \\vec{E} \\cdot d\\vec{A} = \\oint \\frac{q}{4\\pi\\varepsilon_0 r^2} dA$$</span></div>
+     <div class="deriv-step"><span class="step-num">3</span>E is constant on the sphere, so:
+       <span class="step-math">$$= \\frac{q}{4\\pi\\varepsilon_0 r^2} \\oint dA = \\frac{q}{4\\pi\\varepsilon_0 r^2} \\cdot 4\\pi r^2 = \\frac{q}{\\varepsilon_0}$$</span></div>
+     <div class="deriv-step"><span class="step-num">4</span>By superposition, for any charge distribution:
+       <span class="step-math">$$\\oint \\vec{E} \\cdot d\\vec{A} = \\frac{q_{enc}}{\\varepsilon_0}$$</span></div>`,
+
+    `<div class="module-title">Derivation</div><div class="module-subtitle">Differential form</div>
+     <div class="deriv-step"><span class="step-num">1</span>Apply integral form to a tiny volume ΔV:
+       <span class="step-math">$$\\oint_{\\partial V} \\vec{E} \\cdot d\\vec{A} = \\frac{1}{\\varepsilon_0}\\int_V \\rho \\, dV$$</span></div>
+     <div class="deriv-step"><span class="step-num">2</span>Use the divergence theorem on the left:
+       <span class="step-math">$$\\int_V (\\nabla \\cdot \\vec{E}) \\, dV = \\frac{1}{\\varepsilon_0}\\int_V \\rho \\, dV$$</span></div>
+     <div class="deriv-step"><span class="step-num">3</span>Since this holds for any volume:
+       <span class="step-math">$$\\nabla \\cdot \\vec{E} = \\frac{\\rho}{\\varepsilon_0}$$</span></div>`,
+
+    `<div class="module-title">Derivation</div><div class="module-subtitle">Infinite line charge</div>
+     <div class="deriv-step"><span class="step-num">1</span>Choose cylindrical Gaussian surface of radius r, length L:
+       <span class="step-math">$$\\oint \\vec{E} \\cdot d\\vec{A} = \\Phi_{curved} + \\Phi_{caps}$$</span></div>
+     <div class="deriv-step"><span class="step-num">2</span>By symmetry, E is radial and constant on curved surface. E is parallel to caps, so:
+       <span class="step-math">$$\\Phi_{caps} = 0, \\quad \\Phi_{curved} = E \\cdot 2\\pi r L$$</span></div>
+     <div class="deriv-step"><span class="step-num">3</span>Enclosed charge:
+       <span class="step-math">$$q_{enc} = \\lambda L$$</span></div>
+     <div class="deriv-step"><span class="step-num">4</span>Apply Gauss's Law:
+       <span class="step-math">$$E \\cdot 2\\pi r L = \\frac{\\lambda L}{\\varepsilon_0} \\implies E = \\frac{\\lambda}{2\\pi\\varepsilon_0 r}$$</span></div>`,
+
+    `<div class="module-title">Derivation</div><div class="module-subtitle">Infinite sheet charge</div>
+     <div class="deriv-step"><span class="step-num">1</span>Use a Gaussian pillbox of area A piercing the sheet:
+       <span class="step-math">$$\\Phi = \\Phi_{top} + \\Phi_{bottom} + \\Phi_{side}$$</span></div>
+     <div class="deriv-step"><span class="step-num">2</span>E is perpendicular to sheet, so parallel to side:
+       <span class="step-math">$$\\Phi_{side} = 0$$</span></div>
+     <div class="deriv-step"><span class="step-num">3</span>By symmetry, E has same magnitude on both sides:
+       <span class="step-math">$$\\Phi_{top} = \\Phi_{bottom} = EA$$</span></div>
+     <div class="deriv-step"><span class="step-num">4</span>Enclosed charge = σA. Apply Gauss's Law:
+       <span class="step-math">$$2EA = \\frac{\\sigma A}{\\varepsilon_0} \\implies E = \\frac{\\sigma}{2\\varepsilon_0}$$</span></div>`,
+
+    `<div class="module-title">Derivation</div><div class="module-subtitle">Spherical shell</div>
+     <div class="deriv-step"><span class="step-num">1</span><strong>Outside (r > R):</strong> Use spherical Gaussian surface of radius r:
+       <span class="step-math">$$E \\cdot 4\\pi r^2 = \\frac{Q}{\\varepsilon_0} \\implies E = \\frac{Q}{4\\pi\\varepsilon_0 r^2}$$</span></div>
+     <div class="deriv-step"><span class="step-num">2</span><strong>Inside (r < R):</strong> Gaussian surface encloses no charge:
+       <span class="step-math">$$E \\cdot 4\\pi r^2 = \\frac{0}{\\varepsilon_0} = 0 \\implies E = 0$$</span></div>`,
+
+    `<div class="module-title">Derivation</div><div class="module-subtitle">Solid charged sphere</div>
+     <div class="deriv-step"><span class="step-num">1</span><strong>Inside (r < R):</strong> Charge density ρ = Q/(4/3 πR³). Enclosed charge:
+       <span class="step-math">$$q_{enc} = \\rho \\cdot \\frac{4}{3}\\pi r^3 = Q\\frac{r^3}{R^3}$$</span></div>
+     <div class="deriv-step"><span class="step-num">2</span>Apply Gauss's Law:
+       <span class="step-math">$$E \\cdot 4\\pi r^2 = \\frac{Q r^3}{\\varepsilon_0 R^3} \\implies E = \\frac{Qr}{4\\pi\\varepsilon_0 R^3}$$</span></div>
+     <div class="deriv-step"><span class="step-num">3</span><strong>Outside (r > R):</strong> Same as point charge:
+       <span class="step-math">$$E = \\frac{Q}{4\\pi\\varepsilon_0 r^2}$$</span></div>`,
+
+    `<div class="module-title">Derivation</div><div class="module-subtitle">Coulomb's Law from Gauss</div>
+     <div class="deriv-step"><span class="step-num">1</span>Start with Gauss's Law for point charge Q:
+       <span class="step-math">$$\\oint \\vec{E} \\cdot d\\vec{A} = \\frac{Q}{\\varepsilon_0}$$</span></div>
+     <div class="deriv-step"><span class="step-num">2</span>By spherical symmetry, E is radial and constant on a sphere of radius r:
+       <span class="step-math">$$E \\cdot 4\\pi r^2 = \\frac{Q}{\\varepsilon_0}$$</span></div>
+     <div class="deriv-step"><span class="step-num">3</span>Solve for E:
+       <span class="step-math">$$E = \\frac{1}{4\\pi\\varepsilon_0}\\frac{Q}{r^2}$$</span></div>
+     <div class="deriv-step"><span class="step-num">4</span>Force on test charge q at distance r:
+       <span class="step-math">$$F = qE = \\frac{1}{4\\pi\\varepsilon_0}\\frac{qQ}{r^2}$$</span></div>`,
+
+    `<div class="module-title">Derivation</div><div class="module-subtitle">Charge on conductor surface</div>
+     <div class="deriv-step"><span class="step-num">1</span>In equilibrium, E = 0 inside conductor (otherwise charges move).</div>
+     <div class="deriv-step"><span class="step-num">2</span>Apply Gauss's Law to any closed surface entirely inside:
+       <span class="step-math">$$\\oint \\vec{E} \\cdot d\\vec{A} = 0 = \\frac{q_{enc}}{\\varepsilon_0} \\implies q_{enc} = 0$$</span></div>
+     <div class="deriv-step"><span class="step-num">3</span>Since this holds for any internal surface, ρ = 0 everywhere inside. All excess charge must be on the surface.</div>`,
+
+    `<div class="module-title">Derivation</div><div class="module-subtitle">Conductor with cavity</div>
+     <div class="deriv-step"><span class="step-num">1</span>Place charge +q inside cavity. Draw Gaussian surface S inside the conductor, enclosing the cavity.</div>
+     <div class="deriv-step"><span class="step-num">2</span>Since E = 0 in the conductor, flux through S is zero:
+       <span class="step-math">$$\\oint_S \\vec{E} \\cdot d\\vec{A} = 0 \\implies q_{enc} = 0$$</span></div>
+     <div class="deriv-step"><span class="step-num">3</span>So charge on cavity wall = −q (induced). By charge conservation, outer surface has +q.</div>`,
+
+    `<div class="module-title">Derivation</div><div class="module-subtitle">Field at conductor surface</div>
+     <div class="deriv-step"><span class="step-num">1</span>Use a tiny Gaussian pillbox at the surface, with one face just outside and one just inside.</div>
+     <div class="deriv-step"><span class="step-num">2</span>Inside: E = 0. Side: E is parallel to surface (no flux). Only the outer face contributes:
+       <span class="step-math">$$\\Phi = E \\cdot A$$</span></div>
+     <div class="deriv-step"><span class="step-num">3</span>Enclosed charge = σA. Apply Gauss's Law:
+       <span class="step-math">$$EA = \\frac{\\sigma A}{\\varepsilon_0} \\implies E = \\frac{\\sigma}{\\varepsilon_0}$$</span></div>`
+  ];
+
+  document.getElementById('tab-derive').innerHTML = derivations[index] || '';
+}
+
+function loadModuleQuiz(index) {
+  const quiz = QUIZZES[index + 1];
+  if (!quiz) {
+    document.getElementById('tab-quiz').innerHTML = `<div class="module-title">Quiz</div><div class="module-subtitle">Coming soon</div><p class="text-sm text-muted">Quiz questions for this module are being prepared.</p>`;
+    return;
+  }
+
+  let html = `<div class="module-title">Quiz</div><div class="module-subtitle">Test your understanding</div>`;
+  quiz.forEach((q, qi) => {
+    html += `<div class="quiz-q" data-qi="${qi}">
+      <div class="quiz-q-text"><strong>Q${qi+1}.</strong> ${q.q}</div>`;
+    q.opts.forEach((opt, oi) => {
+      html += `<div class="quiz-option" data-qi="${qi}" data-oi="${oi}" onclick="checkAnswer(${qi}, ${oi})">${String.fromCharCode(65+oi)}. ${opt}</div>`;
+    });
+    html += `<div class="quiz-explain hidden" id="explain-${qi}">${q.explain}</div></div>`;
+  });
+
+  document.getElementById('tab-quiz').innerHTML = html;
+}
+
+function checkAnswer(qi, oi) {
+  const quiz = QUIZZES[App.currentModule + 1];
+  if (!quiz) return;
+  const q = quiz[qi];
+  const options = document.querySelectorAll(`.quiz-option[data-qi="${qi}"]`);
+  options.forEach((opt, i) => {
+    opt.classList.remove('correct', 'wrong');
+    if (i === q.ans) opt.classList.add('correct');
+    else if (i === oi && i !== q.ans) opt.classList.add('wrong');
+    opt.style.pointerEvents = 'none';
+  });
+  const el = document.getElementById(`explain-${qi}`);
+  if (el) el.classList.remove('hidden');
+}
+
+function loadModuleTutor(index) {
+  const msg = TUTOR_MESSAGES[index + 1] || " Explore the simulation and read the theory!";
+  document.getElementById('tab-tutor').innerHTML = `
+    <div class="module-title">AI Tutor</div><div class="module-subtitle">Personalized guidance</div>
+    <div class="tutor-msg"><span class="tutor-icon">🎓</span>${msg}</div>
+    <div class="section mt-2"><div class="section-title">💭 Common Misconceptions</div>
+      <p class="text-sm">Remember: Gauss's Law is always true, but it's only <em>useful for calculating E</em> when there's enough symmetry to pull E out of the integral.</p></div>
+    <div class="section"><div class="section-title"> Study Tip</div>
+      <p class="text-sm">Try to identify the symmetry (spherical, cylindrical, planar) before choosing your Gaussian surface. The surface should match the symmetry!</p></div>
+  `;
+}
+
+// ============ UI BINDINGS ============
+function buildSidebar() {
+  const sidebar = document.getElementById('sidebar');
+  MODULES.forEach((mod, i) => {
+    const item = document.createElement('div');
+    item.className = 'module-item';
+    item.innerHTML = `<div class="module-num">${mod.icon}</div><div class="module-label">${mod.title}</div>`;
+    item.onclick = () => loadModule(i);
+    sidebar.appendChild(item);
+  });
+}
+
+function bindUI() {
+  document.querySelectorAll('.panel-tab').forEach(tab => {
+    tab.onclick = () => {
+      document.querySelectorAll('.panel-tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.panel-content').forEach(c => c.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById(`tab-${tab.dataset.tab}`).classList.add('active');
+    };
+  });
+
+  document.getElementById('btnFullscreen').onclick = () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    } else {
+      document.exitFullscreen().catch(() => {});
+    }
+  };
+
+  document.getElementById('btnReset').onclick = () => {
+    loadModule(App.currentModule);
+  };
+}
+
+function updateProgress() {
+  const total = MODULES.length;
+  const done = App.completedModules.size;
+  document.getElementById('progressText').textContent = `${done}/${total}`;
+  document.getElementById('progressFill').style.width = `${(done/total)*100}%`;
+
+  document.querySelectorAll('.module-item').forEach((el, i) => {
+    if (App.completedModules.has(i)) el.classList.add('done');
+  });
+}
+
+// ============ GLOBAL HELPER FUNCTIONS ============
+window.animateFluxAngle = function(target) {
+  const slider = document.getElementById('sliderTheta');
+  if (!slider) return;
+  const start = +slider.value;
+  if (typeof gsap !== 'undefined') {
+    gsap.to({ val: start }, {
+      val: target, duration: 1, ease: 'power2.inOut',
+      onUpdate: function() {
+        slider.value = this.targets()[0].val;
+        slider.dispatchEvent(new Event('input'));
+      }
+    });
+  } else {
+    // Fallback without GSAP
+    const duration = 1000;
+    const startTime = performance.now();
+    function step(now) {
+      const t = Math.min(1, (now - startTime) / duration);
+      const eased = t < 0.5 ? 2*t*t : -1+(4-2*t)*t;
+      slider.value = start + (target - start) * eased;
+      slider.dispatchEvent(new Event('input'));
+      if (t < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+};
+
+window.animateFluxDemo = function() {
+  animateFluxAngle(0);
+  setTimeout(() => animateFluxAngle(45), 1200);
+  setTimeout(() => animateFluxAngle(90), 2400);
+  setTimeout(() => animateFluxAngle(135), 3600);
+  setTimeout(() => animateFluxAngle(180), 4800);
+  setTimeout(() => animateFluxAngle(0), 6000);
+};
+
+window.addGaussChargeUI = function(sign) {
+  const pos = new THREE.Vector3(
+    (Math.random() - 0.5) * 4,
+    (Math.random() - 0.5) * 4,
+    (Math.random() - 0.5) * 4
+  );
+  addGaussCharge(pos, sign);
+  createFieldLines(App._gaussCharges, 16, 6);
+  updateGaussReadout();
+};
+
+window.clearGaussCharges = function() {
+  for (const c of App._gaussCharges) {
+    App.scene.remove(c.mesh);
+  }
+  App._gaussCharges = [];
+  for (const line of App.fieldLines) {
+    App.scene.remove(line);
+  }
+  App.fieldLines = [];
+  updateGaussReadout();
+};
+
+window.toggleConductorCutaway = function() {
+  if (App._conductor) {
+    App._conductor.material.opacity = App._conductor.material.opacity > 0.3 ? 0.1 : 0.4;
+  }
+};
+
+window.animateConductorCharges = function() {
+  if (!App._surfaceCharges) return;
+  App._surfaceCharges.forEach((c, i) => {
+    if (typeof gsap !== 'undefined') {
+      gsap.to(c.mesh.position, {
+        x: c.mesh.position.x + (Math.random() - 0.5) * 0.3,
+        y: c.mesh.position.y + (Math.random() - 0.5) * 0.3,
+        z: c.mesh.position.z + (Math.random() - 0.5) * 0.3,
+        duration: 1 + Math.random(), ease: 'power1.inOut', yoyo: true, repeat: 1
+      });
+    }
+  });
+};
+
+// ============ ANIMATION LOOP ============
+function animate() {
+  App.animationId = requestAnimationFrame(animate);
+
+  const delta = App.clock ? App.clock.getDelta() : 0.016;
+  const elapsed = App.clock ? App.clock.getElapsedTime() : 0;
+
+  App.frameCount++;
+  if (elapsed - App.lastFpsTime >= 1) {
+    App.fps = App.frameCount;
+    App.frameCount = 0;
+    App.lastFpsTime = elapsed;
+    document.getElementById('fpsCounter').textContent = `${App.fps} FPS`;
+  }
+
+  for (const c of App.charges) {
+    if (c.glow) {
+      c.glow.scale.setScalar(1 + 0.15 * Math.sin(elapsed * 2));
+    }
+  }
+
+  if (App.currentModule === 1 && App._fluxPlane) {
+    App._fluxPlane.material.emissiveIntensity = 0.15 + 0.05 * Math.sin(elapsed * 2);
+  }
+  if (App.currentModule === 3 && App._gaussSphere) {
+    App._gaussSphere.material.opacity = 0.12 + 0.04 * Math.sin(elapsed * 1.5);
+  }
+  if (App.currentModule === 4 && App._chargeCloud) {
+    App._chargeCloud.rotation.y = elapsed * 0.2;
+  }
+  if (App.currentModule === 7 && App._shell) {
+    App._shell.rotation.y = elapsed * 0.1;
+  }
+  if (App.currentModule === 8 && App._solidSphere) {
+    App._solidSphere.rotation.y = elapsed * 0.15;
+  }
+
+  if (App.controls && App.controls.update) App.controls.update();
+  if (App.renderer && App.scene && App.camera) {
+    App.renderer.render(App.scene, App.camera);
+  }
+}
+
+// ============ START ============
+window.addEventListener('load', () => {
+  // Guarantee loader hides even if something fails
+  setTimeout(hideLoader, 3000);
+  init();
+  if (App.libsLoaded.three) animate();
+});
+</script>
+</body>
+</html>
