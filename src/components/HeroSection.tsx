@@ -47,11 +47,6 @@ export default function HeroSection({ onOpenResource }: HeroSectionProps) {
     <section className="relative overflow-hidden">
       {/* Background decoration */}
       <div className="absolute inset-0 pointer-events-none">
-        {/* Gradient orbs */}
-        <div className="absolute top-20 left-1/4 w-[500px] h-[500px] rounded-full bg-cyan-500/[0.04] blur-[100px]" />
-        <div className="absolute top-40 right-1/4 w-[400px] h-[400px] rounded-full bg-violet-500/[0.04] blur-[100px]" />
-        <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[600px] h-[300px] rounded-full bg-amber-500/[0.03] blur-[80px]" />
-
         {/* Orbit particles */}
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
           <div className="orbit-particle absolute w-2 h-2 rounded-full bg-cyan-400/40" />
@@ -59,35 +54,28 @@ export default function HeroSection({ onOpenResource }: HeroSectionProps) {
           <div className="orbit-particle absolute w-1 h-1 rounded-full bg-amber-400/30" />
         </div>
 
-        {/* Grid pattern */}
-        <div
-          className="absolute inset-0 opacity-[0.02]"
-          style={{
-            backgroundImage: `linear-gradient(rgba(255,255,255,0.1) 1px, transparent 1px),
-                              linear-gradient(90deg, rgba(255,255,255,0.1) 1px, transparent 1px)`,
-            backgroundSize: '60px 60px',
-          }}
-        />
+        <div className="hero-grid absolute inset-x-0 top-0 h-full opacity-60" />
       </div>
 
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-16 pb-12 md:pt-24 md:pb-16">
         {/* Badge */}
-        <div className="flex justify-center mb-6">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-white/[0.08] bg-white/[0.03] backdrop-blur-sm">
+        <div className="flex justify-center mb-6 animate-slide-down">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-cyan-400/20 bg-cyan-400/[0.06] backdrop-blur-sm">
             <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-            <span className="text-xs font-medium text-slate-300">
+            <span className="text-[11px] font-semibold text-cyan-100 uppercase tracking-[0.16em]">
               Interactive Physics Learning Suite
             </span>
           </div>
         </div>
 
         {/* Title */}
-        <h2 className="text-center text-4xl sm:text-5xl md:text-6xl font-display font-bold tracking-tight mb-4">
+        <h2 className="text-center text-4xl sm:text-5xl md:text-6xl font-display font-bold tracking-tight mb-4 animate-slide-up">
           <span className="text-white">Master Physics</span>
           <br />
           <span className="text-gradient-brand">Through Simulation</span>
         </h2>
 
+        <div className="hero-rule mx-auto mb-6 h-px w-16" />
         <p className="mx-auto max-w-xl text-center text-base sm:text-lg text-slate-400 mb-10 leading-relaxed">
           Explore {stats.totalResources} curated resources — from theoretical lecture notes
           to hands-on interactive laboratories — across every core physics discipline.

@@ -368,6 +368,19 @@ export const resources: Resource[] = [
     tags: ['Physics Engine', 'Collision Simulation', 'Real-time Graph'],
     complexity: 'intermediate',
   },
+  {
+    id: 'mech-lab-stress-tensor',
+    title: '3D Stress Tensor & Strain Workbench',
+    description:
+      'Explore stress and strain transformation in three dimensions with interactive tensor controls, principal stresses, Mohr circles, and a live 3D solid.',
+    type: 'lab',
+    moduleId: 'mechanics',
+    filePath: '3D_Stress_tensor/stress-strain-workbench.html',
+    latex: '\\sigma_{ij} = C_{ijkl}\\varepsilon_{kl}',
+    estimatedTime: 30,
+    tags: ['3D Visualization', 'Interactive Controls', 'Tensor Analysis', 'Data Export'],
+    complexity: 'advanced',
+  },
 
   // ═══════════════════════════════════════════════════════════
   //  ELECTROMAGNETISM & CIRCUITS
