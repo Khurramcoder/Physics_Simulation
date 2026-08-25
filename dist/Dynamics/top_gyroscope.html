@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tops & Gyroscopes — MIT 16.07 Virtual Lab</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  theme: { extend: {
+    fontFamily: {
+      disp: ['"Space Grotesk"','sans-serif'],
+      body: ['"IBM Plex Sans"','sans-serif'],
+      mono: ['"IBM Plex Mono"','monospace'],
+    },
+    colors: {
+      ink:'#070b15', panel:'#0c1322', panel2:'#101a2e', edge:'#1d2a44',
+      amber:'#f0a63c', cy:'#4cc9f0', vecg:'#3ddc84', vecr:'#ff5d5d', vecb:'#5b8cff',
+    }
+  }}
+};
+</script>
+
+<style>
+  html,body{background:#070b15;color:#c9d4e8;font-family:'IBM Plex Sans',sans-serif;}
+  ::selection{background:#f0a63c55;}
+  .custom-scroll::-webkit-scrollbar{width:9px;}
+  .custom-scroll::-webkit-scrollbar-track{background:#0a1120;}
+  .custom-scroll::-webkit-scrollbar-thumb{background:#22314f;border-radius:5px;border:2px solid #0a1120;}
+  .custom-scroll::-webkit-scrollbar-thumb:hover{background:#31456e;}
+
+  .vp-bg{
+    background:
+      radial-gradient(1100px 600px at 68% 18%, #14224088 0%, transparent 60%),
+      radial-gradient(800px 500px at 15% 85%, #0e2a3a66 0%, transparent 55%),
+      linear-gradient(180deg,#0a1120 0%, #070c18 100%);
+  }
+  .vp-grid-overlay{
+    background-image:
+      linear-gradient(#16223a2e 1px, transparent 1px),
+      linear-gradient(90deg,#16223a2e 1px, transparent 1px);
+    background-size:44px 44px;
+    mask-image:radial-gradient(ellipse at 50% 45%, black 30%, transparent 82%);
+  }
+
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:18px;background:transparent;cursor:pointer;}
+  input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;
+    background:linear-gradient(90deg,#2a3c63,#1a2540);}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-5px;
+    border-radius:50%;background:#f0a63c;border:2px solid #0c1322;box-shadow:0 0 8px #f0a63c88;
+    transition:transform .12s ease, box-shadow .12s ease;}
+  input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.25);box-shadow:0 0 14px #f0a63ccc;}
+  input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:#1a2540;}
+  input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#f0a63c;border:2px solid #0c1322;}
+
+  [data-tip]{position:relative;}
+  [data-tip]:hover::after{
+    content:attr(data-tip); position:absolute; bottom:calc(100% + 8px); left:50%; transform:translateX(-50%);
+    background:#0e1730; color:#dfe8fa; border:1px solid #2c3f68; border-radius:6px;
+    padding:6px 9px; font-size:10.5px; line-height:1.35; font-family:'IBM Plex Sans',sans-serif;
+    white-space:normal; width:max-content; max-width:230px; z-index:60; pointer-events:none;
+    box-shadow:0 8px 24px #00000088; animation:tipin .16s ease;}
+  @keyframes tipin{from{opacity:0;transform:translateX(-50%) translateY(4px);}to{opacity:1;transform:translateX(-50%) translateY(0);}}
+
+  .chip{transition:all .15s ease; user-select:none;}
+  .chip:hover{transform:translateY(-1px);}
+  .chip:active{transform:scale(.96);}
+  .chip-off{opacity:.42; filter:saturate(.3);}
+  .btn-ctl{transition:all .15s ease;}
+  .btn-ctl:hover{filter:brightness(1.2);}
+  .btn-ctl:active{transform:scale(.95);}
+
+  .tab-btn{position:relative;transition:color .15s;}
+  .tab-btn::after{content:'';position:absolute;left:10%;right:10%;bottom:-1px;height:2px;background:#f0a63c;
+    transform:scaleX(0);transition:transform .22s ease;border-radius:2px;}
+  .tab-btn.active{color:#ffd9a0;}
+  .tab-btn.active::after{transform:scaleX(1);}
+
+  .eq-card{background:#0e1628;border:1px solid #1c2942;border-radius:8px;padding:10px 12px;}
+  .eq-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0;flex-wrap:wrap;}
+  .eq-val{font-family:'IBM Plex Mono',monospace;font-size:12px;color:#ffd9a0;background:#131f38;
+    border:1px solid #223252;border-radius:5px;padding:2px 8px;min-width:118px;text-align:right;white-space:nowrap;}
+  .katex{font-size:1.0em;}
+  .katex-display{margin:.35em 0;}
+
+  .led{width:9px;height:9px;border-radius:50%;}
+  .led-run{background:#3ddc84;box-shadow:0 0 8px #3ddc84;animation:pulse 1.6s ease infinite;}
+  .led-hold{background:#f0a63c;box-shadow:0 0 8px #f0a63c;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.45;}}
+
+  .pulse-once{animation:applyPulse 1.1s ease 2;}
+  @keyframes applyPulse{0%,100%{box-shadow:0 0 0 0 #f0a63c00;}50%{box-shadow:0 0 0 6px #f0a63c33;}}
+
+  .gauge-track{position:relative;height:10px;border-radius:5px;overflow:hidden;
+    background:linear-gradient(90deg,#ff5d5d 0%,#f0a63c 30%,#3ddc84 48%,#3ddc84 52%,#f0a63c 70%,#ff5d5d 100%);opacity:.9;}
+  .gauge-needle{position:absolute;top:-3px;width:2px;height:16px;background:#fff;box-shadow:0 0 6px #fff;
+    left:50%;transition:left .2s ease;}
+
+  body.gyro .top-only{opacity:.32;pointer-events:none;filter:saturate(.5);}
+
+  select,input,button{outline:none;}
+  select:focus-visible,button:focus-visible{box-shadow:0 0 0 2px #f0a63c66;}
+</style>
+</head>
+
+<body class="overflow-hidden">
+
+<!-- ══════════════════════════ HEADER ══════════════════════════ -->
+<header class="h-[62px] flex items-center gap-4 px-4 border-b border-edge bg-gradient-to-r from-[#0b1120] via-[#0d1526] to-[#0b1120] flex-wrap relative z-20">
+  <div class="flex items-center gap-3 min-w-0">
+    <svg width="34" height="34" viewBox="0 0 34 34" class="shrink-0">
+      <defs><linearGradient id="lg1" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#f0a63c"/><stop offset="1" stop-color="#ff7847"/></linearGradient></defs>
+      <ellipse cx="17" cy="15" rx="12" ry="4.6" fill="none" stroke="#4cc9f0" stroke-width="1.3" opacity=".85" transform="rotate(-18 17 15)"/>
+      <ellipse cx="17" cy="15" rx="12" ry="4.6" fill="none" stroke="#4cc9f0" stroke-width=".8" opacity=".4" transform="rotate(24 17 15)"/>
+      <line x1="17" y1="4" x2="17" y2="26" stroke="url(#lg1)" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M17 26 L14.6 30.5 L19.4 30.5 Z" fill="url(#lg1)"/>
+      <circle cx="17" cy="7.5" r="2" fill="url(#lg1)"/>
+    </svg>
+    <div class="min-w-0">
+      <div class="font-disp text-[17px] leading-tight tracking-tight text-slate-100 truncate" style="font-weight:700">
+        Tops <span class="text-amber">&</span> Gyroscopes</div>
+      <div class="text-[9.5px] tracking-[0.22em] uppercase text-slate-400 font-mono">3D Rigid Body Dynamics · MIT 16.07 Virtual Lab</div>
+    </div>
+  </div>
+
+  <div class="flex-1"></div>
+
+  <div class="flex items-center gap-2 flex-wrap">
+    <select id="sel-preset" data-tip="Load a classic dynamics scenario"
+      class="bg-panel2 border border-edge rounded-md text-[12px] px-2.5 py-1.5 font-medium text-slate-200 hover:border-[#31456e] cursor-pointer">
+      <option value="cuspidal">② Cuspidal Nutation</option>
+      <option value="steady">① Steady Precession</option>
+      <option value="looping">③ Looping Precession</option>
+      <option value="unidir">④ Unidirectional Precession</option>
+      <option value="gyrocompass">⑤ Gyrocompass Dynamics</option>
+    </select>
+
+    <button id="btn-play" class="btn-ctl flex items-center gap-2 bg-amber text-[#20160a] font-disp font-semibold text-[12.5px] px-3.5 py-1.5 rounded-md shadow-[0_2px_12px_#f0a63c44]">
+      <span id="play-icon">❚❚</span><span id="play-txt" class="hidden sm:inline">Pause</span>
+    </button>
+    <button id="btn-reset" class="btn-ctl bg-panel2 border border-edge text-slate-200 text-[12.5px] px-3 py-1.5 rounded-md font-medium">⟲ Reset</button>
+
+    <div class="flex items-center gap-2 bg-panel2 border border-edge rounded-md px-2.5 py-1.5" data-tip="Simulation speed multiplier (0.1× – 2.0×)">
+      <span class="text-[10px] uppercase tracking-wider text-slate-400">Speed</span>
+      <input id="s-speed" type="range" min="0.1" max="2" step="0.05" value="1" class="w-20">
+      <span id="v-speed" class="font-mono text-[11.5px] text-cy w-9 text-right">1.00×</span>
+    </div>
+
+    <button id="btn-sound" data-tip="Motor hum — pitch follows spin rate ψ̇"
+      class="btn-ctl chip chip-off bg-panel2 border border-edge text-[13px] px-2.5 py-1.5 rounded-md">🔇</button>
+    <span id="led" class="led led-run ml-1" data-tip="Simulation status"></span>
+  </div>
+</header>
+
+<!-- ══════════════════════════ MAIN ══════════════════════════ -->
+<main class="flex flex-col lg:flex-row lg:h-[calc(100vh-62px)]">
+
+  <!-- ─────────── 3D VIEWPORT (65%) ─────────── -->
+  <section id="viewport" class="relative lg:w-[65%] h-[52vh] lg:h-auto vp-bg">
+    <div class="absolute inset-0 vp-grid-overlay pointer-events-none z-[1]"></div>
+    <div id="gl-wrap" class="absolute inset-0 z-[2]"></div>
+
+    <div class="absolute top-3 left-3 z-10 pointer-events-none">
+      <div class="bg-[#0a1120cc] border border-edge rounded-lg px-3 py-2.5 font-mono text-[11px] leading-[1.75] backdrop-blur-[2px]">
+        <div class="text-[9px] tracking-[0.2em] uppercase text-slate-500 mb-0.5">Live State <span id="h-mode" class="text-amber">· Cuspidal Nutation</span></div>
+        <div>t&nbsp;&nbsp;&nbsp;= <span id="h-t" class="text-slate-100">0.00</span> s <span class="text-slate-600">·</span> <span id="h-fps" class="text-slate-500">60</span> fps</div>
+        <div>θ&nbsp;&nbsp;&nbsp;= <span id="h-th" class="text-cy">—</span></div>
+        <div>φ̇&nbsp;&nbsp;= <span id="h-phd" class="text-slate-100">—</span> &nbsp;ψ̇ = <span id="h-psd" class="text-slate-100">—</span></div>
+        <div>|ω| = <span id="h-om" class="text-vecg">—</span></div>
+        <div>E&nbsp;&nbsp;&nbsp;= <span id="h-E" class="text-amber">—</span></div>
+      </div>
+    </div>
+
+    <div class="absolute bottom-3 left-1/2 -translate-x-1/2 z-10 flex gap-1.5 flex-wrap justify-center">
+      <button id="tg-omega"  class="chip bg-[#0a1120dd] border border-edge rounded-md px-2.5 py-1 font-mono text-[11px] text-vecg" data-tip="Angular velocity vector ω (green), resolved at pivot O">● ω</button>
+      <button id="tg-H"      class="chip bg-[#0a1120dd] border border-edge rounded-md px-2.5 py-1 font-mono text-[11px] text-vecr" data-tip="Angular momentum H = I₀ω⊥ + Iω₃ẑ (red)">● H</button>
+      <button id="tg-M"      class="chip bg-[#0a1120dd] border border-edge rounded-md px-2.5 py-1 font-mono text-[11px] text-vecb" data-tip="Gravitational torque M = Mg·z_G·(Ẑ × ẑ) (blue)">● M</button>
+      <button id="tg-axes"   class="chip bg-[#0a1120dd] border border-edge rounded-md px-2.5 py-1 font-mono text-[11px] text-slate-300" data-tip="Space axis Z (dashed) and body axis z">Z / z axes</button>
+      <button id="tg-trace"  class="chip bg-[#0a1120dd] border border-edge rounded-md px-2.5 py-1 font-mono text-[11px] text-amber" data-tip="Glowing path traced by the tip of the body axis">✦ Trace</button>
+      <button id="tg-sphere" class="chip bg-[#0a1120dd] border border-edge rounded-md px-2.5 py-1 font-mono text-[11px] text-cy" data-tip="Reference sphere — the trace lives on this sphere (spherical indicatrix)">◯ Sphere</button>
+    </div>
+
+    <div class="absolute bottom-3 right-3 z-10 text-[10px] font-mono text-slate-500 pointer-events-none">
+      drag · orbit&nbsp;&nbsp;|&nbsp;&nbsp;wheel · zoom&nbsp;&nbsp;|&nbsp;&nbsp;right-drag · pan&nbsp;&nbsp;|&nbsp;&nbsp;Space · run
+    </div>
+  </section>
+
+  <!-- ─────────── DASHBOARD (35%) ─────────── -->
+  <aside class="lg:w-[35%] lg:min-w-[390px] flex flex-col border-t lg:border-t-0 lg:border-l border-edge bg-panel flex-1 lg:flex-none">
+
+    <nav class="flex border-b border-edge bg-[#0a1120] shrink-0">
+      <button class="tab-btn active flex-1 py-2.5 text-[11px] font-disp font-semibold uppercase tracking-wider text-slate-400" data-tab="0">Parameters</button>
+      <button class="tab-btn flex-1 py-2.5 text-[11px] font-disp font-semibold uppercase tracking-wider text-slate-400" data-tab="1">Initial Cond.</button>
+      <button class="tab-btn flex-1 py-2.5 text-[11px] font-disp font-semibold uppercase tracking-wider text-slate-400" data-tab="2">Mathematics</button>
+      <button class="tab-btn flex-1 py-2.5 text-[11px] font-disp font-semibold uppercase tracking-wider text-slate-400" data-tab="3">Plots</button>
+    </nav>
+
+    <div id="mode-note" class="shrink-0 px-4 pt-3 text-[11px] leading-relaxed text-slate-400"></div>
+
+    <div class="flex-1 overflow-y-auto custom-scroll p-4 space-y-4">
+
+      <!-- ═════════ TAB 0 · PHYSICAL PARAMETERS ═════════ -->
+      <div class="pane space-y-4">
+        <div class="eq-card space-y-3">
+          <div class="text-[9.5px] uppercase tracking-[0.18em] text-slate-500 font-mono">Inertia Tensor (symmetric top)</div>
+          <div>
+            <div class="flex justify-between items-baseline mb-0.5">
+              <label class="text-[12.5px]" data-tip="Moment of inertia about the symmetry axis z (spin axis)">Axial inertia <span class="font-mono text-cy">I ≡ I<sub>zz</sub></span></label>
+              <span id="v-I" class="eq-val"></span>
+            </div>
+            <input id="s-I" type="range" min="0.1" max="5" step="0.01" value="1">
+          </div>
+          <div>
+            <div class="flex justify-between items-baseline mb-0.5">
+              <label class="text-[12.5px]" data-tip="Transverse moment of inertia, Ixx = Iyy, about the pivot">Transverse inertia <span class="font-mono text-cy">I₀ ≡ I<sub>xx</sub>=I<sub>yy</sub></span></label>
+              <span id="v-I0" class="eq-val"></span>
+            </div>
+            <input id="s-I0" type="range" min="0.1" max="5" step="0.01" value="1.6">
+          </div>
+        </div>
+
+        <div class="eq-card space-y-3">
+          <div class="text-[9.5px] uppercase tracking-[0.18em] text-slate-500 font-mono">Mass Geometry</div>
+          <div>
+            <div class="flex justify-between items-baseline mb-0.5">
+              <label class="text-[12.5px]">Top mass <span class="font-mono text-cy">M</span></label>
+              <span id="v-M" class="eq-val"></span>
+            </div>
+            <input id="s-M" type="range" min="0.1" max="10" step="0.05" value="2">
+          </div>
+          <div>
+            <div class="flex justify-between items-baseline mb-0.5">
+              <label class="text-[12.5px]" data-tip="Distance from pivot O to the center of mass G along the body axis">C.M. distance <span class="font-mono text-cy">z<sub>G</sub></span></label>
+              <span id="v-zG" class="eq-val"></span>
+            </div>
+            <input id="s-zG" type="range" min="0.05" max="1" step="0.005" value="0.45">
+          </div>
+        </div>
+
+        <div class="eq-card space-y-3">
+          <div class="text-[9.5px] uppercase tracking-[0.18em] text-slate-500 font-mono">Environment</div>
+          <div>
+            <div class="flex justify-between items-baseline mb-0.5">
+              <label class="text-[12.5px]">Gravity <span class="font-mono text-cy">g</span></label>
+              <span id="v-g" class="eq-val"></span>
+            </div>
+            <input id="s-g" type="range" min="0" max="19.6" step="0.01" value="9.81">
+            <div class="flex gap-1.5 mt-1.5">
+              <button class="chip g-chip text-[10px] font-mono bg-panel2 border border-edge rounded px-2 py-0.5 text-slate-300" data-g="1.62">☾ Moon</button>
+              <button class="chip g-chip text-[10px] font-mono bg-panel2 border border-edge rounded px-2 py-0.5 text-slate-300" data-g="9.81">⊕ Earth</button>
+              <button class="chip g-chip text-[10px] font-mono bg-panel2 border border-edge rounded px-2 py-0.5 text-slate-300" data-g="19.6">♃ 2g</button>
+            </div>
+          </div>
+          <div>
+            <div class="flex justify-between items-baseline mb-0.5">
+              <label class="text-[12.5px]" data-tip="Platform rotation rate — active only in Gyrocompass mode">Platform rate <span class="font-mono text-cy">Ω</span> <span class="text-[10px] text-slate-500">(gyrocompass)</span></label>
+              <span id="v-Om" class="eq-val"></span>
+            </div>
+            <input id="s-Om" type="range" min="0.05" max="3" step="0.01" value="0.6">
+          </div>
+        </div>
+        <p class="text-[10.5px] text-slate-500 leading-relaxed px-1">Inertias can be changed live — conserved momenta p<sub>φ</sub>, p<sub>ψ</sub> are re-projected from the current kinematic state so motion stays continuous.</p>
+      </div>
+
+      <!-- ═════════ TAB 1 · INITIAL CONDITIONS ═════════ -->
+      <div class="pane hidden space-y-4">
+        <div class="eq-card space-y-3">
+          <div class="text-[9.5px] uppercase tracking-[0.18em] text-slate-500 font-mono">Euler-Angle Initial State</div>
+          <div>
+            <div class="flex justify-between items-baseline mb-0.5">
+              <label class="text-[12.5px]" data-tip="Nutation θ — tilt of the body axis z away from the space-vertical Z">Nutation angle <span class="font-mono text-cy">θ₀</span></label>
+              <span id="v-th" class="eq-val"></span>
+            </div>
+            <input id="s-th" type="range" min="0.1" max="85" step="0.1" value="30">
+          </div>
+          <div>
+            <div class="flex justify-between items-baseline mb-0.5">
+              <label class="text-[12.5px]" data-tip="Initial nutation rate — positive θ̇ means the axis is falling outward">Nutation rate <span class="font-mono text-cy">θ̇₀</span></label>
+              <span id="v-thd" class="eq-val"></span>
+            </div>
+            <input id="s-thd" type="range" min="-10" max="10" step="0.05" value="0">
+          </div>
+          <div>
+            <div class="flex justify-between items-baseline mb-0.5">
+              <label class="text-[12.5px]" data-tip="Precession φ — azimuth of the line of nodes about the vertical Z">Precession rate <span class="font-mono text-cy">φ̇₀</span></label>
+              <span id="v-phd" class="eq-val"></span>
+            </div>
+            <input id="s-phd" type="range" min="-20" max="20" step="0.01" value="0">
+          </div>
+          <div>
+            <div class="flex justify-between items-baseline mb-0.5">
+              <label class="text-[12.5px]" data-tip="Spin ψ — rotation of the body about its own symmetry axis z">Spin rate <span class="font-mono text-cy">ψ̇₀</span></label>
+              <span id="v-psd" class="eq-val"></span>
+            </div>
+            <input id="s-psd" type="range" min="0" max="200" step="0.5" value="120">
+          </div>
+        </div>
+        <button id="btn-apply" class="w-full btn-ctl bg-amber text-[#20160a] font-disp font-bold text-[13px] py-2.5 rounded-md shadow-[0_2px_14px_#f0a63c44]">
+          ▶ Apply &amp; Restart
+        </button>
+        <p class="text-[10.5px] text-slate-500 leading-relaxed px-1">
+          Initial conditions are stamped on <b class="text-slate-400">Reset</b>. In gyrocompass mode, θ₀ is the initial azimuth offset from the rotating meridian and ψ̇₀ sets the rotor spin ω.
+        </p>
+      </div>
+
+      <!-- ═════════ TAB 2 · MATHEMATICS ═════════ -->
+      <div class="pane hidden space-y-3">
+
+        <div class="flex gap-2 flex-wrap">
+          <span class="eq-val !text-cy" data-tip="Nutation θ — tilt from vertical">θ <span id="a-th">—</span></span>
+          <span class="eq-val !text-cy" data-tip="Precession φ — azimuth of node line">φ <span id="a-phi">—</span></span>
+          <span class="eq-val !text-cy" data-tip="Spin ψ — body rotation about z">ψ <span id="a-psi">—</span></span>
+        </div>
+
+        <div class="top-only eq-card">
+          <div class="text-[9.5px] uppercase tracking-[0.18em] text-slate-500 font-mono mb-1">Body-Frame Angular Velocity</div>
+          <div class="eq-row"><span id="m-wx"></span><span class="eq-val" id="v-wx">—</span></div>
+          <div class="eq-row"><span id="m-wy"></span><span class="eq-val" id="v-wy">—</span></div>
+          <div class="eq-row"><span id="m-wz"></span><span class="eq-val" id="v-wz">—</span></div>
+        </div>
+
+        <div class="top-only eq-card">
+          <div class="text-[9.5px] uppercase tracking-[0.18em] text-slate-500 font-mono mb-1">Conserved Cyclic Momenta &nbsp;<span class="text-vecg">● exact</span></div>
+          <div class="eq-row"><span id="m-pphi"></span><span class="eq-val" id="v-pphi">—</span></div>
+          <div class="eq-row"><span id="m-ppsi"></span><span class="eq-val" id="v-ppsi">—</span></div>
+        </div>
+
+        <div class="top-only eq-card">
+          <div class="text-[9.5px] uppercase tracking-[0.18em] text-slate-500 font-mono mb-1">Rate Reconstruction from Momenta</div>
+          <div class="eq-row"><span id="m-phd"></span><span class="eq-val" id="v-phd2">—</span></div>
+          <div class="eq-row"><span id="m-psd"></span><span class="eq-val" id="v-psd2">—</span></div>
+        </div>
+
+        <div class="top-only eq-card">
+          <div class="text-[9.5px] uppercase tracking-[0.18em] text-slate-500 font-mono mb-1">Nutation Equation of Motion</div>
+          <div id="m-thdd" class="overflow-x-auto"></div>
+          <div class="eq-row mt-1"><span class="text-[11px] text-slate-400 font-mono">θ̈ (live)</span><span class="eq-val" id="v-thdd">—</span></div>
+        </div>
+
+        <div class="top-only eq-card">
+          <div class="text-[9.5px] uppercase tracking-[0.18em] text-slate-500 font-mono mb-1">Total Mechanical Energy</div>
+          <div id="m-E" class="overflow-x-auto"></div>
+          <div class="eq-row mt-1">
+            <span class="text-[11px] text-slate-400 font-mono">E (live)</span>
+            <span class="eq-val !text-amber" id="v-Ebig">—</span>
+          </div>
+          <div class="mt-2">
+            <div class="flex justify-between text-[10px] font-mono text-slate-500 mb-1">
+              <span>Conservation gauge · ΔE/E₀</span><span id="v-dE" class="text-vecg">—</span>
+            </div>
+            <div class="gauge-track"><div id="gauge-needle" class="gauge-needle"></div></div>
+          </div>
+        </div>
+
+        <div id="gyro-block" class="eq-card hidden border-[#2c4a3a]">
+          <div class="text-[9.5px] uppercase tracking-[0.18em] text-vecg font-mono mb-1">Gyrocompass · Gimbaled Rotor on Rotating Platform</div>
+          <div id="m-gyro"></div>
+          <div class="grid grid-cols-2 gap-x-4 gap-y-1 mt-2 font-mono text-[11.5px]">
+            <div class="text-slate-400">θ (offset) <span class="text-slate-100 float-right" id="gv-th">—</span></div>
+            <div class="text-slate-400">θ̇ <span class="text-slate-100 float-right" id="gv-thd">—</span></div>
+            <div class="text-slate-400">ω (rotor) <span class="text-slate-100 float-right" id="gv-om">—</span></div>
+            <div class="text-slate-400">Ω (platform) <span class="text-slate-100 float-right" id="gv-Om">—</span></div>
+            <div class="text-slate-400 col-span-2">Small-oscillation period T = 2π√(I₀/IωΩ) = <span class="text-amber float-right" id="gv-T">—</span></div>
+          </div>
+        </div>
+
+        <p class="text-[10px] text-slate-600 leading-relaxed px-1 font-mono">
+          Integrator: RK4, Δt = 1 ms sub-steps · φ, ψ cyclic ⇒ p<sub>φ</sub>, p<sub>ψ</sub> conserved exactly · watch ΔE stay near machine precision.
+        </p>
+      </div>
+
+      <!-- ═════════ TAB 3 · PLOTS ═════════ -->
+      <div class="pane hidden space-y-4">
+        <div class="eq-card">
+          <div class="flex justify-between items-baseline mb-1">
+            <span id="plotA-title" class="text-[10px] uppercase tracking-[0.18em] text-slate-400 font-mono">Nutation θ(t)</span>
+            <span id="v-bounds" class="font-mono text-[10.5px] text-cy">—</span>
+          </div>
+          <canvas id="cv-th" class="w-full rounded" height="160"></canvas>
+        </div>
+        <div class="eq-card">
+          <div class="flex justify-between items-baseline mb-1">
+            <span class="text-[10px] uppercase tracking-[0.18em] text-slate-400 font-mono">Conservation Drift (%)</span>
+            <span class="font-mono text-[10px] text-slate-500">12 s window</span>
+          </div>
+          <canvas id="cv-e" class="w-full rounded" height="160"></canvas>
+          <div class="flex gap-3 mt-2 font-mono text-[10px]">
+            <span class="text-[#ffd166]">■ E</span>
+            <span id="lg-pphi" class="text-[#4cc9f0]">■ p_φ</span>
+            <span id="lg-ppsi" class="text-[#ff8fa3]">■ p_ψ</span>
+            <span class="text-slate-600 ml-auto">flat p-lines ⇒ exact cyclic conservation</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </aside>
+</main>
+
+<div id="err" class="hidden fixed inset-0 z-50 bg-ink/95 flex items-center justify-center p-8 text-center font-mono text-sm text-red-400"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+
+<script>
+'use strict';
+/* ═════════════════════════════════════════════════════════════════
+   3D RIGID BODY DYNAMICS — TOPS & GYROSCOPES
+   Lagrangian dynamics in Euler angles (z–x′–z″), RK4 @ 1 kHz
+   ═════════════════════════════════════════════════════════════════ */
+const $=id=>document.getElementById(id);
+const DEG=Math.PI/180, RAD=180/Math.PI;
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const wrap2=v=>{v=v%(2*Math.PI); return v<0?v+2*Math.PI:v;};
+const fmt=(x,n=3)=>Number.isFinite(x)?x.toFixed(n):'—';
+const sci=x=>{if(!Number.isFinite(x))return'—';const a=Math.abs(x);
+  if(a<1e-12)return'0.0e+0';return x.toExponential(1);};
+
+/* ─────────── physical parameters & state ─────────── */
+const P ={ I:1.0, I0:1.6, M:2.0, zG:0.45, g:9.81, Om:0.6 };
+const IC ={ th:30, thd:0, phd:0, psd:120 };           // θ in degrees
+const SIM={ t:0, th:.5, thd:0, phi:0, psi:0, pphi:0, ppsi:0,
+            E0:0, pphi0:0, ppsi0:0, omSpin:0, gyroSpinVis:0 };
+let mode='top', playing=true, speed=1.0;
+
+/* ─────────── physics core ─────────── */
+function momenta(th,phd,psd){
+  const c=Math.cos(th), s=Math.sin(th);
+  const ppsi=P.I*(psd+phd*c);
+  const pphi=(P.I0*s*s+P.I*c*c)*phd + P.I*psd*c;      // = I₀φ̇sin²θ + pψ·cosθ
+  return [pphi,ppsi];
+}
+function rates(th,pphi,ppsi){
+  const c=Math.cos(th), s2=Math.max(Math.sin(th)**2,1e-9);
+  const phd=(pphi-ppsi*c)/(P.I0*s2);
+  return {phd, psd:ppsi/P.I-phd*c};
+}
+function accelTop(th){                                 // exact Lagrangian θ̈
+  const s=Math.sin(th), c=Math.cos(th);
+  const s3=Math.max(Math.abs(s),1e-7)*s*s;
+  return (P.M*P.g*P.zG/P.I0)*s
+       - ((SIM.pphi-SIM.ppsi*c)*(SIM.ppsi-SIM.pphi*c))/(P.I0*P.I0*s3);
+}
+function accelGyro(th){ return -(P.I*SIM.omSpin*P.Om/P.I0)*Math.sin(th); }
+function energyTop(){
+  const r=rates(SIM.th,SIM.pphi,SIM.ppsi);
+  const s=Math.sin(SIM.th);
+  return .5*P.I0*(r.phd*r.phd*s*s+SIM.thd*SIM.thd)
+       + .5*P.I*Math.pow(SIM.ppsi/P.I,2)
+       + P.M*P.g*P.zG*Math.cos(SIM.th);
+}
+function energyGyro(){ return .5*P.I0*SIM.thd*SIM.thd + P.I*SIM.omSpin*P.Om*(1-Math.cos(SIM.th)); }
+
+const TH_MIN=0.008, TH_MAX=Math.PI-0.008;
+function derivTop(y){
+  const th=clamp(y[0],TH_MIN,TH_MAX);
+  const r=rates(th,SIM.pphi,SIM.ppsi);
+  return [y[1], accelTop(th), r.phd, r.psd];
+}
+function derivGyro(y){ return [y[1], accelGyro(y[0])]; }
+function rk4(y,h,deriv){
+  const n=y.length, k1=deriv(y);
+  const y2=y.map((v,i)=>v+.5*h*k1[i]), k2=deriv(y2);
+  const y3=y.map((v,i)=>v+.5*h*k2[i]), k3=deriv(y3);
+  const y4=y.map((v,i)=>v+h*k3[i]),    k4=deriv(y4);
+  return y.map((v,i)=>v+h/6*(k1[i]+2*k2[i]+2*k3[i]+k4[i]));
+}
+function step(h){
+  if(mode==='top'){
+    let y=rk4([SIM.th,SIM.thd,SIM.phi,SIM.psi],h,derivTop);
+    if(y[0]<TH_MIN){y[0]=TH_MIN; y[1]=Math.abs(y[1]);}
+    if(y[0]>TH_MAX){y[0]=TH_MAX; y[1]=-Math.abs(y[1]);}
+    [SIM.th,SIM.thd,SIM.phi,SIM.psi]=y;
+  }else{
+    let y=rk4([SIM.th,SIM.thd],h,derivGyro);
+    [SIM.th,SIM.thd]=y;
+    SIM.gyroSpinVis+=SIM.omSpin*h;
+  }
+  SIM.t+=h;
+}
+
+/* ─────────── Three.js scene ─────────── */
+let renderer,scene,camera,controls,physRoot,topGrp,flyGrp,comDot,gyroRig,platformGrp,bearingGrp,rotorSpin,pedestal;
+let arrW,arrH,arrM,lblW,lblH,lblM,axisZline,axisBody,sphereGrp,gyroPointer;
+const PIVOT=new THREE.Vector3(0,1.0,0), LTRACE=1.12;
+const clock={last:performance.now(),acc:0};
+const HSTEP=0.001;
+
+function makeEnvironment(){
+  const env=new THREE.Scene();
+  env.background=new THREE.Color(0x0a1120);
+  const add=(c,x,y,z,sx,sy,ry)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(sx,sy),
+    new THREE.MeshBasicMaterial({color:c,side:THREE.DoubleSide}));
+    m.position.set(x,y,z); m.rotation.y=ry; m.lookAt(0,0,0); env.add(m);};
+  add(0xfff2d0, 0, 6, 0, 7,7, 0);        // warm softbox above
+  add(0x9fc8ff,-6, 2, 2, 5,5, 0);        // cool left
+  add(0xff9d66, 6, 1,-3, 4,4, 0);        // warm right
+  add(0x3350a0, 0, 2,-7, 8,4, 0);        // deep blue back
+  const pm=new THREE.PMREMGenerator(renderer);
+  const tex=pm.fromScene(env,0.06).texture; pm.dispose();
+  return tex;
+}
+function mat(color,metal,rough){ return new THREE.MeshStandardMaterial({color,metalness:metal,roughness:rough}); }
+
+function buildTop(){
+  topGrp=new THREE.Group();
+  const steel=mat(0xb9c6da,.92,.26), dark=mat(0x39404f,.85,.42),
+        brass=mat(0xd9a441,.95,.3), copper=mat(0xc06a45,.9,.34);
+  // tip cone (apex at pivot)
+  const tip=new THREE.Mesh(new THREE.ConeGeometry(.055,.16,28),dark);
+  tip.rotation.x=-Math.PI/2; tip.position.z=.08; tip.castShadow=true; topGrp.add(tip);
+  // axle
+  const axle=new THREE.Mesh(new THREE.CylinderGeometry(.017,.017,1.08,18),steel);
+  axle.rotation.x=Math.PI/2; axle.position.z=.58; axle.castShadow=true; topGrp.add(axle);
+  // collar
+  const col=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.045,20),copper);
+  col.rotation.x=Math.PI/2; col.position.z=.14; col.castShadow=true; topGrp.add(col);
+  // top knob
+  const knob=new THREE.Mesh(new THREE.SphereGeometry(.045,18,14),brass);
+  knob.position.z=1.12; knob.castShadow=true; topGrp.add(knob);
+  // flywheel (repositioned with z_G)
+  flyGrp=new THREE.Group();
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(.27,.048,16,48),brass);
+  rim.castShadow=true; flyGrp.add(rim);
+  const hub=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,.09,20),steel);
+  hub.rotation.x=Math.PI/2; hub.castShadow=true; flyGrp.add(hub);
+  for(let i=0;i<6;i++){
+    const sp=new THREE.Mesh(new THREE.BoxGeometry(.235,.02,.024),copper);
+    sp.position.x=Math.cos(i*Math.PI/3)*.135; sp.position.y=Math.sin(i*Math.PI/3)*.135;
+    sp.rotation.z=i*Math.PI/3; sp.castShadow=true; flyGrp.add(sp);
+  }
+  topGrp.add(flyGrp);
+  // COM marker
+  comDot=new THREE.Mesh(new THREE.SphereGeometry(.026,14,12),
+    new THREE.MeshStandardMaterial({color:0xf0a63c,emissive:0xf0a63c,emissiveIntensity:.7,metalness:.2,roughness:.4}));
+  topGrp.add(comDot);
+  // body-axis line (local z, invariant under ψ)
+  axisBody=new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,-.3),new THREE.Vector3(0,0,LTRACE+.15)]),
+    new THREE.LineBasicMaterial({color:0x4cc9f0,transparent:true,opacity:.75}));
+  topGrp.add(axisBody);
+  topGrp.traverse(o=>{if(o.isMesh)o.castShadow=true;});
+  return topGrp;
+}
+function buildPedestal(){
+  const g=new THREE.Group(), dark=mat(0x2c3242,.7,.5), bronze=mat(0x8a6a3f,.9,.38);
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(.5,.6,.05,36),dark);
+  base.position.y=.025; base.receiveShadow=true; g.add(base);
+  const col=new THREE.Mesh(new THREE.CylinderGeometry(.045,.09,.9,20),bronze);
+  col.position.y=.5; col.castShadow=true; g.add(col);
+  const cup=new THREE.Mesh(new THREE.SphereGeometry(.055,18,12,0,Math.PI*2,0,Math.PI/2),bronze);
+  cup.rotation.x=Math.PI; cup.position.y=1.0; g.add(cup);
+  const piv=new THREE.Mesh(new THREE.SphereGeometry(.02,12,10),
+    new THREE.MeshStandardMaterial({color:0x4cc9f0,emissive:0x4cc9f0,emissiveIntensity:.9}));
+  piv.position.y=1.0; g.add(piv);
+  return g;
+}
+function buildGyro(){
+  gyroRig=new THREE.Group();
+  const steel=mat(0xb9c6da,.92,.26), dark=mat(0x39404f,.85,.42), brass=mat(0xd9a441,.95,.3);
+  platformGrp=new THREE.Group();
+  const disc=new THREE.Mesh(new THREE.CylinderGeometry(1.3,1.34,.09,56),mat(0x25304a,.6,.55));
+  disc.position.y=.045; disc.receiveShadow=true; disc.castShadow=true; platformGrp.add(disc);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.22,.018,10,72),brass);
+  ring.rotation.x=Math.PI/2; ring.position.y=.095; platformGrp.add(ring);
+  const nmark=new THREE.Mesh(new THREE.BoxGeometry(.09,.05,.3),
+    new THREE.MeshStandardMaterial({color:0xff5d5d,emissive:0xff5d5d,emissiveIntensity:.55}));
+  nmark.position.set(0,.11,1.08); platformGrp.add(nmark);
+  const nlbl=makeLabel('meridian','#ff8f8f'); nlbl.position.set(0,.32,1.1); platformGrp.add(nlbl);
+  gyroRig.add(platformGrp);
+  // stanchion + gimbal (world-fixed)
+  const st=new THREE.Mesh(new THREE.CylinderGeometry(.035,.05,.68,16),dark);
+  st.position.y=.43; st.castShadow=true; gyroRig.add(st);
+  const gring=new THREE.Mesh(new THREE.TorusGeometry(.48,.016,10,56),steel);
+  gring.position.y=.8; gyroRig.add(gring);
+  // bearing group rotates about vertical
+  bearingGrp=new THREE.Group(); bearingGrp.position.y=.8;
+  const axle=new THREE.Mesh(new THREE.CylinderGeometry(.015,.015,.95,14),steel);
+  axle.rotation.x=Math.PI/2; axle.castShadow=true; bearingGrp.add(axle);
+  rotorSpin=new THREE.Group();
+  const rotor=new THREE.Mesh(new THREE.CylinderGeometry(.27,.27,.06,40),brass);
+  rotor.rotation.x=Math.PI/2; rotor.castShadow=true; rotorSpin.add(rotor);
+  for(let i=0;i<3;i++){
+    const mk=new THREE.Mesh(new THREE.BoxGeometry(.02,.5,.012),
+      new THREE.MeshStandardMaterial({color:0x39404f,metalness:.8,roughness:.4}));
+    mk.rotation.z=i*Math.PI/3; rotorSpin.add(mk);
+  }
+  bearingGrp.add(rotorSpin);
+  gyroPointer=new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0),new THREE.Vector3(0,0,.66)]),
+    new THREE.LineBasicMaterial({color:0xf0a63c,transparent:true,opacity:.9}));
+  bearingGrp.add(gyroPointer);
+  const tip=new THREE.Mesh(new THREE.ConeGeometry(.025,.07,12),
+    new THREE.MeshStandardMaterial({color:0xf0a63c,emissive:0xf0a63c,emissiveIntensity:.5}));
+  tip.rotation.x=Math.PI/2; tip.position.z=.68; bearingGrp.add(tip);
+  gyroRig.add(bearingGrp);
+  return gyroRig;
+}
+function makeLabel(txt,color){
+  const c=document.createElement('canvas'); c.width=160; c.height=56;
+  const x=c.getContext('2d');
+  x.font='600 30px "IBM Plex Mono", monospace';
+  x.shadowColor=color; x.shadowBlur=10; x.fillStyle=color; x.textAlign='center'; x.textBaseline='middle';
+  x.fillText(txt,80,30);
+  const tex=new THREE.CanvasTexture(c); tex.minFilter=THREE.LinearFilter;
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
+  sp.scale.set(.44,.155,1); return sp;
+}
+/* trace — glowing ribbon via custom shader */
+const MAXT=2400; let tCount=0;
+let traceGeom,tracePos=new Float32Array(MAXT*3),traceAge=new Float32Array(MAXT);
+function buildTrace(){
+  traceGeom=new THREE.BufferGeometry();
+  traceGeom.setAttribute('position',new THREE.BufferAttribute(tracePos,3).setUsage(THREE.DynamicDrawUsage));
+  traceGeom.setAttribute('aAge',new THREE.BufferAttribute(traceAge,1).setUsage(THREE.DynamicDrawUsage));
+  traceGeom.setDrawRange(0,0);
+  const uni={cHead:{value:new THREE.Color('#ffd166')},cTail:{value:new THREE.Color('#7a3df2')}};
+  const lineMat=new THREE.ShaderMaterial({uniforms:uni,transparent:true,
+    blending:THREE.AdditiveBlending,depthWrite:false,
+    vertexShader:`attribute float aAge; varying float vAge;
+      void main(){ vAge=aAge; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+    fragmentShader:`uniform vec3 cHead,cTail; varying float vAge;
+      void main(){ float a=pow(clamp(1.0-vAge,0.0,1.0),1.6);
+        gl_FragColor=vec4(mix(cTail,cHead,a)*(0.35+0.95*a), a); }`});
+  const ptMat=new THREE.ShaderMaterial({uniforms:uni,transparent:true,
+    blending:THREE.AdditiveBlending,depthWrite:false,
+    vertexShader:`attribute float aAge; varying float vAge;
+      void main(){ vAge=aAge; vec4 mv=modelViewMatrix*vec4(position,1.0);
+        gl_PointSize=(1.0-aAge)*5.0*(120.0/max(1.0,-mv.z));
+        gl_Position=projectionMatrix*mv; }`,
+    fragmentShader:`uniform vec3 cHead,cTail; varying float vAge;
+      void main(){ float d=length(gl_PointCoord-0.5);
+        float a=pow(clamp(1.0-vAge,0.0,1.0),1.6)*smoothstep(0.5,0.08,d);
+        gl_FragColor=vec4(mix(cTail,cHead,a), a); }`});
+  const line=new THREE.Line(traceGeom,lineMat); line.frustumCulled=false;
+  const pts =new THREE.Points(traceGeom,ptMat); pts.frustumCulled=false;
+  const grp=new THREE.Group(); grp.add(line,pts); return grp;
+}
+let traceGrp;
+function pushTrace(x,y,z){
+  if(tCount===MAXT){ tracePos.copyWithin(0,3); tCount--; }
+  const i=tCount*3; tracePos[i]=x; tracePos[i+1]=y; tracePos[i+2]=z; tCount++;
+  for(let k=0;k<tCount;k++) traceAge[k]=(tCount-1-k)/(tCount-1);
+  traceGeom.attributes.position.needsUpdate=true;
+  traceGeom.attributes.aAge.needsUpdate=true;
+  traceGeom.setDrawRange(0,tCount);
+}
+function clearTrace(){ tCount=0; traceGeom.setDrawRange(0,0); }
+const p2w=v=>new THREE.Vector3(v.x,v.z,-v.y).add(PIVOT);   // physics→world
+
+function initThree(){
+  const wrap=$('gl-wrap');
+  renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.outputEncoding=THREE.sRGBEncoding;
+  renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.06;
+  wrap.appendChild(renderer.domElement);
+
+  scene=new THREE.Scene();
+  scene.environment=makeEnvironment();
+
+  camera=new THREE.PerspectiveCamera(45,1,.1,80);
+  camera.position.set(3.1,2.4,3.4);
+  controls=new THREE.OrbitControls(camera,renderer.domElement);
+  controls.target.copy(PIVOT).setY(.98);
+  controls.enableDamping=true; controls.dampingFactor=.08;
+  controls.minDistance=1.2; controls.maxDistance=16; controls.maxPolarAngle=1.52;
+
+  scene.add(new THREE.HemisphereLight(0x33415e,0x0a0e1a,.55));
+  const key=new THREE.DirectionalLight(0xffe6c4,1.15);
+  key.position.set(4.5,7,3.5); key.castShadow=true;
+  key.shadow.mapSize.set(2048,2048);
+  key.shadow.camera.left=key.shadow.camera.bottom=-4.5;
+  key.shadow.camera.right=key.shadow.camera.top=4.5;
+  key.shadow.camera.far=20; key.shadow.bias=-2e-4;
+  scene.add(key);
+  const fill=new THREE.PointLight(0x7fb3ff,.4); fill.position.set(-4,3,-3); scene.add(fill);
+
+  scene.add(new THREE.GridHelper(12,24,0x2a3b63,0x18243f));
+  const polar=new THREE.PolarGridHelper(3.2,12,4,48,0x24334f,0x1b2740);
+  polar.position.y=.002; scene.add(polar);
+  const gnd=new THREE.Mesh(new THREE.CircleGeometry(7,56),new THREE.ShadowMaterial({opacity:.36}));
+  gnd.rotation.x=-Math.PI/2; gnd.position.y=.001; gnd.receiveShadow=true; scene.add(gnd);
+
+  // physics frame: +Z vertical → world +Y
+  physRoot=new THREE.Group(); physRoot.rotation.x=-Math.PI/2; physRoot.position.copy(PIVOT);
+  scene.add(physRoot);
+
+  pedestal=buildPedestal(); scene.add(pedestal);
+  topGrp=buildTop(); physRoot.add(topGrp);
+  gyroRig=buildGyro(); gyroRig.visible=false; scene.add(gyroRig);
+  traceGrp=buildTrace(); scene.add(traceGrp);
+
+  // unit sphere
+  sphereGrp=new THREE.Group();
+  const sph1=new THREE.Mesh(new THREE.SphereGeometry(LTRACE,40,26),
+    new THREE.MeshBasicMaterial({color:0x86c5ff,transparent:true,opacity:.035,depthWrite:false}));
+  const sph2=new THREE.Mesh(new THREE.SphereGeometry(LTRACE,24,16),
+    new THREE.MeshBasicMaterial({color:0x5aa7ff,wireframe:true,transparent:true,opacity:.05,depthWrite:false}));
+  sphereGrp.add(sph1,sph2); sphereGrp.position.copy(PIVOT); sphereGrp.visible=false; scene.add(sphereGrp);
+
+  // space-Z axis (dashed, physics frame)
+  const zg=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,-.35),new THREE.Vector3(0,0,1.7)]);
+  axisZline=new THREE.Line(zg,new THREE.LineDashedMaterial({color:0x8fa3c8,dashSize:.06,gapSize:.05,transparent:true,opacity:.8}));
+  axisZline.computeLineDistances(); physRoot.add(axisZline);
+
+  // vector arrows
+  arrW=new THREE.ArrowHelper(new THREE.Vector3(0,0,1),new THREE.Vector3(),1,0x3ddc84,.1,.05);
+  arrH=new THREE.ArrowHelper(new THREE.Vector3(0,0,1),new THREE.Vector3(),1,0xff5d5d,.1,.05);
+  arrM=new THREE.ArrowHelper(new THREE.Vector3(1,0,0),new THREE.Vector3(),1,0x5b8cff,.1,.05);
+  physRoot.add(arrW,arrH,arrM);
+  lblW=makeLabel('ω','#3ddc84'); lblH=makeLabel('H','#ff5d5d'); lblM=makeLabel('M','#5b8cff');
+  physRoot.add(lblW,lblH,lblM);
+
+  resizeGL();
+  new ResizeObserver(resizeGL).observe(wrap);
+}
+function resizeGL(){
+  const w=$('gl-wrap').clientWidth,h=$('gl-wrap').clientHeight;
+  if(w<2||h<2)return;
+  camera.aspect=w/h; camera.updateProjectionMatrix(); renderer.setSize(w,h);
+}
+const v3=()=>new THREE.Vector3();
+function updateScene(){
+  if(mode==='top'){
+    const q=new THREE.Quaternion()
+      .setFromAxisAngle(new THREE.Vector3(0,0,1),SIM.phi)
+      .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),SIM.th))
+      .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),SIM.psi));
+    topGrp.quaternion.copy(q);
+    flyGrp.position.z=P.zG; comDot.position.z=P.zG;
+    const ms=clamp(Math.cbrt(P.M/2),.62,1.45); flyGrp.scale.set(ms,ms,1);
+
+    const r=rates(SIM.th,SIM.pphi,SIM.ppsi);
+    const s=Math.sin(SIM.th),c=Math.cos(SIM.th),cp=Math.cos(SIM.phi),sp=Math.sin(SIM.phi);
+    const n =v3(cp,sp,0);                       // node line
+    const zb=v3(s*sp,-s*c,c);                   // body axis (physics frame)
+    const w =v3().copy(n).multiplyScalar(SIM.thd)
+             .add(v3(0,0,r.phd)).add(v3().copy(zb).multiplyScalar(r.psd));
+    const om3=SIM.ppsi/P.I;
+    const Hv=v3().copy(w).multiplyScalar(P.I0)
+             .add(v3().copy(zb).multiplyScalar((P.I-P.I0)*om3));
+    const Mv=v3(0,0,1).cross(zb).multiplyScalar(P.M*P.g*P.zG);
+
+    const setArr=(a,lbl,v,scale,tog)=>{
+      const m=v.length(), ok=tog&&mode==='top'&&m>1e-6;
+      if(ok){
+        const d=v3().copy(v).normalize(), L=Math.max(1.15*Math.tanh(m/scale),.06);
+        a.setDirection(d); a.setLength(L,.09,.045);
+        lbl.position.copy(d).multiplyScalar(L+.16);
+      }
+      a.visible=ok; lbl.visible=ok;
+    };
+    setArr(arrW,lblW,w,14,tgl.omega);
+    setArr(arrH,lblH,Hv,30,tgl.H);
+    setArr(arrM,lblM,Mv,25,tgl.Mm);
+    axisZline.visible=tgl.axes; axisBody.visible=tgl.axes;
+    sphereGrp.visible=tgl.sphere&&mode==='top';
+  }else{
+    const a=P.Om*SIM.t, b=a+SIM.th;
+    platformGrp.rotation.y=a; bearingGrp.rotation.y=b;
+    rotorSpin.rotation.z=SIM.gyroSpinVis;
+    sphereGrp.visible=false;
+    arrW.visible=arrH.visible=arrM.visible=false;
+    lblW.visible=lblH.visible=lblM.visible=false;
+    axisZline.visible=false; axisBody.visible=false;
+  }
+}
+
+/* ─────────── strip charts (Canvas2D) ─────────── */
+class Strip{
+  constructor(cv,series,opts={}){this.cv=cv;this.ctx=cv.getContext('2d');
+    this.series=series;this.win=opts.win||12;this.pad=opts.pad||0;this.data=[];this.bounds=!!opts.bounds;}
+  push(t,vals){this.data.push({t,vals});const t0=t-this.win;
+    while(this.data.length&&this.data[0].t<t0)this.data.shift();}
+  clear(){this.data.length=0;}
+  resize(){const r=this.cv.parentElement.getBoundingClientRect();
+    const d=devicePixelRatio||1,w=Math.max(120,r.width-2),h=160;
+    this.cv.width=w*d;this.cv.height=h*d;this.cv.style.height=h+'px';this.W=w;this.H=h;this.d=d;}
+  draw(){const c=this.ctx;if(!this.W)this.resize();
+    const W=this.W,H=this.H,d=this.d;c.setTransform(d,0,0,d,0,0);
+    c.fillStyle='#0b1222';c.fillRect(0,0,W,H);
+    if(this.data.length<2)return;
+    const tE=this.data[this.data.length-1].t,tS=tE-this.win;
+    let lo=Infinity,hi=-Infinity;
+    for(const p of this.data)for(let i=0;i<this.series.length;i++){
+      const v=p.vals[i];if(v==null)continue;if(v<lo)lo=v;if(v>hi)hi=v;}
+    if(!isFinite(lo)){lo=0;hi=1;}
+    let pad=(hi-lo)*.15||1;lo-=pad;hi+=pad;if(this.pad){lo=this.pad[0];hi=this.pad[1];}
+    const X=t=>42+(W-52)*(t-tS)/this.win, Y=v=>8+(H-30)*(1-(v-lo)/(hi-lo));
+    c.strokeStyle='#1a2745';c.lineWidth=1;c.font='9px "IBM Plex Mono"';c.fillStyle='#51618a';
+    for(let i=0;i<=4;i++){const y=8+(H-30)*i/4;c.beginPath();c.moveTo(42,y);c.lineTo(W-10,y);c.stroke();
+      c.fillText((hi-(hi-lo)*i/4).toFixed(Math.abs(hi-lo)<2?2:0),4,y+3);}
+    const t0c=Math.ceil(tS/2)*2;
+    for(let tt=t0c;tt<=tE;tt+=2){const x=X(tt);c.beginPath();c.moveTo(x,8);c.lineTo(x,H-22);c.stroke();
+      c.fillText(tt.toFixed(0)+'s',x-6,H-8);}
+    if(this.bounds){let mn=Infinity,mx=-Infinity;
+      for(const p of this.data){const v=p.vals[0];if(v<mn)mn=v;if(v>mx)mx=v;}
+      c.setLineDash([4,4]);c.strokeStyle='#4cc9f066';
+      [mn,mx].forEach(v=>{c.beginPath();c.moveTo(42,Y(v));c.lineTo(W-10,Y(v));c.stroke();});
+      c.setLineDash([]);this.bLo=mn;this.bHi=mx;}
+    this.series.forEach((s,si)=>{c.strokeStyle=s.c;c.lineWidth=1.6;c.shadowColor=s.c;c.shadowBlur=6;
+      c.beginPath();let pen=false;
+      for(const p of this.data){const v=p.vals[si];if(v==null){pen=false;continue;}
+        const x=X(p.t),y=Y(clamp(v,lo,hi));pen?c.lineTo(x,y):c.moveTo(x,y);pen=true;}
+      c.stroke();c.shadowBlur=0;
+      const last=this.data[this.data.length-1].vals[si];
+      if(last!=null){c.fillStyle=s.c;c.fillText(s.n+': '+last.toFixed(2),46+si*86,16);}});
+  }
+}
+let chartTh,chartE;
+function initCharts(){
+  chartTh=new Strip($('cv-th'),[{c:'#4cc9f0',n:'θ°'}],{bounds:true});
+  chartE =new Strip($('cv-e'),
+    [{c:'#ffd166',n:'E'},{c:'#4cc9f0',n:'pφ'},{c:'#ff8fa3',n:'pψ'}],{win:12});
+  chartTh.resize(); chartE.resize();
+}
+
+/* ─────────── audio (motor hum) ─────────── */
+const AU={on:false,ctx:null};
+function audioToggle(){
+  AU.on=!AU.on;
+  if(AU.on&&!AU.ctx){
+    const A=new (window.AudioContext||window.webkitAudioContext)();
+    const o1=A.createOscillator(),o2=A.createOscillator(),g=A.createGain(),f=A.createBiquadFilter();
+    o1.type='sawtooth';o2.type='triangle';o2.detune.value=7;
+    f.type='lowpass';f.frequency.value=750;f.Q.value=.8;g.gain.value=0;
+    o1.connect(f);o2.connect(f);f.connect(g);g.connect(A.destination);
+    o1.start();o2.start();AU.ctx=A;AU.o1=o1;AU.o2=o2;AU.g=g;
+  }
+  if(AU.ctx){AU.ctx.resume();
+    AU.g.gain.setTargetAtTime(AU.on?.05:0,AU.ctx.currentTime,.15);}
+  const b=$('btn-sound');b.textContent=AU.on?'🔊':'🔇';
+  b.classList.toggle('chip-off',!AU.on);
+}
+function audioUpdate(){
+  if(!AU.ctx||!AU.on)return;
+  const spin=mode==='top'?Math.abs(rates(SIM.th,SIM.pphi,SIM.ppsi).psd):Math.abs(SIM.omSpin);
+  const f=42+Math.min(spin,220)*2.0;
+  AU.o1.frequency.setTargetAtTime(f,AU.ctx.currentTime,.08);
+  AU.o2.frequency.setTargetAtTime(f*2.003,AU.ctx.currentTime,.08);
+  AU.g.gain.setTargetAtTime(playing&&spin>.3?.035+Math.min(spin/600,.035):.008,AU.ctx.currentTime,.2);
+}
+
+/* ─────────── KaTeX ─────────── */
+function K(id,tex,disp=true){
+  const el=$(id); if(!el)return;
+  try{ if(window.katex) katex.render(tex,el,{displayMode:disp,throwOnError:false});
+       else el.textContent=tex; }catch(e){ el.textContent=tex; }
+}
+function renderMath(){
+  K('m-wx', String.raw`\omega_x = \dot{\theta}`,false);
+  K('m-wy', String.raw`\omega_y = \dot{\phi}\sin\theta`,false);
+  K('m-wz', String.raw`\omega_z = \dot{\phi}\cos\theta + \dot{\psi}`,false);
+  K('m-pphi', String.raw`p_\phi = \left(I_0\sin^2\theta + I\cos^2\theta\right)\dot{\phi} + I\dot{\psi}\cos\theta`,false);
+  K('m-ppsi', String.raw`p_\psi = I\left(\dot{\psi} + \dot{\phi}\cos\theta\right)`,false);
+  K('m-phd', String.raw`\dot{\phi} = \dfrac{p_\phi - p_\psi\cos\theta}{I_0\sin^2\theta}`,false);
+  K('m-psd', String.raw`\dot{\psi} = \dfrac{p_\psi}{I} - \dot{\phi}\cos\theta`,false);
+  K('m-thdd', String.raw`\ddot{\theta} = \frac{M g z_G}{I_0}\sin\theta \;-\; \frac{\left(p_\phi - p_\psi\cos\theta\right)\left(p_\psi - p_\phi\cos\theta\right)}{I_0^{2}\,\sin^{3}\theta}`);
+  K('m-E', String.raw`E = \tfrac12 I_0\left(\dot{\phi}^2\sin^2\theta + \dot{\theta}^2\right) + \tfrac12 I\left(\dot{\phi}\cos\theta + \dot{\psi}\right)^2 + M g z_G \cos\theta`);
+  K('m-gyro', String.raw`I_0\,\ddot{\theta} + I\,\omega\,\Omega\,\sin\theta = 0`);
+}
+
+/* ─────────── presets ─────────── */
+const PRESETS={
+  steady:{mode:'top',name:'Steady Precession',
+    note:'Uniform conical motion — φ̇₀ is chosen on the slow-precession branch so gravitational tipping is exactly balanced: I·ω₃·φ̇ − I₀·φ̇²·cosθ = M·g·z_G. The trace is a clean latitude circle.',
+    p:{I:1,I0:1.6,M:2,zG:.45,g:9.81},
+    ic:()=>{const th=25*DEG,psd=60,w3=psd;
+      const disc=Math.max(0,P.I*P.I*w3*w3-4*P.I0*P.M*P.g*P.zG*Math.cos(th));
+      let phd=(P.I*w3-Math.sqrt(disc))/(2*P.I0*Math.cos(th));
+      if(!isFinite(phd))phd=P.M*P.g*P.zG/(P.I*psd);
+      return {th:25,thd:0,phd:+phd.toFixed(3),psd};}},
+  cuspidal:{mode:'top',name:'Cuspidal Nutation',
+    note:'Released from rest in precession (φ̇₀ = 0) at θ₀ = 30° with fast spin. The axis falls under gravity, catches itself, and repeats — the tip path develops sharp cusps on the sphere.',
+    p:{I:1,I0:1.6,M:2,zG:.45,g:9.81}, ic:()=>({th:30,thd:0,phd:0,psd:120})},
+  looping:{mode:'top',name:'Looping Precession',
+    note:'With small positive φ̇₀, the quantity p_φ − p_ψ·cosθ changes sign during each nutation cycle, so φ̇ reverses periodically — the axis traces retrograde loops on the sphere.',
+    p:{I:1,I0:1.6,M:2,zG:.45,g:9.81}, ic:()=>({th:40,thd:0,phd:2,psd:45})},
+  unidir:{mode:'top',name:'Unidirectional Precession',
+    note:'φ̇₀ lies between the two steady-precession roots, so precession never reverses — smooth wave-like nutation rides on a steady forward drift of the node line.',
+    p:{I:1,I0:1.6,M:2,zG:.45,g:9.81}, ic:()=>({th:28,thd:0,phd:3,psd:80})},
+  gyrocompass:{mode:'gyro',name:'Gyrocompass Dynamics',
+    note:'A gimbaled rotor (spin ω = ψ̇₀) sits on a platform rotating at Ω. The horizontal axis feels an aligning torque and oscillates about the rotating meridian — the working principle of the gyrocompass, I₀θ̈ + IωΩ·sinθ = 0.',
+    p:{I:.8,I0:1.6,M:2,zG:.45,g:9.81,Om:.6}, ic:()=>({th:65,thd:0,phd:0,psd:90})},
+};
+
+/* ─────────── UI plumbing ─────────── */
+const tgl={omega:true,H:true,Mm:true,axes:true,trace:true,sphere:false};
+const SL={};
+function bindRange(id,vid,fmt,cb){
+  const el=$(id),out=$(vid);
+  const upd=()=>{const v=parseFloat(el.value);out.textContent=fmt(v);cb&&cb(v);};
+  el.addEventListener('input',upd);upd();
+  SL[id]={el,set(v){el.value=v;upd();}};
+}
+function syncSlidersFromState(){
+  SL['s-I'].set(P.I);SL['s-I0'].set(P.I0);SL['s-M'].set(P.M);
+  SL['s-zG'].set(P.zG);SL['s-g'].set(P.g);SL['s-Om'].set(P.Om);
+  SL['s-th'].set(IC.th);SL['s-thd'].set(IC.thd);SL['s-phd'].set(IC.phd);SL['s-psd'].set(IC.psd);
+}
+function onParamLive(){
+  if(mode==='top'){
+    const r=rates(SIM.th,SIM.pphi,SIM.ppsi);      // preserve current motion
+    [SIM.pphi,SIM.ppsi]=momenta(SIM.th,r.phd,r.psd);
+    SIM.pphi0=SIM.pphi;SIM.ppsi0=SIM.ppsi;
+  }
+  SIM.E0=mode==='top'?energyTop():energyGyro();
+}
+function resetSim(){
+  SIM.t=0;SIM.phi=0;SIM.psi=0;SIM.gyroSpinVis=0;
+  SIM.th=clamp(IC.th*DEG,TH_MIN,TH_MAX); SIM.thd=IC.thd;
+  if(mode==='top'){
+    [SIM.pphi,SIM.ppsi]=momenta(SIM.th,IC.phd,IC.psd);
+    SIM.pphi0=SIM.pphi;SIM.ppsi0=SIM.ppsi;
+    SIM.E0=energyTop();
+  }else{
+    SIM.omSpin=IC.psd; SIM.E0=energyGyro();
+  }
+  clearTrace(); chartTh.clear(); chartE.clear(); clock.acc=0;
+}
+function setMode(m,presetName){
+  mode=m;
+  topGrp.visible=physRoot.visible=pedestal.visible=(m==='top');
+  gyroRig.visible=(m==='gyro');
+  document.body.classList.toggle('gyro',m==='gyro');
+  document.querySelectorAll('.top-only').forEach(e=>e.style.display=m==='top'?'':'none');
+  $('gyro-block').classList.toggle('hidden',m!=='gyro');
+  $('plotA-title').textContent=m==='top'?'Nutation θ(t)':'Azimuth offset θ(t)';
+  $('lg-pphi').style.visibility=$('lg-ppsi').style.visibility=m==='top'?'visible':'hidden';
+  $('h-mode').textContent='· '+presetName;
+}
+function loadPreset(key){
+  const pr=PRESETS[key]; if(!pr)return;
+  Object.assign(P,pr.p); setMode(pr.mode,pr.name);
+  $('mode-note').innerHTML='<span class="text-amber font-disp font-semibold">'+pr.name+'</span> — '+pr.note;
+  Object.assign(IC, pr.ic()); syncSlidersFromState(); resetSim();
+  $('btn-apply').classList.remove('pulse-once');
+  void $('btn-apply').offsetWidth; $('btn-apply').classList.add('pulse-once');
+}
+
+/* HUD & math live values */
+function updateHUD(){
+  if(mode==='top'){
+    const r=rates(SIM.th,SIM.pphi,SIM.ppsi),s=Math.sin(SIM.th),c=Math.cos(SIM.th);
+    const wx=SIM.thd, wy=r.phd*s, wz=r.phd*c+r.psd;
+    $('h-t').textContent=SIM.t.toFixed(2);
+    $('h-th').textContent=fmt(SIM.th*RAD,1)+'°';
+    $('h-phd').textContent=fmt(r.phd,3);
+    $('h-psd').textContent=fmt(r.psd,1);
+    $('h-om').textContent=fmt(Math.sqrt(wx*wx+wy*wy+wz*wz),1);
+    const E=energyTop();
+    $('h-E').textContent=fmt(E,2)+' J';
+    $('a-th').textContent=fmt(SIM.th*RAD,1)+'°';
+    $('a-phi').textContent=fmt(wrap2(SIM.phi)*RAD,1)+'°';
+    $('a-psi').textContent=fmt(wrap2(SIM.psi)*RAD,1)+'°';
+    $('v-wx').textContent=fmt(wx,3)+' rad/s';
+    $('v-wy').textContent=fmt(wy,3)+' rad/s';
+    $('v-wz').textContent=fmt(wz,2)+' rad/s';
+    $('v-pphi').textContent=fmt(SIM.pphi,2)+' kg·m²/s';
+    $('v-ppsi').textContent=fmt(SIM.ppsi,2)+' kg·m²/s';
+    $('v-phd2').textContent=fmt(r.phd,4)+' rad/s';
+    $('v-psd2').textContent=fmt(r.psd,2)+' rad/s';
+    $('v-thdd').textContent=fmt(accelTop(SIM.th),3)+' rad/s²';
+    $('v-Ebig').textContent=fmt(E,4)+' J';
+    const rel=(E-SIM.E0)/Math.max(Math.abs(SIM.E0),1e-9);
+    $('v-dE').textContent=sci(rel);
+    $('v-dE').style.color=Math.abs(rel)<1e-5?'#3ddc84':Math.abs(rel)<1e-3?'#f0a63c':'#ff5d5d';
+    $('gauge-needle').style.left=clamp(50+Math.sign(rel)*Math.min(Math.log10(Math.abs(rel)+1e-16)+14,50),0,100)+'%';
+    if(playing){
+      chartE.push(SIM.t,[rel*100,
+        (SIM.pphi-SIM.pphi0)/(Math.abs(SIM.pphi0)||1)*100,
+        (SIM.ppsi-SIM.ppsi0)/(Math.abs(SIM.ppsi0)||1)*100]);
+      chartTh.push(SIM.t,[SIM.th*RAD]);
+    }
+  }else{
+    $('h-t').textContent=SIM.t.toFixed(2);
+    $('h-th').textContent=fmt(SIM.th*RAD,1)+'°';
+    $('h-phd').textContent='—'; $('h-psd').textContent=fmt(SIM.omSpin,1);
+    $('h-om').textContent=fmt(SIM.omSpin,1);
+    const E=energyGyro(); $('h-E').textContent=fmt(E,2)+' J';
+    $('gv-th').textContent=fmt(SIM.th*RAD,2)+'°';
+    $('gv-thd').textContent=fmt(SIM.thd,3)+' rad/s';
+    $('gv-om').textContent=fmt(SIM.omSpin,1)+' rad/s';
+    $('gv-Om').textContent=fmt(P.Om,2)+' rad/s';
+    $('gv-T').textContent=fmt(2*Math.PI*Math.sqrt(P.I0/(P.I*Math.max(SIM.omSpin,.01)*P.Om)),2)+' s';
+    if(playing){
+      const rel=(E-SIM.E0)/Math.max(Math.abs(SIM.E0),1e-9);
+      chartTh.push(SIM.t,[SIM.th*RAD]);
+      chartE.push(SIM.t,[rel*100,null,null]);
+    }
+  }
+}
+
+/* ─────────── main loop ─────────── */
+let fpsEMA=60;
+function frame(now){
+  const dtR=Math.min((now-clock.last)/1000,.05); clock.last=now;
+  fpsEMA=fpsEMA*.95+(1/Math.max(dtR,1e-4))*.05;
+  $('h-fps').textContent=fpsEMA.toFixed(0);
+
+  if(playing){
+    clock.acc+=dtR*speed;
+    let n=Math.min(Math.floor(clock.acc/HSTEP),600);
+    clock.acc-=n*HSTEP;
+    for(let i=0;i<n;i++)step(HSTEP);
+    if(tgl.trace){
+      if(mode==='top'){
+        const s=Math.sin(SIM.th),c=Math.cos(SIM.th);
+        const zb={x:s*Math.sin(SIM.phi),y:-s*Math.cos(SIM.phi),z:c};
+        const w=p2w({x:LTRACE*zb.x,y:LTRACE*zb.y,z:LTRACE*zb.z});
+        pushTrace(w.x,w.y,w.z);
+      }else{
+        const b=P.Om*SIM.t+SIM.th;
+        pushTrace(.66*Math.sin(b),.8,.66*Math.cos(b));
+      }
+    }
+  }
+  traceGrp.visible=tgl.trace;
+  updateScene(); controls.update(); renderer.render(scene,camera);
+  updateHUD();
+  if(!$('pane-3').classList.contains('hidden')){chartTh.draw();chartE.draw();}
+  if(chartTh.bounds)$('v-bounds').textContent=
+    chartTh.bLo!=null?('bounds '+chartTh.bLo.toFixed(1)+'° … '+chartTh.bHi.toFixed(1)+'°'):'';
+  audioUpdate();
+  requestAnimationFrame(frame);
+}
+
+/* ─────────── wiring ─────────── */
+function wireUI(){
+  bindRange('s-I','v-I',v=>fmt(v,2)+' kg·m²',()=>{P.I=parseFloat($('s-I').value);onParamLive();});
+  bindRange('s-I0','v-I0',v=>fmt(v,2)+' kg·m²',()=>{P.I0=parseFloat($('s-I0').value);onParamLive();});
+  bindRange('s-M','v-M',v=>fmt(v,2)+' kg',()=>{P.M=parseFloat($('s-M').value);onParamLive();});
+  bindRange('s-zG','v-zG',v=>fmt(v,3)+' m',()=>{P.zG=parseFloat($('s-zG').value);onParamLive();});
+  bindRange('s-g','v-g',v=>fmt(v,2)+' m/s²',()=>{P.g=parseFloat($('s-g').value);onParamLive();});
+  bindRange('s-Om','v-Om',v=>fmt(v,2)+' rad/s',()=>{P.Om=parseFloat($('s-Om').value);onParamLive();});
+  bindRange('s-th','v-th',v=>fmt(v,1)+'°',v=>{IC.th=v;});
+  bindRange('s-thd','v-thd',v=>fmt(v,2)+' rad/s',v=>{IC.thd=v;});
+  bindRange('s-phd','v-phd',v=>fmt(v,2)+' rad/s',v=>{IC.phd=v;});
+  bindRange('s-psd','v-psd',v=>fmt(v,1)+' rad/s',v=>{IC.psd=v;});
+
+  document.querySelectorAll('.g-chip').forEach(b=>b.addEventListener('click',()=>{
+    $('s-g').value=b.dataset.g; $('s-g').dispatchEvent(new Event('input'));}));
+
+  $('sel-preset').addEventListener('change',e=>loadPreset(e.target.value));
+  $('btn-apply').addEventListener('click',()=>{resetSim();});
+  $('btn-reset').addEventListener('click',()=>{resetSim();});
+  $('btn-sound').addEventListener('click',audioToggle);
+
+  $('btn-play').addEventListener('click',togglePlay);
+  function togglePlay(){
+    playing=!playing;
+    $('play-icon').textContent=playing?'❚❚':'▶';
+    $('play-txt').textContent=playing?'Pause':'Play';
+    $('led').className='led '+(playing?'led-run':'led-hold');
+  }
+  addEventListener('keydown',e=>{
+    if(/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;
+    if(e.code==='Space'){e.preventDefault();togglePlay();}
+    if(e.key==='r'||e.key==='R')resetSim();
+  });
+
+  // tabs
+  const panes=[...document.querySelectorAll('.pane')];
+  panes.forEach((p,i)=>p.id='pane-'+i);
+  document.querySelectorAll('.tab-btn').forEach(b=>b.addEventListener('click',()=>{
+    document.querySelectorAll('.tab-btn').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    panes.forEach((p,i)=>p.classList.toggle('hidden',i!==+b.dataset.tab));
+    if(b.dataset.tab==='3'){chartTh.resize();chartE.resize();chartTh.draw();chartE.draw();}
+  }));
+
+  // overlay toggles
+  const bindTgl=(id,key)=>$(id).addEventListener('click',()=>{
+    tgl[key]=!tgl[key];$(id).classList.toggle('chip-off',!tgl[key]);});
+  bindTgl('tg-omega','omega');bindTgl('tg-H','H');bindTgl('tg-M','Mm');
+  bindTgl('tg-axes','axes');bindTgl('tg-trace','trace');bindTgl('tg-sphere','sphere');
+  $('tg-sphere').classList.add('chip-off');
+
+  $('s-speed').addEventListener('input',e=>{
+    speed=parseFloat(e.target.value);$('v-speed').textContent=speed.toFixed(2)+'×';});
+  addEventListener('resize',()=>{chartTh&&chartTh.resize();chartE&&chartE.resize();});
+}
+
+/* ─────────── boot ─────────── */
+try{
+  wireUI(); initThree(); initCharts(); renderMath();
+  loadPreset('cuspidal');
+  requestAnimationFrame(t=>{clock.last=t;requestAnimationFrame(frame);});
+}catch(err){
+  const e=$('err');e.classList.remove('hidden');
+  e.innerHTML='<div><div class="text-lg mb-2">⚠ Initialization error</div>'+
+    '<div class="text-slate-400 text-xs max-w-md">'+String(err)+'<br><br>Check network access to the Three.js / KaTeX CDNs.</div></div>';
+  console.error(err);
+}
+</script>
+</body>
+</html>

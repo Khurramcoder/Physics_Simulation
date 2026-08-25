@@ -1,0 +1,1716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FEM Explorer — Finite Element Method Visualizer</title>
+<meta name="description" content="Interactive 3D visualization of the Finite Element Method for solving partial differential equations">
+
+<!-- Tailwind CSS -->
+<link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+
+<!-- MathJax Configuration -->
+<script>
+window.MathJax = {
+  tex: {
+    inlineMath: [['$', '$'], ['\\(', '\\)']],
+    displayMath: [['$$', '$$'], ['\\[', '\\]']],
+    processEscapes: true
+  },
+  options: {
+    skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre']
+  },
+  chtml: {
+    scale: 1
+  }
+};
+</script>
+<script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+<!-- Three.js -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+<!-- Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --bg: #070b14;
+    --bg-2: #0d1220;
+    --panel: rgba(17, 25, 40, 0.78);
+    --panel-2: rgba(10, 15, 28, 0.6);
+    --panel-border: rgba(148, 163, 184, 0.15);
+    --panel-border-2: rgba(148, 163, 184, 0.08);
+    --accent-1: #22d3ee;
+    --accent-2: #a855f7;
+    --accent-3: #ec4899;
+    --text-1: #f1f5f9;
+    --text-2: #cbd5e1;
+    --text-3: #94a3b8;
+    --text-4: #64748b;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    overflow: hidden;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg);
+    color: var(--text-1);
+  }
+
+  body {
+    background:
+      radial-gradient(ellipse at 15% 20%, rgba(34, 211, 238, 0.08), transparent 50%),
+      radial-gradient(ellipse at 85% 80%, rgba(168, 85, 247, 0.08), transparent 50%),
+      linear-gradient(180deg, #070b14 0%, #0d1220 100%);
+  }
+
+  #app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    padding: 12px;
+    gap: 12px;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 22px;
+    background: var(--panel);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--panel-border);
+    border-radius: 16px;
+    flex-shrink: 0;
+  }
+
+  .logo-wrap {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .logo {
+    width: 38px;
+    height: 38px;
+    background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    font-weight: 800;
+    box-shadow: 0 8px 24px rgba(34, 211, 238, 0.25);
+  }
+
+  header h1 {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    background: linear-gradient(135deg, #fff, #cbd5e1);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .tagline {
+    color: var(--text-3);
+    font-size: 12px;
+    font-weight: 400;
+    margin-top: 2px;
+  }
+
+  .header-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    background: rgba(34, 211, 238, 0.08);
+    border: 1px solid rgba(34, 211, 238, 0.2);
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--accent-1);
+  }
+
+  .header-badge .dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--accent-1);
+    box-shadow: 0 0 8px var(--accent-1);
+    animation: pulse 2s ease infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 360px 1fr;
+    gap: 12px;
+    min-height: 0;
+  }
+
+  .left-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+
+  .right-panel {
+    position: relative;
+    background: var(--panel);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--panel-border);
+    border-radius: 16px;
+    overflow: hidden;
+    min-height: 0;
+  }
+
+  #three-canvas {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: grab;
+  }
+  #three-canvas:active { cursor: grabbing; }
+
+  .glass-card {
+    background: var(--panel);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--panel-border);
+    border-radius: 16px;
+    padding: 20px;
+    flex-shrink: 0;
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--panel-border-2);
+  }
+
+  .card-title {
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-2);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .card-title .icon {
+    width: 22px; height: 22px;
+    background: linear-gradient(135deg, rgba(34, 211, 238, 0.2), rgba(168, 85, 247, 0.2));
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+  }
+
+  /* Tabs */
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+    padding: 4px;
+    background: rgba(0, 0, 0, 0.25);
+    border-radius: 10px;
+    margin-bottom: 18px;
+    border: 1px solid var(--panel-border-2);
+  }
+
+  .tab {
+    padding: 10px 4px;
+    background: transparent;
+    border: none;
+    color: var(--text-3);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    border-radius: 7px;
+    transition: all 0.2s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .tab .num {
+    font-size: 9px;
+    opacity: 0.6;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .tab:hover {
+    color: var(--text-1);
+    background: rgba(255, 255, 255, 0.04);
+  }
+
+  .tab.active {
+    background: linear-gradient(135deg, rgba(34, 211, 238, 0.18), rgba(168, 85, 247, 0.18));
+    color: var(--text-1);
+    box-shadow: inset 0 0 0 1px rgba(34, 211, 238, 0.35);
+  }
+
+  .step-content {
+    display: none;
+    animation: slideIn 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .step-content.active {
+    display: block;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .step-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    letter-spacing: -0.01em;
+  }
+
+  .step-num {
+    width: 24px;
+    height: 24px;
+    background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+    border-radius: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    flex-shrink: 0;
+    box-shadow: 0 4px 12px rgba(34, 211, 238, 0.25);
+  }
+
+  .step-desc {
+    color: var(--text-3);
+    font-size: 13px;
+    line-height: 1.65;
+    margin-bottom: 14px;
+  }
+
+  .step-desc strong { color: var(--text-1); font-weight: 600; }
+
+  .math-block {
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid var(--panel-border);
+    border-radius: 10px;
+    padding: 16px;
+    margin: 12px 0;
+    overflow-x: auto;
+    font-size: 15px;
+  }
+
+  .formula-highlight {
+    background: linear-gradient(135deg, rgba(34, 211, 238, 0.15), rgba(168, 85, 247, 0.15));
+    padding: 12px 14px;
+    border-radius: 8px;
+    border: 1px solid rgba(34, 211, 238, 0.3);
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+  }
+
+  .selected-indicator {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    background: var(--accent-1);
+    border-radius: 50%;
+    flex-shrink: 0;
+    box-shadow: 0 0 10px var(--accent-1);
+    animation: pulseGlow 2s ease infinite;
+  }
+
+  @keyframes pulseGlow {
+    0%, 100% { box-shadow: 0 0 10px rgba(34, 211, 238, 0.8); }
+    50% { box-shadow: 0 0 20px rgba(34, 211, 238, 1); }
+  }
+
+  /* Controls */
+  .control-group {
+    margin-bottom: 16px;
+  }
+
+  .control-group:last-child { margin-bottom: 0; }
+
+  .control-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-2);
+  }
+
+  .control-value {
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--accent-1);
+    font-size: 12px;
+    font-weight: 500;
+    background: rgba(34, 211, 238, 0.1);
+    padding: 2px 8px;
+    border-radius: 4px;
+    border: 1px solid rgba(34, 211, 238, 0.2);
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 6px;
+    background: rgba(148, 163, 184, 0.15);
+    border-radius: 3px;
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+    border-radius: 50%;
+    cursor: pointer;
+    box-shadow: 0 0 12px rgba(34, 211, 238, 0.5), 0 2px 6px rgba(0,0,0,0.3);
+    transition: transform 0.15s ease;
+    border: 2px solid rgba(255, 255, 255, 0.2);
+  }
+
+  input[type="range"]::-webkit-slider-thumb:hover {
+    transform: scale(1.15);
+  }
+
+  input[type="range"]::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+    border-radius: 50%;
+    cursor: pointer;
+    border: 2px solid rgba(255, 255, 255, 0.2);
+    box-shadow: 0 0 12px rgba(34, 211, 238, 0.5), 0 2px 6px rgba(0,0,0,0.3);
+  }
+
+  .toggle-group {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    padding: 4px;
+    background: rgba(0, 0, 0, 0.25);
+    border-radius: 10px;
+    border: 1px solid var(--panel-border-2);
+  }
+
+  .toggle-btn {
+    padding: 10px;
+    background: transparent;
+    border: none;
+    color: var(--text-3);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    border-radius: 7px;
+    transition: all 0.2s ease;
+  }
+
+  .toggle-btn:hover {
+    color: var(--text-1);
+    background: rgba(255, 255, 255, 0.03);
+  }
+
+  .toggle-btn.active {
+    background: linear-gradient(135deg, rgba(34, 211, 238, 0.15), rgba(168, 85, 247, 0.15));
+    color: var(--accent-1);
+    box-shadow: inset 0 0 0 1px rgba(34, 211, 238, 0.35);
+  }
+
+  select {
+    width: 100%;
+    padding: 11px 14px;
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid var(--panel-border);
+    border-radius: 9px;
+    color: var(--text-1);
+    font-family: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    outline: none;
+    transition: border-color 0.2s ease;
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 16px;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+    padding-right: 40px;
+  }
+
+  select:focus {
+    border-color: var(--accent-1);
+    box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.15);
+  }
+
+  select option {
+    background: #1a1f2e;
+    color: var(--text-1);
+  }
+
+  /* Node info overlay */
+  .node-info {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    background: var(--panel);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border: 1px solid var(--panel-border);
+    border-radius: 14px;
+    padding: 16px 18px;
+    min-width: 240px;
+    opacity: 0;
+    transform: translateY(-10px) scale(0.98);
+    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    pointer-events: none;
+    z-index: 10;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+  }
+
+  .node-info.visible {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    pointer-events: auto;
+  }
+
+  .node-info-title {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--text-3);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--panel-border-2);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .node-info-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 5px 0;
+    font-size: 13px;
+  }
+
+  .node-info-row .label {
+    color: var(--text-3);
+    font-size: 12px;
+  }
+
+  .node-info-row .value {
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--accent-1);
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  /* Color legend */
+  .legend {
+    position: absolute;
+    bottom: 20px;
+    right: 20px;
+    background: var(--panel);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    padding: 12px 16px;
+    z-index: 10;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  }
+
+  .legend-title {
+    font-size: 10px;
+    color: var(--text-3);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 8px;
+    text-align: center;
+    font-weight: 600;
+  }
+
+  .legend-bar {
+    width: 180px;
+    height: 12px;
+    border-radius: 6px;
+    background: linear-gradient(to right, 
+      #053060 0%, 
+      #1a5c8a 20%, 
+      #3288bd 35%, 
+      #66c2a5 50%, 
+      #abdda4 65%, 
+      #e6f598 80%, 
+      #fdae61 90%, 
+      #d73027 100%);
+    margin-bottom: 6px;
+    border: 1px solid var(--panel-border-2);
+  }
+
+  .legend-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--text-3);
+  }
+
+  /* Stats overlay */
+  .stats {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    background: var(--panel);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    padding: 12px 16px;
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    z-index: 10;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  }
+
+  .stats-title {
+    font-size: 10px;
+    color: var(--text-3);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 6px;
+    font-weight: 600;
+    font-family: 'Inter', sans-serif;
+  }
+
+  .stat-row {
+    display: flex;
+    gap: 12px;
+    padding: 3px 0;
+    font-size: 11px;
+  }
+
+  .stat-row .label { color: var(--text-3); }
+  .stat-row .value { color: var(--accent-1); font-weight: 500; }
+
+  /* Scrollbar */
+  .left-panel::-webkit-scrollbar { width: 6px; }
+  .left-panel::-webkit-scrollbar-track { background: transparent; }
+  .left-panel::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.2);
+    border-radius: 3px;
+  }
+  .left-panel::-webkit-scrollbar-thumb:hover {
+    background: rgba(148, 163, 184, 0.3);
+  }
+
+  /* MathJax overrides */
+  mjx-container, .MathJax {
+    color: var(--text-1) !important;
+  }
+
+  /* Responsive */
+  @media (max-width: 960px) {
+    #app { padding: 8px; gap: 8px; }
+    header { padding: 10px 16px; }
+    header h1 { font-size: 16px; }
+    .tagline { display: none; }
+    .header-badge { display: none; }
+    main {
+      grid-template-columns: 1fr;
+      grid-template-rows: minmax(0, 45%) minmax(0, 55%);
+    }
+    .left-panel { order: 2; }
+    .right-panel { order: 1; min-height: 300px; }
+    .glass-card { padding: 16px; }
+    .legend, .stats, .node-info { padding: 8px 12px; font-size: 10px; }
+    .legend-bar { width: 120px; }
+  }
+
+  /* Tip card */
+  .tip-card {
+    font-size: 12px;
+    color: var(--text-3);
+    padding: 14px 16px !important;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    line-height: 1.55;
+  }
+
+  .tip-card .tip-icon {
+    width: 24px; height: 24px;
+    background: linear-gradient(135deg, rgba(236, 72, 153, 0.2), rgba(168, 85, 247, 0.2));
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    flex-shrink: 0;
+  }
+
+  .tip-card strong { color: var(--text-1); }
+
+  .reset-btn {
+    position: absolute;
+    bottom: 20px;
+    left: 20px;
+    background: var(--panel);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--panel-border);
+    border-radius: 10px;
+    padding: 8px 14px;
+    color: var(--text-2);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    z-index: 10;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .reset-btn:hover {
+    color: var(--accent-1);
+    border-color: rgba(34, 211, 238, 0.3);
+    transform: translateY(-1px);
+  }
+
+  .canvas-overlay {
+    position: absolute;
+    bottom: 70px;
+    left: 20px;
+    color: var(--text-3);
+    font-size: 11px;
+    z-index: 10;
+    pointer-events: none;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .hint-pill {
+    background: rgba(17, 25, 40, 0.6);
+    border: 1px solid var(--panel-border);
+    padding: 5px 10px;
+    border-radius: 6px;
+    backdrop-filter: blur(10px);
+  }
+</style>
+</head>
+<body>
+  <div id="app">
+    <header>
+      <div class="logo-wrap">
+        <span class="logo">∇</span>
+        <div>
+          <h1>FEM Explorer</h1>
+          <div class="tagline">Interactive Finite Element Method Visualizer</div>
+        </div>
+      </div>
+      <div class="header-badge">
+        <span class="dot"></span>
+        <span>Poisson PDE · 2D</span>
+      </div>
+    </header>
+
+    <main>
+      <aside class="left-panel">
+        <!-- Step explanations -->
+        <div class="glass-card">
+          <div class="tabs">
+            <button class="tab active" data-step="1">
+              <span class="num">01</span>
+              PDE
+            </button>
+            <button class="tab" data-step="2">
+              <span class="num">02</span>
+              Weak Form
+            </button>
+            <button class="tab" data-step="3">
+              <span class="num">03</span>
+              Basis
+            </button>
+            <button class="tab" data-step="4">
+              <span class="num">04</span>
+              System
+            </button>
+          </div>
+
+          <div class="step-content active" data-step="1">
+            <div class="step-title">
+              <span class="step-num">1</span>
+              Differential Equation
+            </div>
+            <p class="step-desc">
+              We solve a <strong>second-order elliptic PDE</strong> on a 2D domain $\Omega \subset \mathbb{R}^2$. This Poisson-type equation models heat conduction, electrostatics, and steady diffusion.
+            </p>
+            <div class="math-block">
+              $$-\nabla \cdot \bigl(a(x,y)\, \nabla u\bigr) + b(x,y)\, u = f(x,y) \quad \text{in } \Omega$$
+            </div>
+            <p class="step-desc" style="margin-top:14px">
+              Subject to boundary conditions on $\partial\Omega = \Gamma_D \cup \Gamma_N$:
+            </p>
+            <div class="math-block">
+              $$u = g_D \text{ on } \Gamma_D, \qquad \nabla u \cdot \mathbf{n} = g_N \text{ on } \Gamma_N$$
+            </div>
+          </div>
+
+          <div class="step-content" data-step="2">
+            <div class="step-title">
+              <span class="step-num">2</span>
+              Weak (Variational) Formulation
+            </div>
+            <p class="step-desc">
+              Multiply by a test function $v \in V$ and <strong>integrate by parts</strong> (Green's theorem) to relax smoothness requirements. This is the mathematical foundation of FEM.
+            </p>
+            <div class="math-block">
+              $$\int_\Omega a\, \nabla u \cdot \nabla v \, dxdy + \int_\Omega b\, u\, v \, dxdy$$
+              $$= \int_\Omega f\, v \, dxdy + \int_{\Gamma_N} g_N\, v \, ds$$
+            </div>
+            <p class="step-desc" style="margin-top:14px">
+              Find $u \in V$ such that this holds for <strong>all</strong> test functions $v \in V$.
+            </p>
+          </div>
+
+          <div class="step-content" data-step="3">
+            <div class="step-title">
+              <span class="step-num">3</span>
+              Basis Functions
+            </div>
+            <p class="step-desc">
+              Partition $\Omega$ into finite elements (triangles). Approximate $u$ using <strong>piecewise polynomial basis functions</strong> $\phi_j$. Each $\phi_j$ is a "hat function" equal to 1 at node $j$ and 0 at all other nodes.
+            </p>
+            <div class="math-block">
+              $$u_h(x,y) = \sum_{j=1}^{N_h} c_j\, \phi_j(x,y)$$
+            </div>
+            <div id="node-contribution" style="display:none">
+              <div class="formula-highlight">
+                <span class="selected-indicator"></span>
+                <span>Node <strong id="node-id-hl">-</strong>: contributes $c_i\,\phi_i(x,y)$</span>
+              </div>
+              <div id="node-math-container" class="math-block" style="margin-top:10px">
+                $$c_i\,\phi_i(x,y)$$
+              </div>
+            </div>
+          </div>
+
+          <div class="step-content" data-step="4">
+            <div class="step-title">
+              <span class="step-num">4</span>
+              Assembly & Linear System
+            </div>
+            <p class="step-desc">
+              Substituting the basis into the weak form yields a <strong>sparse symmetric positive-definite</strong> linear system $\mathbf{A}\mathbf{c} = \mathbf{b}$. Solved via Conjugate Gradient.
+            </p>
+            <div class="math-block">
+              $$\mathbf{A}\,\mathbf{c} = \mathbf{b}$$
+              $$A_{ij} = \int_\Omega a\, \nabla \phi_i \cdot \nabla \phi_j + b\, \phi_i \phi_j$$
+            </div>
+            <p class="step-desc" style="margin-top:14px" id="system-info">
+              Each row $i$ corresponds to a test function $\phi_i$. Stiffness matrix $A$ encodes element connectivity through the basis functions' support overlap.
+            </p>
+          </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="glass-card">
+          <div class="card-header">
+            <div class="card-title">
+              <span class="icon">⚙</span>
+              Parameters
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label">
+              <span>Mesh Density ($N \times N$)</span>
+              <span class="control-value" id="mesh-val">12</span>
+            </div>
+            <input type="range" id="mesh-density" min="4" max="28" value="12" step="1">
+          </div>
+
+          <div class="control-group">
+            <div class="control-label">
+              <span>Load Term $f$ (magnitude)</span>
+              <span class="control-value" id="load-val">10.0</span>
+            </div>
+            <input type="range" id="load-mag" min="0" max="50" value="10" step="0.5">
+          </div>
+
+          <div class="control-group">
+            <div class="control-label">
+              <span>Diffusion coefficient $a$</span>
+              <span class="control-value" id="diff-val">1.0</span>
+            </div>
+            <input type="range" id="diff-coef" min="0.1" max="5" value="1" step="0.1">
+          </div>
+
+          <div class="control-group">
+            <div class="control-label"><span>Element Type</span></div>
+            <div class="toggle-group">
+              <button class="toggle-btn active" data-element="P1">$P_1$ Linear</button>
+              <button class="toggle-btn" data-element="P2">$P_2$ Quadratic</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label"><span>Boundary Condition</span></div>
+            <select id="bc-type">
+              <option value="dirichlet">Dirichlet · $u = 0$ on $\partial\Omega$</option>
+              <option value="neumann">Neumann · $\nabla u \cdot \mathbf{n} = 0$</option>
+              <option value="robin">Robin · $\alpha u + \beta \nabla u \cdot \mathbf{n} = 0$</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="glass-card tip-card">
+          <span class="tip-icon">💡</span>
+          <div>
+            <strong>Click</strong> any mesh node in the 3D view to inspect its basis function contribution.
+            <strong>Drag</strong> to orbit, <strong>scroll</strong> to zoom, <strong>right-drag</strong> to pan.
+          </div>
+        </div>
+      </aside>
+
+      <section class="right-panel">
+        <canvas id="three-canvas"></canvas>
+
+        <div class="stats">
+          <div class="stats-title">Mesh Statistics</div>
+          <div class="stat-row"><span class="label">Nodes:</span><span class="value" id="stat-nodes">0</span></div>
+          <div class="stat-row"><span class="label">Elements:</span><span class="value" id="stat-elems">0</span></div>
+          <div class="stat-row"><span class="label">DOFs:</span><span class="value" id="stat-dofs">0</span></div>
+          <div class="stat-row"><span class="label">CG iters:</span><span class="value" id="stat-iters">0</span></div>
+          <div class="stat-row"><span class="label">$\|u\|_\infty$:</span><span class="value" id="stat-max">0</span></div>
+        </div>
+
+        <div class="node-info" id="node-info">
+          <div class="node-info-title">
+            <span class="selected-indicator"></span>
+            Selected Node
+          </div>
+          <div class="node-info-row"><span class="label">Node ID:</span><span class="value" id="info-id">-</span></div>
+          <div class="node-info-row"><span class="label">Position:</span><span class="value" id="info-coords">-</span></div>
+          <div class="node-info-row"><span class="label">Value $c_i$:</span><span class="value" id="info-val">-</span></div>
+          <div class="node-info-row"><span class="label">Basis $\phi_i$:</span><span class="value">hat function</span></div>
+          <div class="node-info-row"><span class="label">Boundary:</span><span class="value" id="info-bc">-</span></div>
+        </div>
+
+        <div class="legend">
+          <div class="legend-title">Solution $u_h$</div>
+          <div class="legend-bar"></div>
+          <div class="legend-labels">
+            <span id="leg-min">0.000</span>
+            <span id="leg-max">0.000</span>
+          </div>
+        </div>
+
+        <button class="reset-btn" id="reset-view">
+          <span>⟲</span> Reset View
+        </button>
+
+        <div class="canvas-overlay">
+          <span class="hint-pill">🖱️ Drag to orbit</span>
+          <span class="hint-pill">🔍 Scroll to zoom</span>
+          <span class="hint-pill">👆 Click node</span>
+        </div>
+      </section>
+    </main>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ============================================================
+  // CONFIGURATION
+  // ============================================================
+  const CONFIG = {
+    domainSize: 1.0,
+    heightScale: 0.22,
+    nodeSize: 0.022,
+    nodeHighlightColor: 0x22d3ee,
+    wireColor: 0x64748b,
+    cameraPosition: [1.8, 1.3, 1.8],
+    bg: 0x070b14
+  };
+
+  // ============================================================
+  // COLOR MAP (Viridis-inspired for scientific visualization)
+  // ============================================================
+  function colorMap(t) {
+    t = Math.max(0, Math.min(1, t));
+    // 7-stop scientific colormap
+    const stops = [
+      [0.02, 0.19, 0.38],
+      [0.10, 0.36, 0.54],
+      [0.20, 0.54, 0.74],
+      [0.40, 0.76, 0.65],
+      [0.67, 0.87, 0.64],
+      [0.95, 0.84, 0.36],
+      [0.84, 0.36, 0.22]
+    ];
+    const scaledT = t * (stops.length - 1);
+    const i = Math.floor(scaledT);
+    const f = scaledT - i;
+    const c1 = stops[Math.min(i, stops.length - 1)];
+    const c2 = stops[Math.min(i + 1, stops.length - 1)];
+    return [
+      c1[0] + (c2[0] - c1[0]) * f,
+      c1[1] + (c2[1] - c1[1]) * f,
+      c1[2] + (c2[2] - c1[2]) * f
+    ];
+  }
+
+  // ============================================================
+  // FEM SOLVER
+  // Solves: -a*Δu = f on Ω = [0,1]² with various BCs
+  // Uses P1 (linear) triangular elements with optional P2 refinement
+  // ============================================================
+  class FEMSolver {
+    constructor(N, elementOrder, loadMag, diffCoef, bcType) {
+      this.N = N;
+      this.order = elementOrder;
+      this.loadMag = loadMag;
+      this.diffCoef = diffCoef;
+      this.bcType = bcType;
+      this.nodes = [];
+      this.elements = [];
+      this.solution = [];
+      this.boundaryNodes = new Set();
+      this.iterations = 0;
+
+      this.generateMesh();
+      this.assemble();
+      this.solve();
+    }
+
+    generateMesh() {
+      // For P2, internally use a finer mesh (2N) to simulate higher order accuracy
+      const effectiveN = this.order === 1 ? this.N : 2 * this.N;
+      const h = CONFIG.domainSize / effectiveN;
+
+      // Generate vertex nodes
+      for (let j = 0; j <= effectiveN; j++) {
+        for (let i = 0; i <= effectiveN; i++) {
+          const x = i * h;
+          const y = j * h;
+          this.nodes.push({ x, y });
+          const idx = this.nodes.length - 1;
+          if (i === 0 || j === 0 || i === effectiveN || j === effectiveN) {
+            this.boundaryNodes.add(idx);
+          }
+        }
+      }
+
+      // Generate triangles: each grid cell becomes 2 triangles
+      const W = effectiveN + 1;
+      for (let j = 0; j < effectiveN; j++) {
+        for (let i = 0; i < effectiveN; i++) {
+          const v00 = j * W + i;
+          const v10 = j * W + (i + 1);
+          const v01 = (j + 1) * W + i;
+          const v11 = (j + 1) * W + (i + 1);
+          // Diagonal split for triangulation
+          this.elements.push([v00, v10, v01]);
+          this.elements.push([v10, v11, v01]);
+        }
+      }
+    }
+
+    assemble() {
+      const numNodes = this.nodes.length;
+      // Sparse matrix using nested Maps: Map<row, Map<col, val>>
+      this.K = new Map();
+      this.F = new Float64Array(numNodes);
+
+      const addK = (i, j, v) => {
+        if (!this.K.has(i)) this.K.set(i, new Map());
+        const rowMap = this.K.get(i);
+        rowMap.set(j, (rowMap.get(j) || 0) + v);
+      };
+
+      for (const elem of this.elements) {
+        const [i0, i1, i2] = elem;
+        const n0 = this.nodes[i0];
+        const n1 = this.nodes[i1];
+        const n2 = this.nodes[i2];
+
+        // Triangle area via cross product
+        const area = 0.5 * Math.abs(
+          (n1.x - n0.x) * (n2.y - n0.y) - (n2.x - n0.x) * (n1.y - n0.y)
+        );
+        if (area < 1e-12) continue;
+
+        // Gradients of P1 basis functions on this triangle
+        // ∇φ_k = (1/(2A)) * [y_next - y_prev, x_prev - x_next]
+        const inv2A = 1 / (2 * area);
+        const grads = [
+          [(n1.y - n2.y) * inv2A, (n2.x - n1.x) * inv2A],
+          [(n2.y - n0.y) * inv2A, (n0.x - n2.x) * inv2A],
+          [(n0.y - n1.y) * inv2A, (n1.x - n0.x) * inv2A]
+        ];
+
+        // Local stiffness matrix contribution (3x3 symmetric)
+        const a = this.diffCoef;
+        for (let p = 0; p < 3; p++) {
+          for (let q = 0; q < 3; q++) {
+            const val = a * area * (grads[p][0] * grads[q][0] + grads[p][1] * grads[q][1]);
+            addK(elem[p], elem[q], val);
+          }
+        }
+
+        // Load vector: assuming constant f on element -> equal distribution
+        const loadPerNode = this.loadMag * area / 3;
+        this.F[elem[0]] += loadPerNode;
+        this.F[elem[1]] += loadPerNode;
+        this.F[elem[2]] += loadPerNode;
+      }
+    }
+
+    applyBoundaryConditions() {
+      if (this.bcType === 'dirichlet') {
+        // Homogeneous Dirichlet: u = 0 on boundary
+        for (const idx of this.boundaryNodes) {
+          this.K.set(idx, new Map([[idx, 1.0]]));
+          // Remove idx from other rows
+          for (const [row, colMap] of this.K) {
+            if (row !== idx) colMap.delete(idx);
+          }
+          this.F[idx] = 0;
+        }
+      } else if (this.bcType === 'neumann') {
+        // Homogeneous Neumann: natural BC (no explicit modification)
+        // System is singular (constant null space), pin one corner node
+        const pinNode = [...this.boundaryNodes][0];
+        if (pinNode !== undefined) {
+          this.K.set(pinNode, new Map([[pinNode, 1.0]]));
+          for (const [row, colMap] of this.K) {
+            if (row !== pinNode) colMap.delete(pinNode);
+          }
+          this.F[pinNode] = 0;
+        }
+      } else if (this.bcType === 'robin') {
+        // Robin: αu + β∇u·n = 0, approximate via boundary edge integrals
+        const edgeCount = new Map();
+        for (const elem of this.elements) {
+          for (let i = 0; i < 3; i++) {
+            const a = elem[i], b = elem[(i + 1) % 3];
+            const key = Math.min(a, b) + ',' + Math.max(a, b);
+            edgeCount.set(key, (edgeCount.get(key) || 0) + 1);
+          }
+        }
+        const alpha = 1.5; // Robin penalty
+        const addK = (i, j, v) => {
+          if (!this.K.has(i)) this.K.set(i, new Map());
+          const rowMap = this.K.get(i);
+          rowMap.set(j, (rowMap.get(j) || 0) + v);
+        };
+        for (const [edge, count] of edgeCount) {
+          if (count === 1) {
+            const [a, b] = edge.split(',').map(Number);
+            const na = this.nodes[a], nb = this.nodes[b];
+            const L = Math.hypot(nb.x - na.x, nb.y - na.y);
+            addK(a, a, alpha * L / 3);
+            addK(b, b, alpha * L / 3);
+            addK(a, b, alpha * L / 6);
+            addK(b, a, alpha * L / 6);
+          }
+        }
+      }
+    }
+
+    // Sparse matrix-vector multiplication
+    matVec(x) {
+      const y = new Float64Array(x.length);
+      for (const [i, colMap] of this.K) {
+        let sum = 0;
+        for (const [j, v] of colMap) sum += v * x[j];
+        y[i] = sum;
+      }
+      return y;
+    }
+
+    dot(a, b) {
+      let s = 0;
+      for (let i = 0; i < a.length; i++) s += a[i] * b[i];
+      return s;
+    }
+
+    // Conjugate Gradient solver for symmetric positive-definite systems
+    solve() {
+      this.applyBoundaryConditions();
+
+      const n = this.nodes.length;
+      const x = new Float64Array(n);          // solution
+      const r = new Float64Array(this.F);     // residual r = b - Ax
+      const p = new Float64Array(this.F);     // search direction
+
+      let rsold = this.dot(r, r);
+      let iterations = 0;
+      const maxIter = Math.min(3000, n * 3);
+      const tol = 1e-8;
+
+      for (let iter = 0; iter < maxIter; iter++) {
+        const Ap = this.matVec(p);
+        const pAp = this.dot(p, Ap);
+        if (Math.abs(pAp) < 1e-16) break;
+        const alpha = rsold / pAp;
+
+        for (let i = 0; i < n; i++) {
+          x[i] += alpha * p[i];
+          r[i] -= alpha * Ap[i];
+        }
+
+        const rsnew = this.dot(r, r);
+        iterations = iter + 1;
+        if (Math.sqrt(rsnew) < tol) break;
+
+        const beta = rsnew / rsold;
+        for (let i = 0; i < n; i++) {
+          p[i] = r[i] + beta * p[i];
+        }
+        rsold = rsnew;
+      }
+
+      this.solution = x;
+      this.iterations = iterations;
+      return x;
+    }
+  }
+
+  // ============================================================
+  // THREE.JS SCENE
+  // ============================================================
+  let scene, camera, renderer, controls;
+  let surfaceMesh, wireframeMesh, nodeMeshes = [];
+  let raycaster, mouse;
+  let currentSolver = null;
+  let selectedNodeIdx = -1;
+  let highlightSphere = null, highlightRing = null;
+
+  function initThree() {
+    const canvas = document.getElementById('three-canvas');
+    const container = canvas.parentElement;
+
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(CONFIG.bg);
+
+    camera = new THREE.PerspectiveCamera(
+      42,
+      container.clientWidth / container.clientHeight,
+      0.1,
+      100
+    );
+    camera.position.set(...CONFIG.cameraPosition);
+    camera.lookAt(0.5, 0, 0.5);
+
+    renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      alpha: false
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.outputEncoding = THREE.sRGBEncoding;
+
+    controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.target.set(0.5, 0, 0.5);
+    controls.minDistance = 0.8;
+    controls.maxDistance = 6;
+    controls.maxPolarAngle = Math.PI / 2 + 0.3;
+
+    // Lighting
+    const ambient = new THREE.AmbientLight(0xffffff, 0.55);
+    scene.add(ambient);
+
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+    dirLight.position.set(3, 5, 2);
+    scene.add(dirLight);
+
+    const backLight = new THREE.DirectionalLight(0xa855f7, 0.3);
+    backLight.position.set(-2, 2, -3);
+    scene.add(backLight);
+
+    const rimLight = new THREE.DirectionalLight(0x22d3ee, 0.25);
+    rimLight.position.set(-3, 1, 3);
+    scene.add(rimLight);
+
+    // Ground grid
+    const grid = new THREE.GridHelper(2, 20, 0x1e293b, 0x0f172a);
+    grid.position.set(0.5, -0.005, 0.5);
+    grid.material.opacity = 0.4;
+    grid.material.transparent = true;
+    scene.add(grid);
+
+    // Domain outline (subtle square at y=0)
+    const borderGeom = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(0, 0.001, 0),
+      new THREE.Vector3(1, 0.001, 0),
+      new THREE.Vector3(1, 0.001, 1),
+      new THREE.Vector3(0, 0.001, 1),
+      new THREE.Vector3(0, 0.001, 0)
+    ]);
+    const borderMat = new THREE.LineBasicMaterial({ color: 0x22d3ee, opacity: 0.4, transparent: true });
+    scene.add(new THREE.Line(borderGeom, borderMat));
+
+    // Axis labels
+    const axisMat = new THREE.LineBasicMaterial({ color: 0x64748b, opacity: 0.5, transparent: true });
+    scene.add(new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0), new THREE.Vector3(1.15,0,0)]),
+      axisMat
+    ));
+    scene.add(new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0), new THREE.Vector3(0,0,1.15)]),
+      axisMat
+    ));
+
+    // Highlight sphere for selected node
+    const hlGeom = new THREE.SphereGeometry(0.04, 20, 20);
+    const hlMat = new THREE.MeshBasicMaterial({
+      color: CONFIG.nodeHighlightColor,
+      transparent: true,
+      opacity: 0.9
+    });
+    highlightSphere = new THREE.Mesh(hlGeom, hlMat);
+    highlightSphere.visible = false;
+    scene.add(highlightSphere);
+
+    // Ring indicator
+    const ringGeom = new THREE.RingGeometry(0.06, 0.08, 32);
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: CONFIG.nodeHighlightColor,
+      transparent: true,
+      opacity: 0.6,
+      side: THREE.DoubleSide
+    });
+    highlightRing = new THREE.Mesh(ringGeom, ringMat);
+    highlightRing.rotation.x = -Math.PI / 2;
+    highlightRing.visible = false;
+    scene.add(highlightRing);
+
+    // Raycaster for interaction
+    raycaster = new THREE.Raycaster();
+    raycaster.params.Points = { threshold: 0.1 };
+    mouse = new THREE.Vector2();
+
+    canvas.addEventListener('mousemove', onMouseMove);
+    canvas.addEventListener('click', onMouseClick);
+    window.addEventListener('resize', onResize);
+
+    animate();
+  }
+
+  function onResize() {
+    const container = renderer.domElement.parentElement;
+    camera.aspect = container.clientWidth / container.clientHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(container.clientWidth, container.clientHeight);
+  }
+
+  function clearScene() {
+    if (surfaceMesh) {
+      scene.remove(surfaceMesh);
+      surfaceMesh.geometry.dispose();
+      surfaceMesh.material.dispose();
+      surfaceMesh = null;
+    }
+    if (wireframeMesh) {
+      scene.remove(wireframeMesh);
+      wireframeMesh.geometry.dispose();
+      wireframeMesh.material.dispose();
+      wireframeMesh = null;
+    }
+    for (const m of nodeMeshes) {
+      scene.remove(m);
+      m.geometry.dispose();
+      m.material.dispose();
+    }
+    nodeMeshes = [];
+  }
+
+  function updateVisualization(solver) {
+    clearScene();
+    currentSolver = solver;
+
+    const nodes = solver.nodes;
+    const elements = solver.elements;
+    const solution = solver.solution;
+
+    // Compute solution range for color mapping
+    let minU = Infinity, maxU = -Infinity;
+    for (const u of solution) {
+      if (u < minU) minU = u;
+      if (u > maxU) maxU = u;
+    }
+    const uRange = (maxU - minU) || 1;
+
+    document.getElementById('leg-min').textContent = minU.toFixed(3);
+    document.getElementById('leg-max').textContent = maxU.toFixed(3);
+    document.getElementById('stat-max').textContent = maxU.toFixed(3);
+
+    // Build surface geometry
+    const geometry = new THREE.BufferGeometry();
+    const vertices = [];
+    const colors = [];
+    const indices = [];
+
+    for (let i = 0; i < nodes.length; i++) {
+      const n = nodes[i];
+      const u = solution[i];
+      const x = n.x;
+      const z = n.y;
+      const y = u * CONFIG.heightScale;
+      vertices.push(x, y, z);
+
+      const t = (u - minU) / uRange;
+      const c = colorMap(t);
+      colors.push(c[0], c[1], c[2]);
+    }
+
+    for (const elem of elements) {
+      indices.push(elem[0], elem[1], elem[2]);
+    }
+
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+    geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    geometry.setIndex(indices);
+    geometry.computeVertexNormals();
+
+    const material = new THREE.MeshPhongMaterial({
+      vertexColors: true,
+      side: THREE.DoubleSide,
+      shininess: 40,
+      specular: 0x444444,
+      flatShading: false
+    });
+
+    surfaceMesh = new THREE.Mesh(geometry, material);
+    scene.add(surfaceMesh);
+
+    // Wireframe overlay (hide for very fine meshes)
+    const showWireframe = nodes.length <= 1500;
+    if (showWireframe) {
+      const edgesGeom = new THREE.EdgesGeometry(geometry, 15);
+      const edgeMat = new THREE.LineBasicMaterial({
+        color: CONFIG.wireColor,
+        transparent: true,
+        opacity: 0.4
+      });
+      wireframeMesh = new THREE.LineSegments(edgesGeom, edgeMat);
+      scene.add(wireframeMesh);
+    }
+
+    // Node markers (limit count for performance)
+    const showNodes = nodes.length <= 600;
+    if (showNodes) {
+      const nodeGeom = new THREE.SphereGeometry(CONFIG.nodeSize, 8, 8);
+      const nodeMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+
+      for (let i = 0; i < nodes.length; i++) {
+        const n = nodes[i];
+        const u = solution[i];
+        const y = u * CONFIG.heightScale;
+        const nodeMesh = new THREE.Mesh(nodeGeom, nodeMat.clone());
+        nodeMesh.position.set(n.x, y, n.y);
+        nodeMesh.userData = {
+          nodeIdx: i,
+          x: n.x,
+          y: n.y,
+          value: u,
+          isBoundary: solver.boundaryNodes.has(i)
+        };
+        scene.add(nodeMesh);
+        nodeMeshes.push(nodeMesh);
+      }
+    }
+
+    // Update stats
+    document.getElementById('stat-nodes').textContent = nodes.length;
+    document.getElementById('stat-elems').textContent = elements.length;
+    document.getElementById('stat-dofs').textContent = nodes.length - solver.boundaryNodes.size;
+    document.getElementById('stat-iters').textContent = solver.iterations;
+
+    // Re-highlight if previously selected
+    if (selectedNodeIdx >= 0 && selectedNodeIdx < nodes.length) {
+      highlightNode(selectedNodeIdx);
+    } else {
+      highlightSphere.visible = false;
+      highlightRing.visible = false;
+    }
+  }
+
+  function highlightNode(idx) {
+    if (!currentSolver || idx < 0 || idx >= currentSolver.nodes.length) return;
+
+    const n = currentSolver.nodes[idx];
+    const u = currentSolver.solution[idx];
+    const y = u * CONFIG.heightScale;
+
+    highlightSphere.position.set(n.x, y, n.y);
+    highlightSphere.visible = true;
+    highlightRing.position.set(n.x, y + 0.002, n.y);
+    highlightRing.visible = true;
+
+    // Update info panel
+    document.getElementById('node-info').classList.add('visible');
+    document.getElementById('info-id').textContent = idx;
+    document.getElementById('info-coords').textContent = `(${n.x.toFixed(3)}, ${n.y.toFixed(3)})`;
+    document.getElementById('info-val').textContent = u.toFixed(5);
+    document.getElementById('info-bc').textContent = currentSolver.boundaryNodes.has(idx) ? 'yes' : 'no';
+
+    // Update formula highlighting in step 3
+    const contributionEl = document.getElementById('node-contribution');
+    contributionEl.style.display = 'block';
+    document.getElementById('node-id-hl').textContent = idx;
+
+    const mathContainer = document.getElementById('node-math-container');
+    mathContainer.innerHTML = `$$c_{${idx}}\\,\\phi_{${idx}}(x,y) = ${u.toFixed(4)} \\cdot \\phi_{${idx}}(x,y)$$`;
+
+    if (window.MathJax && MathJax.typesetPromise) {
+      MathJax.typesetClear([mathContainer]);
+      MathJax.typesetPromise([mathContainer]).catch(e => console.error('MathJax error:', e));
+    }
+
+    selectedNodeIdx = idx;
+  }
+
+  function onMouseMove(event) {
+    if (nodeMeshes.length === 0) return;
+    const rect = renderer.domElement.getBoundingClientRect();
+    mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+    mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+    raycaster.setFromCamera(mouse, camera);
+    const intersects = raycaster.intersectObjects(nodeMeshes);
+    renderer.domElement.style.cursor = intersects.length > 0 ? 'pointer' : 'grab';
+
+    // Hover effect
+    nodeMeshes.forEach(m => {
+      m.scale.set(1, 1, 1);
+      m.material.color.setHex(0xffffff);
+    });
+    if (intersects.length > 0) {
+      const obj = intersects[0].object;
+      obj.scale.set(1.8, 1.8, 1.8);
+      obj.material.color.setHex(CONFIG.nodeHighlightColor);
+    }
+  }
+
+  function onMouseClick(event) {
+    if (nodeMeshes.length === 0) return;
+    const rect = renderer.domElement.getBoundingClientRect();
+    mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+    mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+    raycaster.setFromCamera(mouse, camera);
+    const intersects = raycaster.intersectObjects(nodeMeshes);
+
+    if (intersects.length > 0) {
+      const idx = intersects[0].object.userData.nodeIdx;
+      highlightNode(idx);
+      setActiveStep(3);
+    } else {
+      clearSelection();
+    }
+  }
+
+  function clearSelection() {
+    selectedNodeIdx = -1;
+    if (highlightSphere) highlightSphere.visible = false;
+    if (highlightRing) highlightRing.visible = false;
+    document.getElementById('node-info').classList.remove('visible');
+    document.getElementById('node-contribution').style.display = 'none';
+  }
+
+  function animate() {
+    requestAnimationFrame(animate);
+    controls.update();
+
+    // Pulsing animation for selected node
+    if (highlightSphere.visible) {
+      const t = performance.now() * 0.002;
+      const scale = 1 + Math.sin(t) * 0.2;
+      highlightSphere.scale.set(scale, scale, scale);
+      highlightSphere.material.opacity = 0.6 + Math.sin(t) * 0.3;
+      const ringScale = 1 + Math.sin(t + 1) * 0.15;
+      highlightRing.scale.set(ringScale, ringScale, 1);
+      highlightRing.material.opacity = 0.4 + Math.sin(t) * 0.25;
+    }
+
+    renderer.render(scene, camera);
+  }
+
+  // ============================================================
+  // UI CONTROLLER
+  // ============================================================
+  let activeStep = 1;
+  let rebuildTimer = null;
+
+  function setActiveStep(n) {
+    activeStep = n;
+    document.querySelectorAll('.tab').forEach(t => {
+      t.classList.toggle('active', parseInt(t.dataset.step) === n);
+    });
+    document.querySelectorAll('.step-content').forEach(c => {
+      c.classList.toggle('active', parseInt(c.dataset.step) === n);
+    });
+
+    // Re-typeset math in newly visible content
+    if (window.MathJax && MathJax.typesetPromise) {
+      const el = document.querySelector(`.step-content[data-step="${n}"]`);
+      if (el) {
+        MathJax.typesetPromise([el]).catch(e => console.error(e));
+      }
+    }
+  }
+
+  function getControlValues() {
+    return {
+      N: parseInt(document.getElementById('mesh-density').value),
+      loadMag: parseFloat(document.getElementById('load-mag').value),
+      diffCoef: parseFloat(document.getElementById('diff-coef').value),
+      element: document.querySelector('.toggle-btn.active').dataset.element,
+      bcType: document.getElementById('bc-type').value
+    };
+  }
+
+  function updateLabels() {
+    document.getElementById('mesh-val').textContent = document.getElementById('mesh-density').value;
+    document.getElementById('load-val').textContent = parseFloat(document.getElementById('load-mag').value).toFixed(1);
+    document.getElementById('diff-val').textContent = parseFloat(document.getElementById('diff-coef').value).toFixed(1);
+  }
+
+  function rebuild() {
+    updateLabels();
+    clearSelection();
+    const v = getControlValues();
+    const order = v.element === 'P1' ? 1 : 2;
+    try {
+      const solver = new FEMSolver(v.N, order, v.loadMag, v.diffCoef, v.bcType);
+      updateVisualization(solver);
+    } catch (e) {
+      console.error('FEM rebuild error:', e);
+    }
+  }
+
+  function scheduleRebuild(delay = 180) {
+    updateLabels();
+    if (rebuildTimer) clearTimeout(rebuildTimer);
+    rebuildTimer = setTimeout(rebuild, delay);
+  }
+
+  function bindUI() {
+    // Tabs
+    document.querySelectorAll('.tab').forEach(t => {
+      t.addEventListener('click', () => setActiveStep(parseInt(t.dataset.step)));
+    });
+
+    // Element type toggles
+    document.querySelectorAll('.toggle-btn').forEach(b => {
+      b.addEventListener('click', () => {
+        document.querySelectorAll('.toggle-btn').forEach(x => x.classList.remove('active'));
+        b.classList.add('active');
+        rebuild();
+      });
+    });
+
+    // Sliders (debounced)
+    document.getElementById('mesh-density').addEventListener('input', () => scheduleRebuild(250));
+    document.getElementById('load-mag').addEventListener('input', () => scheduleRebuild(100));
+    document.getElementById('diff-coef').addEventListener('input', () => scheduleRebuild(100));
+
+    // BC selector (immediate)
+    document.getElementById('bc-type').addEventListener('change', rebuild);
+
+    // Reset view button
+    document.getElementById('reset-view').addEventListener('click', () => {
+      camera.position.set(...CONFIG.cameraPosition);
+      controls.target.set(0.5, 0, 0.5);
+      controls.update();
+    });
+  }
+
+  // ============================================================
+  // INITIALIZATION
+  // ============================================================
+  function init() {
+    initThree();
+    bindUI();
+
+    // Wait for MathJax to be ready, then build
+    const waitForMathJax = () => {
+      if (window.MathJax && MathJax.typesetPromise) {
+        rebuild();
+        MathJax.typesetPromise().catch(e => console.error(e));
+      } else {
+        setTimeout(waitForMathJax, 100);
+      }
+    };
+    waitForMathJax();
+  }
+
+  // Start the app
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AC Circuits Master - Interactive 3D Physics Lab</title>
+    
+    <!-- Dependencies via CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    
+    <style>
+        :root {
+            --bg-dark: #0a0c14;
+            --glass-bg: rgba(18, 24, 38, 0.65);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --glass-header: rgba(255, 255, 255, 0.12);
+            --accent-cyan: #00f0ff;
+            --accent-magenta: #ff007f;
+            --accent-gold: #ffaa00;
+            --accent-green: #00ff88;
+            --text-main: #f0f4f8;
+            --text-dim: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        /* Glassmorphism Common */
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+
+        /* App Container */
+        #app-container {
+            display: grid;
+            grid-template-columns: 280px 1fr 340px;
+            grid-template-rows: 60px 1fr;
+            height: 100vh;
+            width: 100vw;
+            gap: 12px;
+            padding: 12px;
+        }
+
+        /* Header */
+        header {
+            grid-column: 1 / -1;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            border-bottom: 1px solid var(--glass-header);
+        }
+
+        .logo-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            background: linear-gradient(135deg, #00f0ff, #ff007f);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .nav-tools {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            color: var(--text-main);
+            padding: 6px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn:hover {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: var(--accent-cyan);
+            box-shadow: 0 0 10px rgba(0, 240, 255, 0.3);
+        }
+
+        .btn.active {
+            background: rgba(0, 240, 255, 0.2);
+            border-color: var(--accent-cyan);
+            color: var(--accent-cyan);
+        }
+
+        /* Left Navigation Sidebar */
+        #module-sidebar {
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            padding: 10px;
+        }
+
+        #module-sidebar::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        #module-sidebar::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+        }
+
+        .module-btn {
+            padding: 10px 12px;
+            border-radius: 10px;
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--text-dim);
+            text-align: left;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .module-btn:hover {
+            background: rgba(255, 255, 255, 0.03);
+            color: var(--text-main);
+        }
+
+        .module-btn.active {
+            background: rgba(0, 240, 255, 0.1);
+            border-color: rgba(0, 240, 255, 0.3);
+            color: var(--accent-cyan);
+            font-weight: 600;
+        }
+
+        /* Center Viewport */
+        #viewport-container {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            overflow: hidden;
+        }
+
+        #canvas3d-container {
+            flex: 1;
+            position: relative;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        #canvas3d {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        #graph-container {
+            height: 200px;
+            padding: 10px;
+            position: relative;
+        }
+
+        /* Right Control & Theory Panel */
+        #control-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            padding: 16px;
+            overflow-y: auto;
+        }
+
+        #control-panel::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        #control-panel::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+        }
+
+        .panel-section {
+            border-bottom: 1px solid var(--glass-border);
+            padding-bottom: 12px;
+            margin-bottom: 4px;
+        }
+
+        .panel-section h3 {
+            font-size: 0.95rem;
+            color: var(--accent-cyan);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .control-group {
+            margin-bottom: 10px;
+        }
+
+        .control-group label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            color: var(--text-dim);
+            margin-bottom: 4px;
+        }
+
+        .control-group input[type="range"] {
+            width: 100%;
+            -webkit-appearance: none;
+            background: rgba(255, 255, 255, 0.1);
+            height: 4px;
+            border-radius: 2px;
+            outline: none;
+        }
+
+        .control-group input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: var(--accent-cyan);
+            cursor: pointer;
+            box-shadow: 0 0 8px var(--accent-cyan);
+        }
+
+        .math-display {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 10px;
+            border-radius: 8px;
+            margin: 8px 0;
+            font-size: 0.9rem;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            overflow-x: auto;
+        }
+
+        .readout-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .readout-card {
+            background: rgba(255, 255, 255, 0.03);
+            padding: 8px;
+            border-radius: 6px;
+            border: 1px solid var(--glass-border);
+        }
+
+        .readout-card .title {
+            font-size: 0.7rem;
+            color: var(--text-dim);
+        }
+
+        .readout-card .value {
+            font-size: 1rem;
+            font-weight: bold;
+            color: var(--accent-green);
+        }
+
+        /* Overlay Visuals */
+        .overlay-badge {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            border: 1px solid var(--glass-border);
+            pointer-events: none;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .pulse-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--accent-green);
+            border-radius: 50%;
+            box-shadow: 0 0 8px var(--accent-green);
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.3; }
+            50% { opacity: 1; }
+            100% { opacity: 0.3; }
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            #app-container {
+                grid-template-columns: 220px 1fr;
+                grid-template-rows: 50px 1fr 250px;
+            }
+            #control-panel {
+                grid-column: 1 / -1;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="app-container">
+        <!-- Header -->
+        <header class="glass-panel">
+            <div class="logo-title">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+                <span>AC CIRCUITS MASTER 3D</span>
+            </div>
+            <div class="nav-tools">
+                <button class="btn" id="btn-audio">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+                    Audio Tone
+                </button>
+                <button class="btn" id="btn-reset-cam">Reset View</button>
+            </div>
+        </header>
+
+        <!-- Module Sidebar Navigation -->
+        <nav id="module-sidebar" class="glass-panel">
+            <!-- Dynamic Modules populated by JS -->
+        </nav>
+
+        <!-- Main Viewport -->
+        <main id="viewport-container">
+            <div id="canvas3d-container" class="glass-panel">
+                <div class="overlay-badge">
+                    <div class="pulse-dot"></div>
+                    <span id="scene-status">3D Engine Active | WebGL 2.0</span>
+                </div>
+                <canvas id="canvas3d"></canvas>
+            </div>
+            <div id="graph-container" class="glass-panel">
+                <canvas id="liveGraph"></canvas>
+            </div>
+        </main>
+
+        <!-- Controls & Physics Readout -->
+        <aside id="control-panel" class="glass-panel">
+            <div class="panel-section">
+                <h3 id="mod-title">Module Title</h3>
+                <p id="mod-desc" style="font-size:0.8rem; color:var(--text-dim);">Module description goes here.</p>
+            </div>
+
+            <div class="panel-section">
+                <h3>Parameters</h3>
+                <div id="dynamic-controls">
+                    <!-- Dynamic Controls Populated Here -->
+                </div>
+            </div>
+
+            <div class="panel-section">
+                <h3>Mathematical Physics</h3>
+                <div class="math-display" id="math-formula">
+                    \[ e = E_m \sin(\omega t) \]
+                </div>
+            </div>
+
+            <div class="panel-section">
+                <h3>Live Measurements</h3>
+                <div class="readout-grid" id="readout-grid">
+                    <!-- Dynamic Readouts Populated Here -->
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <script>
+        /* =========================================================================
+           STATE & CONFIGURATION ENGINE
+           ========================================================================= */
+        const state = {
+            activeModule: 0,
+            time: 0,
+            isPlaying: true,
+            audioEnabled: false,
+            // AC Parameters
+            voltage: 120,    // Vm
+            frequency: 50,   // Hz
+            resistance: 20,  // Ohms
+            inductance: 0.1, // Henry
+            capacitance: 100,// uF
+            phaseShift: 0,   // Radians/Degrees
+            audioCtx: null,
+            oscillator: null,
+            gainNode: null
+        };
+
+        const modules = [
+            { id: 0, name: "1. AC Generator", desc: "Rotating coil in a magnetic field producing sinusoidal electromotive force (EMF)." },
+            { id: 1, name: "2. Waveform Lab", desc: "Interactive voltage, current waveforms, frequency, and time period relations." },
+            { id: 2, name: "3. Phasor Studio", desc: "3D Vector visualization of rotating phasors and phase relationships." },
+            { id: 3, name: "4. Pure Resistor", desc: "AC circuit with pure resistance. Voltage and current are completely in phase." },
+            { id: 4, name: "5. Pure Inductor", desc: "AC circuit with pure inductance. Current lags voltage by 90 degrees." },
+            { id: 5, name: "6. Inductive Reactance", desc: "Explore how XL increases linearly with frequency and inductance." },
+            { id: 6, name: "7. Pure Capacitor", desc: "AC circuit with pure capacitance. Current leads voltage by 90 degrees." },
+            { id: 7, name: "8. Capacitive Reactance", desc: "Explore how XC decreases hyperbolically with higher frequencies." },
+            { id: 8, name: "9. Energy Storage", desc: "Dynamic energy exchange between magnetic (Inductor) and electric (Capacitor) fields." },
+            { id: 9, name: "10. Series RLC Circuit", desc: "Combined R, L, C elements in series subject to sinusoidal AC driving voltage." },
+            { id: 10, name: "11. Impedance Vector", desc: "3D Impedance Triangle construction: Resistance vs Reactance difference." },
+            { id: 11, name: "12. Phase Angle Analysis", desc: "Investigate phase angle shift depending on dominant reactance type." },
+            { id: 12, name: "13. Resonance Lab", desc: "Spectacular resonance condition where XL = XC, impedance drops, current peaks." },
+            { id: 13, name: "14. Power Dissipation", desc: "Instantaneous vs Average power analysis in reactive and resistive loads." },
+            { id: 14, name: "15. Power Factor Studio", desc: "Industrial power factor cos(phi), lagging/leading conditions, and correction." },
+            { id: 15, name: "16. Formula Encyclopedia", desc: "Comprehensive collection of AC physics derivations and equations." }
+        ];
+
+        /* =========================================================================
+           THREE.JS 3D ENGINE SETUP
+           ========================================================================= */
+        const container3d = document.getElementById('canvas3d-container');
+        const canvas3d = document.getElementById('canvas3d');
+
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x0a0c14, 0.03);
+
+        const camera = new THREE.PerspectiveCamera(45, container3d.clientWidth / container3d.clientHeight, 0.1, 1000);
+        camera.position.set(0, 5, 12);
+
+        const renderer = new THREE.WebGLRenderer({ canvas: canvas3d, antialias: true, alpha: true });
+        renderer.setSize(container3d.clientWidth, container3d.clientHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+
+        // Lighting
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
+        scene.add(ambientLight);
+
+        const dirLight = new THREE.DirectionalLight(0x00f0ff, 0.8);
+        dirLight.position.set(10, 20, 15);
+        scene.add(dirLight);
+
+        const pointLight = new THREE.PointLight(0xff007f, 1, 20);
+        pointLight.position.set(-10, -5, -5);
+        scene.add(pointLight);
+
+        // Grid Floor
+        const gridHelper = new THREE.GridHelper(30, 30, 0x00f0ff, 0x121826);
+        gridHelper.position.y = -2;
+        scene.add(gridHelper);
+
+        // Interactive 3D Objects Group
+        const simulationGroup = new THREE.Group();
+        scene.add(simulationGroup);
+
+        /* =========================================================================
+           CHART.JS LIVE GRAPH ENGINE
+           ========================================================================= */
+        const ctxGraph = document.getElementById('liveGraph').getContext('2d');
+        const liveChart = new Chart(ctxGraph, {
+            type: 'line',
+            data: {
+                labels: Array.from({length: 100}, (_, i) => i),
+                datasets: [
+                    {
+                        label: 'Voltage v(t)',
+                        borderColor: '#00f0ff',
+                        borderWidth: 2,
+                        data: [],
+                        pointRadius: 0,
+                        tension: 0.4
+                    },
+                    {
+                        label: 'Current i(t)',
+                        borderColor: '#ff007f',
+                        borderWidth: 2,
+                        data: [],
+                        pointRadius: 0,
+                        tension: 0.4
+                    },
+                    {
+                        label: 'Power p(t)',
+                        borderColor: '#ffaa00',
+                        borderWidth: 1.5,
+                        borderDash: [4, 4],
+                        data: [],
+                        pointRadius: 0,
+                        tension: 0.4
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: false,
+                scales: {
+                    x: { display: false },
+                    y: {
+                        grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                        ticks: { color: '#94a3b8', font: { size: 10 } }
+                    }
+                },
+                plugins: {
+                    legend: { labels: { color: '#f0f4f8', font: { size: 11 } } }
+                }
+            }
+        });
+
+        /* =========================================================================
+           MODULE RENDERERS & 3D PROCEDURAL VISUALIZATIONS
+           ========================================================================= */
+        function clear3DScene() {
+            while (simulationGroup.children.length > 0) {
+                const obj = simulationGroup.children[0];
+                simulationGroup.remove(obj);
+            }
+        }
+
+        // Build Scene Based on Active Module
+        function build3DModuleScene() {
+            clear3DScene();
+            const modId = state.activeModule;
+
+            if (modId === 0) { // AC Generator
+                // Magnet North & South
+                const magnetGeo = new THREE.BoxGeometry(2, 4, 3);
+                const matN = new THREE.MeshStandardMaterial({ color: 0xff3333, metalness: 0.8 });
+                const matS = new THREE.MeshStandardMaterial({ color: 0x3366ff, metalness: 0.8 });
+                
+                const magnetN = new THREE.Mesh(magnetGeo, matN);
+                magnetN.position.set(-4, 0, 0);
+                const magnetS = new THREE.Mesh(magnetGeo, matS);
+                magnetS.position.set(4, 0, 0);
+                simulationGroup.add(magnetN, magnetS);
+
+                // Rotating Coil
+                const coilGroup = new THREE.Group();
+                coilGroup.name = "generatorCoil";
+                const coilGeo = new THREE.BoxGeometry(3, 3, 0.1);
+                const coilMat = new THREE.MeshStandardMaterial({ color: 0xffaa00, wireframe: true, roughness: 0.2 });
+                const coil = new THREE.Mesh(coilGeo, coilMat);
+                coilGroup.add(coil);
+
+                // Shaft
+                const shaftGeo = new THREE.CylinderGeometry(0.2, 0.2, 8, 16);
+                const shaftMat = new THREE.MeshStandardMaterial({ color: 0x888888, metalness: 0.9 });
+                const shaft = new THREE.Mesh(shaftGeo, shaftMat);
+                shaft.rotation.z = Math.PI / 2;
+                coilGroup.add(shaft);
+
+                simulationGroup.add(coilGroup);
+
+            } else if (modId === 2 || modId === 11 || modId === 10 || modId === 12) { // Phasors / Vector Triangles
+                // Phasor Arrows Origin
+                const origin = new THREE.Vector3(0, 0, 0);
+                
+                // Voltage Vector (Cyan)
+                const vDir = new THREE.Vector3(1, 0, 0);
+                const vArrow = new THREE.ArrowHelper(vDir, origin, 3, 0x00f0ff, 0.5, 0.3);
+                vArrow.name = "vPhasor";
+                simulationGroup.add(vArrow);
+
+                // Current Vector (Magenta)
+                const iDir = new THREE.Vector3(1, 0, 0);
+                const iArrow = new THREE.ArrowHelper(iDir, origin, 2.5, 0xff007f, 0.5, 0.3);
+                iArrow.name = "iPhasor";
+                simulationGroup.add(iArrow);
+
+                // Axis Circle
+                const circleGeo = new THREE.RingGeometry(2.98, 3.02, 64);
+                const circleMat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, opacity: 0.2, transparent: true });
+                const circle = new THREE.Mesh(circleGeo, circleMat);
+                circle.rotation.x = Math.PI / 2;
+                simulationGroup.add(circle);
+
+            } else if (modId === 4 || modId === 5) { // Inductor
+                // Solenoid Helix
+                const curve = new THREE.CatmullRomCurve3([]);
+                const turns = 10;
+                for (let i = 0; i <= 200; i++) {
+                    const t = i / 200;
+                    const angle = t * Math.PI * 2 * turns;
+                    const x = (t - 0.5) * 6;
+                    const y = Math.sin(angle) * 1.2;
+                    const z = Math.cos(angle) * 1.2;
+                    curve.points.push(new THREE.Vector3(x, y, z));
+                }
+                const tubeGeo = new THREE.TubeGeometry(curve, 200, 0.15, 12, false);
+                const tubeMat = new THREE.MeshStandardMaterial({ color: 0x00f0ff, metalness: 0.8, roughness: 0.2 });
+                const inductor = new THREE.Mesh(tubeGeo, tubeMat);
+                simulationGroup.add(inductor);
+
+            } else if (modId === 6 || modId === 7) { // Capacitor
+                const plateGeo = new THREE.BoxGeometry(0.2, 4, 4);
+                const plateMat = new THREE.MeshStandardMaterial({ color: 0xff007f, metalness: 0.9, roughness: 0.1 });
+                
+                const p1 = new THREE.Mesh(plateGeo, plateMat);
+                p1.position.x = -1.5;
+                const p2 = new THREE.Mesh(plateGeo, plateMat);
+                p2.position.x = 1.5;
+                
+                simulationGroup.add(p1, p2);
+
+                // Electric Field Particle Systems
+                const particleCount = 100;
+                const particlesGeo = new THREE.BufferGeometry();
+                const positions = new Float32Array(particleCount * 3);
+                for(let i=0; i<particleCount*3; i+=3) {
+                    positions[i] = (Math.random() - 0.5) * 2.8;
+                    positions[i+1] = (Math.random() - 0.5) * 3.8;
+                    positions[i+2] = (Math.random() - 0.5) * 3.8;
+                }
+                particlesGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+                const pMat = new THREE.PointsMaterial({ color: 0x00f0ff, size: 0.1, transparent: true, opacity: 0.8 });
+                const fieldParticles = new THREE.Points(particlesGeo, pMat);
+                fieldParticles.name = "eField";
+                simulationGroup.add(fieldParticles);
+
+            } else if (modId === 12) { // Resonance Lab
+                // Dynamic Oscillating Energy Sphere
+                const geo = new THREE.IcosahedronGeometry(2, 4);
+                const mat = new THREE.MeshStandardMaterial({ color: 0x00ff88, wireframe: true, emissive: 0x00ff88, emissiveIntensity: 0.5 });
+                const resSphere = new THREE.Mesh(geo, mat);
+                resSphere.name = "resSphere";
+                simulationGroup.add(resSphere);
+            } else {
+                // Default RLC Circuit Graphic
+                const ringGeo = new THREE.TorusGeometry(3, 0.1, 16, 100);
+                const ringMat = new THREE.MeshStandardMaterial({ color: 0x00f0ff, metalness: 0.5 });
+                const ring = new THREE.Mesh(ringGeo, ringMat);
+                ring.rotation.x = Math.PI / 2;
+                simulationGroup.add(ring);
+            }
+        }
+
+        /* =========================================================================
+           PHYSICS CALCULATIONS & UI UPDATES
+           ========================================================================= */
+        function calculatePhysics() {
+            const Vm = parseFloat(state.voltage);
+            const f = parseFloat(state.frequency);
+            const R = parseFloat(state.resistance);
+            const L = parseFloat(state.inductance);
+            const C = parseFloat(state.capacitance) * 1e-6; // uF to Farads
+
+            const omega = 2 * Math.PI * f;
+            const XL = omega * L;
+            const XC = 1 / (omega * C);
+            const X_net = XL - XC;
+            const Z = Math.sqrt(R * R + X_net * X_net);
+            const Im = Vm / Z;
+            const phaseRad = Math.atan2(X_net, R);
+            const phaseDeg = (phaseRad * 180 / Math.PI).toFixed(1);
+            const powerFactor = Math.cos(phaseRad);
+            const P_avg = 0.5 * Vm * Im * powerFactor;
+            const f_res = 1 / (2 * Math.PI * Math.sqrt(L * C));
+
+            return { Vm, f, R, L, C, omega, XL, XC, Z, Im, phaseRad, phaseDeg, powerFactor, P_avg, f_res };
+        }
+
+        function updateUIControls() {
+            const controlsDiv = document.getElementById('dynamic-controls');
+            controlsDiv.innerHTML = '';
+
+            const createSlider = (id, label, min, max, step, value, unit) => {
+                const group = document.createElement('div');
+                group.className = 'control-group';
+                group.innerHTML = `
+                    <label><span>${label}</span> <span id="${id}-val">${value} ${unit}</span></label>
+                    <input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${value}">
+                `;
+                controlsDiv.appendChild(group);
+
+                document.getElementById(id).addEventListener('input', (e) => {
+                    state[id] = e.target.value;
+                    document.getElementById(`${id}-val`).innerText = `${e.target.value} ${unit}`;
+                    if (window.MathJax) MathJax.typesetPromise();
+                });
+            };
+
+            // Populate Controls according to module
+            createSlider('voltage', 'Peak Voltage (Vm)', 10, 340, 5, state.voltage, 'V');
+            createSlider('frequency', 'Frequency (f)', 10, 200, 1, state.frequency, 'Hz');
+
+            if ([3, 9, 10, 11, 12, 13, 14].includes(state.activeModule)) {
+                createSlider('resistance', 'Resistance (R)', 1, 100, 1, state.resistance, 'Ω');
+            }
+            if ([4, 5, 8, 9, 10, 11, 12, 13].includes(state.activeModule)) {
+                createSlider('inductance', 'Inductance (L)', 0.01, 1, 0.01, state.inductance, 'H');
+            }
+            if ([6, 7, 8, 9, 10, 11, 12, 13].includes(state.activeModule)) {
+                createSlider('capacitance', 'Capacitance (C)', 10, 500, 10, state.capacitance, 'μF');
+            }
+        }
+
+        function updateMathAndReadouts(p) {
+            const mathBox = document.getElementById('math-formula');
+            const readoutGrid = document.getElementById('readout-grid');
+
+            // Math formula dynamic string updates
+            let formulaStr = "";
+            let readouts = [];
+
+            switch(state.activeModule) {
+                case 0: // Generator
+                    formulaStr = `\\[ e = E_m \\sin(\\omega t) \\quad \\text{where } \\omega = 2\\pi f \\]`;
+                    readouts = [
+                        { t: "Angular Freq (ω)", v: `${p.omega.toFixed(1)} rad/s` },
+                        { t: "Time Period (T)", v: `${(1000/p.f).toFixed(1)} ms` }
+                    ];
+                    break;
+                case 4: case 5: // Inductor
+                    formulaStr = `\\[ X_L = \\omega L = 2\\pi f L = ${p.XL.toFixed(2)}\\,\\Omega \\]`;
+                    readouts = [
+                        { t: "Inductive Reactance", v: `${p.XL.toFixed(1)} Ω` },
+                        { t: "Phase Difference", v: "+90° (Voltage Leads)" }
+                    ];
+                    break;
+                case 6: case 7: // Capacitor
+                    formulaStr = `\\[ X_C = \\frac{1}{\\omega C} = \\frac{1}{2\\pi f C} = ${p.XC.toFixed(2)}\\,\\Omega \\]`;
+                    readouts = [
+                        { t: "Capacitive Reactance", v: `${p.XC.toFixed(1)} Ω` },
+                        { t: "Phase Difference", v: "-90° (Current Leads)" }
+                    ];
+                    break;
+                case 12: // Resonance
+                    formulaStr = `\\[ f_r = \\frac{1}{2\\pi\\sqrt{LC}} = ${p.f_res.toFixed(1)}\\text{ Hz} \\]`;
+                    readouts = [
+                        { t: "Resonant Freq", v: `${p.f_res.toFixed(1)} Hz` },
+                        { t: "Current State", v: Math.abs(p.f - p.f_res) < 2 ? "RESONANCE!" : "Off Resonance" }
+                    ];
+                    break;
+                default: // RLC & General
+                    formulaStr = `\\[ Z = \\sqrt{R^2 + (X_L - X_C)^2} = ${p.Z.toFixed(2)}\\,\\Omega \\]`;
+                    readouts = [
+                        { t: "Impedance (Z)", v: `${p.Z.toFixed(1)} Ω` },
+                        { t: "Peak Current (Im)", v: `${p.Im.toFixed(2)} A` },
+                        { t: "Phase Angle (ϕ)", v: `${p.phaseDeg}°` },
+                        { t: "Power Factor", v: `${p.powerFactor.toFixed(3)}` }
+                    ];
+            }
+
+            mathBox.innerHTML = formulaStr;
+            if (window.MathJax) MathJax.typesetPromise();
+
+            readoutGrid.innerHTML = readouts.map(r => `
+                <div class="readout-card">
+                    <div class="title">${r.t}</div>
+                    <div class="value">${r.v}</div>
+                </div>
+            `).join('');
+        }
+
+        /* =========================================================================
+           ANIMATION LOOP & REAL-TIME RENDER
+           ========================================================================= */
+        let animationFrameId;
+
+        function animate() {
+            animationFrameId = requestAnimationFrame(animate);
+
+            const p = calculatePhysics();
+            state.time += 0.02;
+            const t = state.time;
+
+            // 1. Update 3D Object Motion
+            const coil = simulationGroup.getObjectByName("generatorCoil");
+            if (coil) coil.rotation.x = t * (p.f / 10);
+
+            const vPhasor = simulationGroup.getObjectByName("vPhasor");
+            const iPhasor = simulationGroup.getObjectByName("iPhasor");
+            if (vPhasor && iPhasor) {
+                const angleV = t * (p.f / 20);
+                let angleI = angleV;
+
+                if ([4, 5].includes(state.activeModule)) angleI -= Math.PI / 2; // Inductor lag
+                if ([6, 7].includes(state.activeModule)) angleI += Math.PI / 2; // Capacitor lead
+                if ([9, 10, 11, 12].includes(state.activeModule)) angleI -= p.phaseRad;
+
+                vPhasor.setDirection(new THREE.Vector3(Math.cos(angleV), Math.sin(angleV), 0));
+                iPhasor.setDirection(new THREE.Vector3(Math.cos(angleI), Math.sin(angleI), 0));
+            }
+
+            const resSphere = simulationGroup.getObjectByName("resSphere");
+            if (resSphere) {
+                const isResonant = Math.abs(p.f - p.f_res) < 3;
+                const scale = isResonant ? 1 + 0.3 * Math.sin(t * 10) : 1;
+                resSphere.scale.set(scale, scale, scale);
+                resSphere.material.color.setHex(isResonant ? 0x00ff88 : 0x00f0ff);
+            }
+
+            controls.update();
+            renderer.render(scene, camera);
+
+            // 2. Live Chart Waveform Generation
+            const vData = [];
+            const iData = [];
+            const pData = [];
+
+            let phaseShift = 0;
+            if ([4, 5].includes(state.activeModule)) phaseShift = -Math.PI / 2;
+            else if ([6, 7].includes(state.activeModule)) phaseShift = Math.PI / 2;
+            else if ([8, 9, 10, 11, 12, 13, 14].includes(state.activeModule)) phaseShift = -p.phaseRad;
+
+            for (let i = 0; i < 100; i++) {
+                const timeSample = t + (i * 0.05);
+                const vVal = p.Vm * Math.sin(p.omega * timeSample * 0.01);
+                const iVal = p.Im * Math.sin(p.omega * timeSample * 0.01 + phaseShift);
+                const pVal = (vVal * iVal) / 100; // Scaled for chart visual balance
+
+                vData.push(vVal);
+                iData.push(iVal);
+                pData.push(pVal);
+            }
+
+            liveChart.data.datasets[0].data = vData;
+            liveChart.data.datasets[1].data = iData;
+            liveChart.data.datasets[2].data = pData;
+            liveChart.update();
+
+            // Update UI Mathematics Readouts
+            updateMathAndReadouts(p);
+        }
+
+        /* =========================================================================
+           AUDIO SYNTHESIZER ENGINE (Web Audio API)
+           ========================================================================= */
+        function toggleAudio() {
+            if (!state.audioEnabled) {
+                state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                state.oscillator = state.audioCtx.createOscillator();
+                state.gainNode = state.audioCtx.createGain();
+
+                state.oscillator.type = 'sine';
+                state.oscillator.frequency.setValueAtTime(state.frequency, state.audioCtx.currentTime);
+                
+                state.gainNode.gain.setValueAtTime(0.05, state.audioCtx.currentTime); // Low initial volume
+
+                state.oscillator.connect(state.gainNode);
+                state.gainNode.connect(state.audioCtx.destination);
+                state.oscillator.start();
+
+                state.audioEnabled = true;
+                document.getElementById('btn-audio').classList.add('active');
+            } else {
+                state.oscillator.stop();
+                state.audioCtx.close();
+                state.audioEnabled = false;
+                document.getElementById('btn-audio').classList.remove('active');
+            }
+        }
+
+        /* =========================================================================
+           APPLICATION INITIALIZATION & EVENT LISTENERS
+           ========================================================================= */
+        function loadModule(modId) {
+            state.activeModule = modId;
+            
+            // Sidebar Active UI
+            document.querySelectorAll('.module-btn').forEach((btn, idx) => {
+                btn.classList.toggle('active', idx === modId);
+            });
+
+            // Update Header/Desc
+            document.getElementById('mod-title').innerText = modules[modId].name;
+            document.getElementById('mod-desc').innerText = modules[modId].desc;
+
+            // Rebuild Scene & Controls
+            build3DModuleScene();
+            updateUIControls();
+
+            // GSAP Transition on 3D Camera
+            gsap.to(camera.position, {
+                x: 0,
+                y: 4,
+                z: 10,
+                duration: 1.2,
+                ease: "power2.out"
+            });
+        }
+
+        function initSidebar() {
+            const sidebar = document.getElementById('module-sidebar');
+            modules.forEach((mod, idx) => {
+                const btn = document.createElement('button');
+                btn.className = `module-btn ${idx === 0 ? 'active' : ''}`;
+                btn.innerHTML = `<span>${mod.name}</span>`;
+                btn.addEventListener('click', () => loadModule(idx));
+                sidebar.appendChild(btn);
+            });
+        }
+
+        window.addEventListener('resize', () => {
+            const width = container3d.clientWidth;
+            const height = container3d.clientHeight;
+            camera.aspect = width / height;
+            camera.updateProjectionMatrix();
+            renderer.setSize(width, height);
+        });
+
+        document.getElementById('btn-reset-cam').addEventListener('click', () => {
+            gsap.to(camera.position, { x: 0, y: 5, z: 12, duration: 1 });
+            controls.target.set(0, 0, 0);
+        });
+
+        document.getElementById('btn-audio').addEventListener('click', toggleAudio);
+
+        // App Boot
+        initSidebar();
+        loadModule(0);
+        animate();
+    </script>
+</body>
+</html>

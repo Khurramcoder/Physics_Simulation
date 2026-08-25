@@ -1,0 +1,6 @@
+{
+  "name": "DC Circuits Master",
+  "description": "Ultimate interactive 3D physics learning platform for DC Circuits with simulations, WebGL atomic models, virtual laboratories, mathematical derivations, and circuit sandbox.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

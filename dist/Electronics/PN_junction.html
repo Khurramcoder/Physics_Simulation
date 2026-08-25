@@ -1,0 +1,1266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>PN Junction Diode Lab — Rectifier Simulations</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<style>
+  :root{
+    --bg:#0B1120;
+    --bg-2:#0F172A;
+    --panel:#111A2E;
+    --panel-2:#0D1528;
+    --border:#1E293B;
+    --text:#E2E8F0;
+    --muted:#94A3B8;
+    --ac:#38BDF8;
+    --cond:#10B981;
+    --barrier:#F59E0B;
+    --noncond:#EF4444;
+    --gold:#FBBF24;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text)}
+  body{display:grid;grid-template-columns:300px 1fr 420px;grid-template-rows:56px 1fr;height:100vh}
+  header{grid-column:1/4;display:flex;align-items:center;justify-content:space-between;padding:0 20px;background:linear-gradient(90deg,#0B1120,#111A2E);border-bottom:1px solid var(--border);z-index:10}
+  header h1{font-size:16px;font-weight:600;letter-spacing:.5px}
+  header h1 span{color:var(--ac)}
+  header .status{display:flex;gap:14px;font-size:12px;color:var(--muted)}
+  header .status b{color:var(--cond);font-weight:600}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--cond);box-shadow:0 0 8px var(--cond);margin-right:6px;animation:pulse 1.6s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+  /* LEFT SIDEBAR */
+  aside.left{background:var(--panel);border-right:1px solid var(--border);overflow-y:auto;padding:16px}
+  aside.left::-webkit-scrollbar{width:6px}
+  aside.left::-webkit-scrollbar-thumb{background:#1E293B;border-radius:3px}
+  .section{margin-bottom:22px}
+  .section h3{font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);margin-bottom:10px;font-weight:600}
+  .module-btn{width:100%;text-align:left;padding:11px 14px;background:var(--panel-2);border:1px solid var(--border);color:var(--text);border-radius:8px;margin-bottom:8px;cursor:pointer;font-size:13px;transition:all .2s;display:flex;align-items:center;gap:10px}
+  .module-btn:hover{border-color:var(--ac);background:#142038}
+  .module-btn.active{border-color:var(--ac);background:linear-gradient(90deg,rgba(56,189,248,.15),transparent);box-shadow:0 0 0 1px rgba(56,189,248,.3) inset}
+  .module-btn .ico{width:28px;height:28px;border-radius:6px;background:rgba(56,189,248,.1);display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--ac)}
+  .module-btn.active .ico{background:var(--ac);color:#0B1120}
+
+  .slider-row{margin-bottom:14px}
+  .slider-row label{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:6px}
+  .slider-row label b{color:var(--text);font-weight:500}
+  input[type=range]{width:100%;-webkit-appearance:none;appearance:none;height:4px;background:#1E293B;border-radius:2px;outline:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--ac);cursor:pointer;box-shadow:0 0 6px rgba(56,189,248,.6)}
+  input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--ac);cursor:pointer;border:none}
+
+  .toggle-group{display:flex;background:var(--panel-2);border:1px solid var(--border);border-radius:8px;overflow:hidden}
+  .toggle-group button{flex:1;padding:8px;background:transparent;border:none;color:var(--muted);cursor:pointer;font-size:12px;transition:all .2s}
+  .toggle-group button.active{background:rgba(245,158,11,.15);color:var(--barrier);font-weight:600}
+
+  .playback{display:flex;gap:6px;margin-top:8px}
+  .playback button{flex:1;padding:8px;background:var(--panel-2);border:1px solid var(--border);color:var(--text);border-radius:6px;cursor:pointer;font-size:12px;transition:all .15s}
+  .playback button:hover{border-color:var(--ac);color:var(--ac)}
+  .playback button.playing{background:rgba(16,185,129,.15);border-color:var(--cond);color:var(--cond)}
+
+  .formula-card{background:var(--panel-2);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:10px}
+  .formula-card .label{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:6px}
+  .formula-card .katex{font-size:14px!important}
+  .formula-card .val{margin-top:8px;font-size:13px;color:var(--gold);font-family:'Consolas',monospace;font-weight:600}
+
+  /* CENTER 3D */
+  main.center{position:relative;background:radial-gradient(ellipse at center,#0F172A 0%,#0B1120 70%);overflow:hidden}
+  #scene3d{width:100%;height:100%;display:block}
+  .scene-overlay{position:absolute;top:14px;left:14px;background:rgba(11,17,32,.85);backdrop-filter:blur(8px);border:1px solid var(--border);border-radius:10px;padding:10px 14px;font-size:12px;pointer-events:none}
+  .scene-overlay h2{font-size:14px;color:var(--ac);margin-bottom:4px;font-weight:600}
+  .scene-overlay p{color:var(--muted);font-size:11px}
+  .phase-indicator{position:absolute;bottom:14px;left:14px;background:rgba(11,17,32,.85);backdrop-filter:blur(8px);border:1px solid var(--border);border-radius:10px;padding:10px 14px;font-size:12px;display:flex;align-items:center;gap:10px}
+  .phase-indicator .phase-dot{width:12px;height:12px;border-radius:50%;background:var(--cond);box-shadow:0 0 10px var(--cond)}
+  .phase-indicator .phase-dot.neg{background:var(--noncond);box-shadow:0 0 10px var(--noncond)}
+  .hint{position:absolute;bottom:14px;right:14px;background:rgba(11,17,32,.85);backdrop-filter:blur(8px);border:1px solid var(--border);border-radius:10px;padding:8px 12px;font-size:11px;color:var(--muted)}
+
+  /* RIGHT OSCILLOSCOPE */
+  aside.right{background:var(--panel);border-left:1px solid var(--border);display:flex;flex-direction:column;padding:16px;overflow-y:auto}
+  aside.right::-webkit-scrollbar{width:6px}
+  aside.right::-webkit-scrollbar-thumb{background:#1E293B;border-radius:3px}
+  .scope-wrap{background:#000;border:1px solid var(--border);border-radius:10px;overflow:hidden;position:relative;box-shadow:inset 0 0 40px rgba(16,185,129,.05)}
+  .scope-header{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#050A14;border-bottom:1px solid var(--border)}
+  .scope-header .title{font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted)}
+  .scope-legend{display:flex;gap:10px;font-size:11px}
+  .scope-legend span{display:flex;align-items:center;gap:4px}
+  .scope-legend .sw{width:10px;height:2px;border-radius:1px}
+  #scopeCanvas{width:100%;height:220px;display:block;background:#020610}
+  .readouts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+  .readout{background:var(--panel-2);border:1px solid var(--border);border-radius:8px;padding:10px}
+  .readout .lbl{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:4px}
+  .readout .v{font-size:18px;font-family:'Consolas',monospace;font-weight:600;color:var(--gold)}
+  .readout .v.ac{color:var(--ac)}
+  .readout .v.dc{color:var(--cond)}
+  .readout .v.freq{color:var(--barrier)}
+  .readout .v.ripple{color:var(--noncond)}
+  .info-card{margin-top:12px;background:var(--panel-2);border:1px solid var(--border);border-radius:8px;padding:12px;font-size:12px;line-height:1.6;color:var(--muted)}
+  .info-card b{color:var(--text)}
+  .info-card .katex{font-size:13px!important}
+
+  @media (max-width:1200px){
+    body{grid-template-columns:260px 1fr 360px}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>⚡ PN Junction Diode Lab — <span>Rectifier Simulations</span></h1>
+  <div class="status">
+    <span><span class="dot"></span><b>SIM ACTIVE</b></span>
+    <span id="fpsCounter">60 FPS</span>
+    <span id="phaseDisplay">θ = 0.00 rad</span>
+  </div>
+</header>
+
+<aside class="left">
+  <div class="section">
+    <h3>Circuit Module</h3>
+    <button class="module-btn active" data-module="half">
+      <span class="ico">½</span>
+      <span>Half-Wave Rectifier</span>
+    </button>
+    <button class="module-btn" data-module="center">
+      <span class="ico">⏚</span>
+      <span>Center-Tapped Full-Wave</span>
+    </button>
+    <button class="module-btn" data-module="bridge">
+      <span class="ico">◇</span>
+      <span>Bridge Full-Wave</span>
+    </button>
+  </div>
+
+  <div class="section">
+    <h3>Input Parameters</h3>
+    <div class="slider-row">
+      <label>Peak Amplitude V<sub>m</sub> <b id="vmVal">10.0 V</b></label>
+      <input type="range" id="vmSlider" min="1" max="20" step="0.5" value="10">
+    </div>
+    <div class="slider-row">
+      <label>Frequency f <b id="freqVal">1.0 Hz</b></label>
+      <input type="range" id="freqSlider" min="0.2" max="5" step="0.1" value="1">
+    </div>
+    <div class="slider-row">
+      <label>Load Resistance R<sub>L</sub> <b id="rlVal">1.0 kΩ</b></label>
+      <input type="range" id="rlSlider" min="100" max="10000" step="100" value="1000">
+    </div>
+    <div class="slider-row">
+      <label>Transformer Ratio (N<sub>p</sub>:N<sub>s</sub>) <b id="trVal">1:1</b></label>
+      <input type="range" id="trSlider" min="0.5" max="3" step="0.1" value="1">
+    </div>
+  </div>
+
+  <div class="section">
+    <h3>Diode Model</h3>
+    <div class="toggle-group">
+      <button class="active" data-drop="0">Ideal (0 V)</button>
+      <button data-drop="0.7">Silicon (0.7 V)</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <h3>Playback</h3>
+    <div class="playback">
+      <button id="stepBack">◀◀</button>
+      <button id="playPause" class="playing">⏸ Pause</button>
+      <button id="stepFwd">▶▶</button>
+      <button id="reset">↺</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <h3>Live Formulas</h3>
+    <div class="formula-card">
+      <div class="label">DC Output Voltage</div>
+      <div id="formulaVdc"></div>
+      <div class="val" id="vdcReadout">V_dc = 0.00 V</div>
+    </div>
+    <div class="formula-card">
+      <div class="label">Peak Output</div>
+      <div id="formulaVp"></div>
+      <div class="val" id="vpReadout">V_p(out) = 0.00 V</div>
+    </div>
+    <div class="formula-card">
+      <div class="label">RMS Output</div>
+      <div id="formulaVrms"></div>
+      <div class="val" id="vrmsReadout">V_rms = 0.00 V</div>
+    </div>
+  </div>
+</aside>
+
+<main class="center">
+  <canvas id="scene3d"></canvas>
+  <div class="scene-overlay">
+    <h2 id="sceneTitle">Half-Wave Rectifier</h2>
+    <p id="sceneDesc">Single PN-junction diode in series with AC source &amp; load</p>
+  </div>
+  <div class="phase-indicator">
+    <div class="phase-dot" id="phaseDot"></div>
+    <span id="phaseText">Positive Half-Cycle — Diode FORWARD biased</span>
+  </div>
+  <div class="hint">🖱 Drag to orbit · Scroll to zoom</div>
+</main>
+
+<aside class="right">
+  <div class="scope-wrap">
+    <div class="scope-header">
+      <div class="title">Dual-Trace Oscilloscope</div>
+      <div class="scope-legend">
+        <span><span class="sw" style="background:var(--ac)"></span>V<sub>in</sub></span>
+        <span><span class="sw" style="background:var(--cond)"></span>V<sub>out</sub></span>
+      </div>
+    </div>
+    <canvas id="scopeCanvas"></canvas>
+  </div>
+
+  <div class="readouts">
+    <div class="readout"><div class="lbl">V<sub>in</sub> peak</div><div class="v ac" id="rVin">0.00 V</div></div>
+    <div class="readout"><div class="lbl">V<sub>out</sub> peak</div><div class="v dc" id="rVout">0.00 V</div></div>
+    <div class="readout"><div class="lbl">V<sub>dc</sub> average</div><div class="v dc" id="rVdc">0.00 V</div></div>
+    <div class="readout"><div class="lbl">Frequency</div><div class="v freq" id="rFreq">0.00 Hz</div></div>
+    <div class="readout"><div class="lbl">I<sub>load</sub> peak</div><div class="v dc" id="rIload">0.00 mA</div></div>
+    <div class="readout"><div class="lbl">Efficiency η</div><div class="v ripple" id="rEff">0.00 %</div></div>
+  </div>
+
+  <div class="info-card" id="infoCard">
+    <b>Half-Wave Rectifier</b> — Only one half of the AC cycle passes through the load. The diode conducts during the positive half-cycle (forward-biased) and blocks during the negative half-cycle (reverse-biased).
+    <br><br>
+    <span id="infoFormula"></span>
+  </div>
+</aside>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* ============================================================
+   STATE
+============================================================ */
+const state = {
+  module: 'half',
+  Vm: 10,
+  freq: 1,
+  RL: 1000,
+  tr: 1,
+  diodeDrop: 0,
+  playing: true,
+  theta: 0,
+  timeScale: 1
+};
+
+/* ============================================================
+   THREE.JS SCENE SETUP
+============================================================ */
+const canvas3d = document.getElementById('scene3d');
+const renderer = new THREE.WebGLRenderer({canvas:canvas3d, antialias:true, alpha:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x0B1120, 25, 60);
+
+const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 200);
+camera.position.set(10, 8, 14);
+
+const controls = new OrbitControls(camera, canvas3d);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.target.set(0, 1, 0);
+controls.minDistance = 6;
+controls.maxDistance = 30;
+
+/* Lights */
+const ambient = new THREE.AmbientLight(0x405080, 0.6);
+scene.add(ambient);
+const keyLight = new THREE.DirectionalLight(0xffffff, 1.0);
+keyLight.position.set(10, 15, 8);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.set(1024,1024);
+keyLight.shadow.camera.left=-15;keyLight.shadow.camera.right=15;
+keyLight.shadow.camera.top=15;keyLight.shadow.camera.bottom=-15;
+scene.add(keyLight);
+const fillLight = new THREE.DirectionalLight(0x38BDF8, 0.3);
+fillLight.position.set(-10, 5, -5);
+scene.add(fillLight);
+const rimLight = new THREE.PointLight(0xF59E0B, 0.5, 30);
+rimLight.position.set(0, 8, -8);
+scene.add(rimLight);
+
+/* PCB Base */
+function createPCB(){
+  const g = new THREE.Group();
+  const boardGeo = new THREE.BoxGeometry(20, 0.3, 14);
+  const boardMat = new THREE.MeshStandardMaterial({
+    color: 0x0A3D2A, roughness: 0.7, metalness: 0.2
+  });
+  const board = new THREE.Mesh(boardGeo, boardMat);
+  board.position.y = -0.15;
+  board.receiveShadow = true;
+  g.add(board);
+
+  // copper traces (decorative)
+  const traceMat = new THREE.MeshStandardMaterial({color:0xD4A574, metalness:0.9, roughness:0.3, emissive:0x3A2810, emissiveIntensity:0.2});
+  for(let i=-8;i<=8;i+=2){
+    const t = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.02, 12), traceMat);
+    t.position.set(i, 0.01, 0);
+    g.add(t);
+  }
+  for(let i=-5;i<=5;i+=2){
+    const t = new THREE.Mesh(new THREE.BoxGeometry(18, 0.02, 0.05), traceMat);
+    t.position.set(0, 0.01, i);
+    g.add(t);
+  }
+  return g;
+}
+const pcb = createPCB();
+scene.add(pcb);
+
+/* Grid floor */
+const grid = new THREE.GridHelper(40, 40, 0x1E293B, 0x0F172A);
+grid.position.y = -0.3;
+scene.add(grid);
+
+/* ============================================================
+   COMPONENT BUILDERS
+============================================================ */
+function createDiode(color = 0x1a1a1a){
+  const g = new THREE.Group();
+  // body (cylinder)
+  const bodyGeo = new THREE.CylinderGeometry(0.25, 0.25, 1.2, 24);
+  const bodyMat = new THREE.MeshStandardMaterial({color, roughness:0.4, metalness:0.3});
+  const body = new THREE.Mesh(bodyGeo, bodyMat);
+  body.rotation.z = Math.PI/2;
+  body.castShadow = true;
+  g.add(body);
+  // cathode band
+  const bandGeo = new THREE.CylinderGeometry(0.27, 0.27, 0.12, 24);
+  const bandMat = new THREE.MeshStandardMaterial({color:0xE2E8F0, roughness:0.3, metalness:0.5});
+  const band = new THREE.Mesh(bandGeo, bandMat);
+  band.rotation.z = Math.PI/2;
+  band.position.x = 0.45;
+  g.add(band);
+  // leads
+  const leadMat = new THREE.MeshStandardMaterial({color:0xBBBBBB, metalness:0.9, roughness:0.3});
+  const lead1 = new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,0.6,8), leadMat);
+  lead1.rotation.z = Math.PI/2;
+  lead1.position.x = -0.9;
+  g.add(lead1);
+  const lead2 = new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,0.6,8), leadMat);
+  lead2.rotation.z = Math.PI/2;
+  lead2.position.x = 0.9;
+  g.add(lead2);
+  // glow shell (for conduction indicator)
+  const glowGeo = new THREE.SphereGeometry(0.5, 16, 16);
+  const glowMat = new THREE.MeshBasicMaterial({color:0x10B981, transparent:true, opacity:0});
+  const glow = new THREE.Mesh(glowGeo, glowMat);
+  g.add(glow);
+  g.userData = {body, glow, glowMat};
+  return g;
+}
+
+function createResistor(value=1000){
+  const g = new THREE.Group();
+  const bodyGeo = new THREE.CylinderGeometry(0.3, 0.3, 1.6, 20);
+  const bodyMat = new THREE.MeshStandardMaterial({color:0xD2B48C, roughness:0.6});
+  const body = new THREE.Mesh(bodyGeo, bodyMat);
+  body.rotation.z = Math.PI/2;
+  body.castShadow = true;
+  g.add(body);
+  // color bands
+  const colors = [0x8B4513, 0x000000, 0xFF0000, 0xFFD700];
+  for(let i=0;i<4;i++){
+    const b = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.32,0.32,0.08,16),
+      new THREE.MeshStandardMaterial({color:colors[i], roughness:0.5})
+    );
+    b.rotation.z = Math.PI/2;
+    b.position.x = -0.5 + i*0.3;
+    g.add(b);
+  }
+  // leads
+  const leadMat = new THREE.MeshStandardMaterial({color:0xBBBBBB, metalness:0.9, roughness:0.3});
+  const lead1 = new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,0.8,8), leadMat);
+  lead1.rotation.z = Math.PI/2;
+  lead1.position.x = -1.2;
+  g.add(lead1);
+  const lead2 = new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,0.8,8), leadMat);
+  lead2.rotation.z = Math.PI/2;
+  lead2.position.x = 1.2;
+  g.add(lead2);
+  return g;
+}
+
+function createACSource(){
+  const g = new THREE.Group();
+  // circular symbol
+  const ringGeo = new THREE.TorusGeometry(0.6, 0.08, 16, 32);
+  const ringMat = new THREE.MeshStandardMaterial({color:0x38BDF8, emissive:0x38BDF8, emissiveIntensity:0.4, metalness:0.6, roughness:0.3});
+  const ring = new THREE.Mesh(ringGeo, ringMat);
+  ring.rotation.x = Math.PI/2;
+  g.add(ring);
+  // sine wave inside (decorative)
+  const curve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-0.4,0,0),
+    new THREE.Vector3(-0.2,0.25,0),
+    new THREE.Vector3(0,0,0),
+    new THREE.Vector3(0.2,-0.25,0),
+    new THREE.Vector3(0.4,0,0)
+  ]);
+  const tubeGeo = new THREE.TubeGeometry(curve, 20, 0.04, 8, false);
+  const tubeMat = new THREE.MeshStandardMaterial({color:0xE2E8F0, emissive:0x38BDF8, emissiveIntensity:0.3});
+  const tube = new THREE.Mesh(tubeGeo, tubeMat);
+  g.add(tube);
+  // terminals
+  const termMat = new THREE.MeshStandardMaterial({color:0xBBBBBB, metalness:0.9, roughness:0.3});
+  const t1 = new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,0.5,8), termMat);
+  t1.position.y = -0.85;
+  g.add(t1);
+  const t2 = new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,0.5,8), termMat);
+  t2.position.y = 0.85;
+  g.add(t2);
+  g.userData = {ring};
+  return g;
+}
+
+function createTransformer(centerTap=false){
+  const g = new THREE.Group();
+  // core (E-I laminations)
+  const coreMat = new THREE.MeshStandardMaterial({color:0x374151, roughness:0.5, metalness:0.7});
+  const core = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.2, 1.2), coreMat);
+  core.castShadow = true;
+  g.add(core);
+  // primary winding
+  const windMat1 = new THREE.MeshStandardMaterial({color:0xB45309, roughness:0.4, metalness:0.5});
+  const p1 = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.12, 12, 24), windMat1);
+  p1.position.set(-0.5, 0, 0.7);
+  g.add(p1);
+  const p2 = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.12, 12, 24), windMat1);
+  p2.position.set(-0.5, 0, -0.7);
+  g.add(p2);
+  // secondary winding
+  const windMat2 = new THREE.MeshStandardMaterial({color:0xDC2626, roughness:0.4, metalness:0.5});
+  const s1 = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.12, 12, 24), windMat2);
+  s1.position.set(0.5, 0, 0.7);
+  g.add(s1);
+  const s2 = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.12, 12, 24), windMat2);
+  s2.position.set(0.5, 0, -0.7);
+  g.add(s2);
+  // center tap (extra terminal)
+  if(centerTap){
+    const tapMat = new THREE.MeshStandardMaterial({color:0xFBBF24, emissive:0xFBBF24, emissiveIntensity:0.5});
+    const tap = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 16), tapMat);
+    tap.position.set(0.5, -1.2, 0);
+    g.add(tap);
+    g.userData.centerTap = tap;
+  }
+  // terminals
+  const termMat = new THREE.MeshStandardMaterial({color:0xBBBBBB, metalness:0.9, roughness:0.3});
+  for(let i=0;i<4;i++){
+    const t = new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,0.4,8), termMat);
+    t.position.set(-0.8 + (i%2)*1.6, -1.3, -0.4 + Math.floor(i/2)*0.8);
+    g.add(t);
+  }
+  return g;
+}
+
+/* ============================================================
+   WIRE / CURRENT PATH SYSTEM
+============================================================ */
+function createWirePath(points, color=0x94A3B8){
+  const curve = new THREE.CatmullRomCurve3(points);
+  const geo = new THREE.TubeGeometry(curve, 64, 0.05, 8, false);
+  const mat = new THREE.MeshStandardMaterial({color, metalness:0.8, roughness:0.3, emissive:color, emissiveIntensity:0.1});
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.userData.curve = curve;
+  return mesh;
+}
+
+/* Particle system for current flow */
+function createParticleTrail(curve, count=40, color=0x10B981){
+  const geo = new THREE.BufferGeometry();
+  const positions = new Float32Array(count*3);
+  const sizes = new Float32Array(count);
+  for(let i=0;i<count;i++){
+    sizes[i] = 0.15;
+  }
+  geo.setAttribute('position', new THREE.BufferAttribute(positions,3));
+  geo.setAttribute('size', new THREE.BufferAttribute(sizes,1));
+  const mat = new THREE.PointsMaterial({
+    color, size:0.18, transparent:true, opacity:0.9,
+    blending:THREE.AdditiveBlending, depthWrite:false,
+    sizeAttenuation:true
+  });
+  const points = new THREE.Points(geo, mat);
+  points.userData = {curve, count, offsets: Array.from({length:count},(_,i)=>i/count), active:true};
+  return points;
+}
+
+function updateParticles(particles, theta, conducting){
+  const {curve, count, offsets} = particles.userData;
+  const pos = particles.geometry.attributes.position.array;
+  const speed = 0.3;
+  for(let i=0;i<count;i++){
+    let t = (offsets[i] + theta*speed/(2*Math.PI)) % 1;
+    if(t<0) t+=1;
+    const p = curve.getPointAt(t);
+    pos[i*3] = p.x;
+    pos[i*3+1] = p.y;
+    pos[i*3+2] = p.z;
+  }
+  particles.geometry.attributes.position.needsUpdate = true;
+  particles.material.opacity = conducting ? 0.9 : 0;
+}
+
+/* ============================================================
+   MODULE SCENE BUILDERS
+============================================================ */
+let currentModule = null;
+const moduleGroup = new THREE.Group();
+scene.add(moduleGroup);
+
+function clearModule(){
+  while(moduleGroup.children.length) moduleGroup.remove(moduleGroup.children[0]);
+  currentModule = null;
+}
+
+/* --- HALF WAVE --- */
+function buildHalfWave(){
+  clearModule();
+  const g = new THREE.Group();
+
+  // AC source
+  const ac = createACSource();
+  ac.position.set(-6, 2, 0);
+  g.add(ac);
+
+  // Diode
+  const diode = createDiode(0x1a1a1a);
+  diode.position.set(-2, 2, 0);
+  g.add(diode);
+
+  // Resistor
+  const resistor = createResistor();
+  resistor.position.set(3, 2, 0);
+  g.add(resistor);
+
+  // Wires (closed loop)
+  const wireColor = 0x64748B;
+  // AC+ to diode anode
+  const w1 = createWirePath([
+    new THREE.Vector3(-6, 2.85, 0),
+    new THREE.Vector3(-6, 3.5, 0),
+    new THREE.Vector3(-3, 3.5, 0),
+    new THREE.Vector3(-3, 2, 0),
+    new THREE.Vector3(-2.6, 2, 0)
+  ], wireColor);
+  g.add(w1);
+  // diode cathode to resistor
+  const w2 = createWirePath([
+    new THREE.Vector3(-1.1, 2, 0),
+    new THREE.Vector3(1.8, 2, 0)
+  ], wireColor);
+  g.add(w2);
+  // resistor to return
+  const w3 = createWirePath([
+    new THREE.Vector3(4.2, 2, 0),
+    new THREE.Vector3(5.5, 2, 0),
+    new THREE.Vector3(5.5, -1, 0),
+    new THREE.Vector3(-6, -1, 0),
+    new THREE.Vector3(-6, 1.15, 0)
+  ], wireColor);
+  g.add(w3);
+
+  // Particle trails
+  const particles = createParticleTrail(w1.userData.curve, 30, 0x10B981);
+  g.add(particles);
+  const particles2 = createParticleTrail(w2.userData.curve, 20, 0x10B981);
+  g.add(particles2);
+  const particles3 = createParticleTrail(w3.userData.curve, 40, 0x10B981);
+  g.add(particles3);
+
+  moduleGroup.add(g);
+  currentModule = {
+    type:'half',
+    diodes:[{mesh:diode, role:'main'}],
+    particles:[particles, particles2, particles3],
+    ac, resistor
+  };
+}
+
+/* --- CENTER TAPPED --- */
+function buildCenterTapped(){
+  clearModule();
+  const g = new THREE.Group();
+
+  // Transformer with center tap
+  const xfmr = createTransformer(true);
+  xfmr.position.set(-5, 2, 0);
+  g.add(xfmr);
+
+  // Two diodes
+  const d1 = createDiode(0x1a1a1a);
+  d1.position.set(-0.5, 3.5, 0);
+  g.add(d1);
+  const d2 = createDiode(0x1a1a1a);
+  d2.position.set(-0.5, 0.5, 0);
+  g.add(d2);
+
+  // Load resistor
+  const resistor = createResistor();
+  resistor.position.set(4, 2, 0);
+  g.add(resistor);
+
+  // Wires
+  const wireColor = 0x64748B;
+  // top secondary to D1
+  const w1 = createWirePath([
+    new THREE.Vector3(-3.9, 3, 0),
+    new THREE.Vector3(-2.5, 3.5, 0),
+    new THREE.Vector3(-1.4, 3.5, 0)
+  ], wireColor);
+  g.add(w1);
+  // bottom secondary to D2
+  const w2 = createWirePath([
+    new THREE.Vector3(-3.9, 1, 0),
+    new THREE.Vector3(-2.5, 0.5, 0),
+    new THREE.Vector3(-1.4, 0.5, 0)
+  ], wireColor);
+  g.add(w2);
+  // D1 cathode to resistor top
+  const w3 = createWirePath([
+    new THREE.Vector3(0.4, 3.5, 0),
+    new THREE.Vector3(2, 3.5, 0),
+    new THREE.Vector3(2, 2, 0),
+    new THREE.Vector3(2.8, 2, 0)
+  ], wireColor);
+  g.add(w3);
+  // D2 cathode to resistor top (merges)
+  const w4 = createWirePath([
+    new THREE.Vector3(0.4, 0.5, 0),
+    new THREE.Vector3(2, 0.5, 0),
+    new THREE.Vector3(2, 2, 0)
+  ], wireColor);
+  g.add(w4);
+  // center tap to resistor bottom return
+  const w5 = createWirePath([
+    new THREE.Vector3(-4.5, 0.8, 0),
+    new THREE.Vector3(-4.5, -1, 0),
+    new THREE.Vector3(5.5, -1, 0),
+    new THREE.Vector3(5.5, 2, 0),
+    new THREE.Vector3(5.2, 2, 0)
+  ], wireColor);
+  g.add(w5);
+
+  const p1 = createParticleTrail(w1.userData.curve, 20, 0x10B981);
+  const p2 = createParticleTrail(w2.userData.curve, 20, 0x10B981);
+  const p3 = createParticleTrail(w3.userData.curve, 20, 0x10B981);
+  const p4 = createParticleTrail(w4.userData.curve, 20, 0x10B981);
+  const p5 = createParticleTrail(w5.userData.curve, 30, 0x10B981);
+  g.add(p1,p2,p3,p4,p5);
+
+  moduleGroup.add(g);
+  currentModule = {
+    type:'center',
+    diodes:[{mesh:d1, role:'D1'},{mesh:d2, role:'D2'}],
+    particles:[p1,p2,p3,p4,p5],
+    xfmr, resistor
+  };
+}
+
+/* --- BRIDGE --- */
+function buildBridge(){
+  clearModule();
+  const g = new THREE.Group();
+
+  // AC source
+  const ac = createACSource();
+  ac.position.set(-6, 2, 0);
+  g.add(ac);
+
+  // Four diodes in diamond
+  const d1 = createDiode(0x1a1a1a); // top
+  d1.position.set(0, 4, 0);
+  d1.rotation.z = -Math.PI/4;
+  g.add(d1);
+  const d2 = createDiode(0x1a1a1a); // right
+  d2.position.set(2, 2, 0);
+  d2.rotation.z = Math.PI/4;
+  g.add(d2);
+  const d3 = createDiode(0x1a1a1a); // bottom
+  d3.position.set(0, 0, 0);
+  d3.rotation.z = -Math.PI/4;
+  g.add(d3);
+  const d4 = createDiode(0x1a1a1a); // left
+  d4.position.set(-2, 2, 0);
+  d4.rotation.z = Math.PI/4;
+  g.add(d4);
+
+  // Load resistor
+  const resistor = createResistor();
+  resistor.position.set(5, 2, 0);
+  g.add(resistor);
+
+  const wireColor = 0x64748B;
+  // AC top to bridge left node (between D4 anode & D1 cathode)
+  const wACtop = createWirePath([
+    new THREE.Vector3(-6, 2.85, 0),
+    new THREE.Vector3(-6, 4, 0),
+    new THREE.Vector3(-2.5, 4, 0),
+    new THREE.Vector3(-2, 3.2, 0)
+  ], wireColor);
+  g.add(wACtop);
+  // AC bottom to bridge right node (between D2 anode & D3 cathode)
+  const wACbot = createWirePath([
+    new THREE.Vector3(-6, 1.15, 0),
+    new THREE.Vector3(-6, 0, 0),
+    new THREE.Vector3(2, 0, 0),
+    new THREE.Vector3(2, 0.8, 0)
+  ], wireColor);
+  g.add(wACbot);
+  // D1 cathode (top) -> resistor top
+  const wD1out = createWirePath([
+    new THREE.Vector3(0.7, 4.7, 0),
+    new THREE.Vector3(3, 4.7, 0),
+    new THREE.Vector3(3, 2, 0),
+    new THREE.Vector3(3.8, 2, 0)
+  ], wireColor);
+  g.add(wD1out);
+  // D3 cathode (bottom) -> resistor top (same node as D1 out for positive output)
+  // Actually in bridge: D1 & D3 cathodes join at positive output
+  const wD3out = createWirePath([
+    new THREE.Vector3(0.7, -0.7, 0),
+    new THREE.Vector3(3, -0.7, 0),
+    new THREE.Vector3(3, 2, 0)
+  ], wireColor);
+  g.add(wD3out);
+  // D2 anode (right) -> resistor bottom (negative output)
+  const wD2out = createWirePath([
+    new THREE.Vector3(2.7, 1.3, 0),
+    new THREE.Vector3(5.5, 1.3, 0),
+    new THREE.Vector3(5.5, 2, 0),
+    new THREE.Vector3(6.2, 2, 0)
+  ], wireColor);
+  g.add(wD2out);
+  // D4 anode (left) -> resistor bottom
+  const wD4out = createWirePath([
+    new THREE.Vector3(-2.7, 2.7, 0),
+    new THREE.Vector3(-3.5, 2.7, 0),
+    new THREE.Vector3(-3.5, -1, 0),
+    new THREE.Vector3(5.5, -1, 0),
+    new THREE.Vector3(5.5, 2, 0)
+  ], wireColor);
+  g.add(wD4out);
+
+  // internal bridge wires connecting diodes
+  // D1 anode (left-bottom of top diode) connects to D4 cathode (top of left diode)
+  const wInt1 = createWirePath([
+    new THREE.Vector3(-0.7, 3.3, 0),
+    new THREE.Vector3(-2, 3.2, 0)
+  ], wireColor);
+  g.add(wInt1);
+  // D2 cathode (top of right diode) connects to D1 cathode (top)
+  const wInt2 = createWirePath([
+    new THREE.Vector3(1.3, 2.7, 0),
+    new THREE.Vector3(0.7, 4.7, 0)
+  ], wireColor);
+  g.add(wInt2);
+  // D3 anode (left of bottom) connects to D4 anode (bottom of left)
+  const wInt3 = createWirePath([
+    new THREE.Vector3(-0.7, 0.7, 0),
+    new THREE.Vector3(-2.7, 1.3, 0)
+  ], wireColor);
+  g.add(wInt3);
+  // D2 anode (bottom of right) connects to D3 cathode (right of bottom)
+  const wInt4 = createWirePath([
+    new THREE.Vector3(2.7, 1.3, 0),
+    new THREE.Vector3(0.7, -0.7, 0)
+  ], wireColor);
+  g.add(wInt4);
+
+  const particles = [
+    createParticleTrail(wACtop.userData.curve, 20, 0x10B981),
+    createParticleTrail(wACbot.userData.curve, 20, 0x10B981),
+    createParticleTrail(wD1out.userData.curve, 20, 0x10B981),
+    createParticleTrail(wD3out.userData.curve, 20, 0x10B981),
+    createParticleTrail(wD2out.userData.curve, 20, 0x10B981),
+    createParticleTrail(wD4out.userData.curve, 25, 0x10B981),
+    createParticleTrail(wInt1.userData.curve, 10, 0x10B981),
+    createParticleTrail(wInt2.userData.curve, 10, 0x10B981),
+    createParticleTrail(wInt3.userData.curve, 10, 0x10B981),
+    createParticleTrail(wInt4.userData.curve, 10, 0x10B981)
+  ];
+  particles.forEach(p=>g.add(p));
+
+  moduleGroup.add(g);
+  currentModule = {
+    type:'bridge',
+    diodes:[
+      {mesh:d1, role:'D1'},
+      {mesh:d2, role:'D2'},
+      {mesh:d3, role:'D3'},
+      {mesh:d4, role:'D4'}
+    ],
+    particles,
+    ac, resistor,
+    wirePaths:{wACtop,wACbot,wD1out,wD3out,wD2out,wD4out,wInt1,wInt2,wInt3,wInt4}
+  };
+}
+
+/* ============================================================
+   OSCILLOSCOPE (Canvas 2D)
+============================================================ */
+const scopeCanvas = document.getElementById('scopeCanvas');
+const scopeCtx = scopeCanvas.getContext('2d');
+const SCOPE_SAMPLES = 400;
+const scopeData = {
+  vin: new Float32Array(SCOPE_SAMPLES),
+  vout: new Float32Array(SCOPE_SAMPLES)
+};
+
+function resizeScope(){
+  const rect = scopeCanvas.getBoundingClientRect();
+  scopeCanvas.width = rect.width * window.devicePixelRatio;
+  scopeCanvas.height = rect.height * window.devicePixelRatio;
+  scopeCtx.scale(window.devicePixelRatio, window.devicePixelRatio);
+}
+
+function drawScope(){
+  const w = scopeCanvas.width / window.devicePixelRatio;
+  const h = scopeCanvas.height / window.devicePixelRatio;
+  scopeCtx.clearRect(0,0,w,h);
+
+  // Background
+  scopeCtx.fillStyle = '#020610';
+  scopeCtx.fillRect(0,0,w,h);
+
+  // Grid
+  scopeCtx.strokeStyle = 'rgba(56,189,248,0.08)';
+  scopeCtx.lineWidth = 1;
+  for(let i=0;i<=10;i++){
+    const x = (w/10)*i;
+    scopeCtx.beginPath();
+    scopeCtx.moveTo(x,0);scopeCtx.lineTo(x,h);
+    scopeCtx.stroke();
+  }
+  for(let i=0;i<=6;i++){
+    const y = (h/6)*i;
+    scopeCtx.beginPath();
+    scopeCtx.moveTo(0,y);scopeCtx.lineTo(w,y);
+    scopeCtx.stroke();
+  }
+  // center line
+  scopeCtx.strokeStyle = 'rgba(56,189,248,0.25)';
+  scopeCtx.beginPath();
+  scopeCtx.moveTo(0,h/2);scopeCtx.lineTo(w,h/2);
+  scopeCtx.stroke();
+
+  // Compute scale
+  const maxV = Math.max(state.Vm * state.tr, 1);
+  const yScale = (h/2 - 10) / maxV;
+
+  // Draw Vin
+  scopeCtx.strokeStyle = '#38BDF8';
+  scopeCtx.lineWidth = 2;
+  scopeCtx.shadowColor = '#38BDF8';
+  scopeCtx.shadowBlur = 6;
+  scopeCtx.beginPath();
+  for(let i=0;i<SCOPE_SAMPLES;i++){
+    const x = (i/(SCOPE_SAMPLES-1))*w;
+    const y = h/2 - scopeData.vin[i]*yScale;
+    if(i===0) scopeCtx.moveTo(x,y); else scopeCtx.lineTo(x,y);
+  }
+  scopeCtx.stroke();
+
+  // Draw Vout
+  scopeCtx.strokeStyle = '#10B981';
+  scopeCtx.shadowColor = '#10B981';
+  scopeCtx.beginPath();
+  for(let i=0;i<SCOPE_SAMPLES;i++){
+    const x = (i/(SCOPE_SAMPLES-1))*w;
+    const y = h/2 - scopeData.vout[i]*yScale;
+    if(i===0) scopeCtx.moveTo(x,y); else scopeCtx.lineTo(x,y);
+  }
+  scopeCtx.stroke();
+  scopeCtx.shadowBlur = 0;
+
+  // Scale labels
+  scopeCtx.fillStyle = 'rgba(148,163,184,0.7)';
+  scopeCtx.font = '10px Consolas, monospace';
+  scopeCtx.fillText(`+${maxV.toFixed(1)}V`, 4, 12);
+  scopeCtx.fillText(`-${maxV.toFixed(1)}V`, 4, h-4);
+  scopeCtx.fillText('0V', 4, h/2 - 3);
+}
+
+/* ============================================================
+   PHYSICS / SIGNAL COMPUTATION
+============================================================ */
+function computeSignals(theta){
+  const Vm = state.Vm * state.tr;
+  const Vin = Vm * Math.sin(theta);
+  let Vout = 0;
+  let conducting = false;
+  let diodeStates = {};
+
+  if(state.module === 'half'){
+    if(Vin > state.diodeDrop){
+      Vout = Vin - state.diodeDrop;
+      conducting = true;
+      diodeStates.main = true;
+    } else {
+      Vout = 0;
+      diodeStates.main = false;
+    }
+  } else if(state.module === 'center'){
+    // Each half of secondary = Vm/2
+    const Vhalf = Vm/2;
+    const vTop = Vhalf * Math.sin(theta);
+    const vBot = -Vhalf * Math.sin(theta);
+    if(vTop > state.diodeDrop){
+      Vout = vTop - state.diodeDrop;
+      conducting = true;
+      diodeStates.D1 = true; diodeStates.D2 = false;
+    } else if(vBot > state.diodeDrop){
+      Vout = vBot - state.diodeDrop;
+      conducting = true;
+      diodeStates.D1 = false; diodeStates.D2 = true;
+    } else {
+      Vout = 0;
+      diodeStates.D1 = false; diodeStates.D2 = false;
+    }
+  } else if(state.module === 'bridge'){
+    const absVin = Math.abs(Vin);
+    if(absVin > 2*state.diodeDrop){
+      Vout = absVin - 2*state.diodeDrop;
+      conducting = true;
+      if(Vin > 0){
+        diodeStates.D1 = true; diodeStates.D2 = false;
+        diodeStates.D3 = false; diodeStates.D4 = true;
+      } else {
+        diodeStates.D1 = false; diodeStates.D2 = true;
+        diodeStates.D3 = true; diodeStates.D4 = false;
+      }
+    } else {
+      Vout = 0;
+      diodeStates = {D1:false,D2:false,D3:false,D4:false};
+    }
+  }
+
+  return {Vin, Vout, conducting, diodeStates, Vm};
+}
+
+function theoreticalValues(){
+  const Vm = state.Vm * state.tr;
+  let Vp, Vdc, Vrms, eff;
+  if(state.module === 'half'){
+    Vp = Vm - state.diodeDrop;
+    if(Vp<0) Vp = 0;
+    Vdc = Vp / Math.PI;
+    Vrms = Vp / 2;
+    eff = 0.406; // theoretical max
+  } else {
+    // full wave
+    let VsecPeak = Vm;
+    if(state.module === 'center') VsecPeak = Vm/2;
+    const drops = state.module === 'center' ? state.diodeDrop : 2*state.diodeDrop;
+    Vp = VsecPeak - drops;
+    if(Vp<0) Vp = 0;
+    Vdc = 2*Vp/Math.PI;
+    Vrms = Vp/Math.sqrt(2);
+    eff = 0.812;
+  }
+  return {Vp, Vdc, Vrms, eff};
+}
+
+/* ============================================================
+   UI UPDATES
+============================================================ */
+function updateFormulas(){
+  const t = theoreticalValues();
+  const katexOpts = {throwOnError:false, displayMode:false};
+
+  if(state.module === 'half'){
+    katex.render("V_{dc} = \\frac{V_m}{\\pi} \\approx 0.318\\,V_m", document.getElementById('formulaVdc'), katexOpts);
+    katex.render("V_{p(out)} = V_{p(in)} - V_{\\gamma}", document.getElementById('formulaVp'), katexOpts);
+    katex.render("V_{rms} = \\frac{V_m}{2}", document.getElementById('formulaVrms'), katexOpts);
+    katex.render("V_{dc} = \\frac{1}{2\\pi}\\int_0^{\\pi} V_m \\sin\\theta\\, d\\theta", document.getElementById('infoFormula'), {throwOnError:false, displayMode:true});
+  } else if(state.module === 'center'){
+    katex.render("V_{dc} = \\frac{2V_m}{\\pi} \\approx 0.636\\,V_m", document.getElementById('formulaVdc'), katexOpts);
+    katex.render("V_{p(out)} = \\frac{V_{sec}}{2} - V_{\\gamma}", document.getElementById('formulaVp'), katexOpts);
+    katex.render("V_{rms} = \\frac{V_m}{\\sqrt{2}}", document.getElementById('formulaVrms'), katexOpts);
+    katex.render("V_{dc} = \\frac{1}{\\pi}\\int_0^{\\pi} V_m \\sin\\theta\\, d\\theta", document.getElementById('infoFormula'), {throwOnError:false, displayMode:true});
+  } else {
+    katex.render("V_{dc} = \\frac{2V_m}{\\pi} \\approx 0.636\\,V_m", document.getElementById('formulaVdc'), katexOpts);
+    katex.render("V_{p(out)} = V_{p(in)} - 2V_{\\gamma}", document.getElementById('formulaVp'), katexOpts);
+    katex.render("V_{rms} = \\frac{V_m}{\\sqrt{2}}", document.getElementById('formulaVrms'), katexOpts);
+    katex.render("V_{dc} = \\frac{1}{\\pi}\\int_0^{\\pi} V_m |\\sin\\theta|\\, d\\theta", document.getElementById('infoFormula'), {throwOnError:false, displayMode:true});
+  }
+
+  document.getElementById('vdcReadout').textContent = `V_dc = ${t.Vdc.toFixed(2)} V`;
+  document.getElementById('vpReadout').textContent = `V_p(out) = ${t.Vp.toFixed(2)} V`;
+  document.getElementById('vrmsReadout').textContent = `V_rms = ${t.Vrms.toFixed(2)} V`;
+}
+
+function updateInfoCard(){
+  const card = document.getElementById('infoCard');
+  const titles = {
+    half: 'Half-Wave Rectifier',
+    center: 'Center-Tapped Full-Wave Rectifier',
+    bridge: 'Bridge Full-Wave Rectifier'
+  };
+  const descs = {
+    half: 'Only one half of the AC cycle passes through the load. The diode conducts during the positive half-cycle (forward-biased) and blocks during the negative half-cycle (reverse-biased). Ripple frequency equals the input frequency.',
+    center: 'Uses a center-tapped transformer and two diodes. Both half-cycles produce output in the same direction across the load. Requires transformer with center tap but only two diodes. Ripple frequency is 2× input.',
+    bridge: 'Four-diode bridge configuration — no center-tapped transformer needed. During each half-cycle, two diodes conduct forming a path through the load in the same direction. Most efficient and widely used. Ripple frequency is 2× input.'
+  };
+  card.innerHTML = `<b>${titles[state.module]}</b> — ${descs[state.module]}<br><br><span id="infoFormula"></span>`;
+  updateFormulas();
+}
+
+function updateReadouts(Vin, Vout){
+  const t = theoreticalValues();
+  document.getElementById('rVin').textContent = (state.Vm*state.tr).toFixed(2) + ' V';
+  document.getElementById('rVout').textContent = t.Vp.toFixed(2) + ' V';
+  document.getElementById('rVdc').textContent = t.Vdc.toFixed(2) + ' V';
+  document.getElementById('rFreq').textContent = state.freq.toFixed(2) + ' Hz';
+  const Ipeak = state.RL>0 ? (t.Vp/state.RL)*1000 : 0;
+  document.getElementById('rIload').textContent = Ipeak.toFixed(2) + ' mA';
+  document.getElementById('rEff').textContent = (t.eff*100).toFixed(1) + ' %';
+}
+
+function updateDiodeVisuals(diodeStates){
+  if(!currentModule) return;
+  currentModule.diodes.forEach(d=>{
+    const conducting = diodeStates[d.role];
+    const {glowMat, body} = d.mesh.userData;
+    if(conducting){
+      glowMat.opacity = 0.6;
+      glowMat.color.setHex(0x10B981);
+      body.material.emissive = new THREE.Color(0x10B981);
+      body.material.emissiveIntensity = 0.5;
+    } else {
+      glowMat.opacity = 0;
+      body.material.emissive = new THREE.Color(0xEF4444);
+      body.material.emissiveIntensity = 0.25;
+    }
+  });
+}
+
+function updateParticlesVisual(conducting){
+  if(!currentModule) return;
+  currentModule.particles.forEach(p=>{
+    p.material.opacity = conducting ? 0.9 : 0;
+  });
+}
+
+function updatePhaseIndicator(Vin){
+  const dot = document.getElementById('phaseDot');
+  const txt = document.getElementById('phaseText');
+  if(state.module === 'half'){
+    if(Vin > state.diodeDrop){
+      dot.className = 'phase-dot';
+      txt.textContent = 'Positive Half-Cycle — Diode FORWARD biased (conducting)';
+    } else {
+      dot.className = 'phase-dot neg';
+      txt.textContent = 'Negative Half-Cycle — Diode REVERSE biased (blocking)';
+    }
+  } else if(state.module === 'center'){
+    if(Vin > 0){
+      dot.className = 'phase-dot';
+      txt.textContent = 'Positive Half-Cycle — D₁ conducting, D₂ blocking';
+    } else {
+      dot.className = 'phase-dot';
+      txt.textContent = 'Negative Half-Cycle — D₂ conducting, D₁ blocking';
+    }
+  } else {
+    if(Math.abs(Vin) > 2*state.diodeDrop){
+      dot.className = 'phase-dot';
+      if(Vin>0) txt.textContent = 'Positive Half-Cycle — Path: D₁ → R_L → D₃';
+      else txt.textContent = 'Negative Half-Cycle — Path: D₄ → R_L → D₂';
+    } else {
+      dot.className = 'phase-dot neg';
+      txt.textContent = 'Below threshold — All diodes blocking';
+    }
+  }
+}
+
+/* ============================================================
+   MAIN ANIMATION LOOP
+============================================================ */
+let lastTime = performance.now();
+let frameCount = 0, fpsTime = 0;
+let scopeWriteIdx = 0;
+const SCOPE_WRITE_PER_FRAME = 2;
+
+function resize(){
+  const w = canvas3d.parentElement.clientWidth;
+  const h = canvas3d.parentElement.clientHeight;
+  renderer.setSize(w,h,false);
+  camera.aspect = w/h;
+  camera.updateProjectionMatrix();
+  resizeScope();
+}
+window.addEventListener('resize', resize);
+
+function animate(now){
+  requestAnimationFrame(animate);
+  const dt = Math.min((now-lastTime)/1000, 0.05);
+  lastTime = now;
+
+  // FPS
+  frameCount++;
+  fpsTime += dt;
+  if(fpsTime >= 0.5){
+    document.getElementById('fpsCounter').textContent = Math.round(frameCount/fpsTime) + ' FPS';
+    frameCount = 0; fpsTime = 0;
+  }
+
+  // Advance phase
+  if(state.playing){
+    state.theta += 2*Math.PI*state.freq*dt;
+  }
+  document.getElementById('phaseDisplay').textContent = `θ = ${(state.theta%(2*Math.PI)).toFixed(2)} rad`;
+
+  // Compute signals
+  const sig = computeSignals(state.theta);
+
+  // Update oscilloscope buffer (scrolling)
+  if(state.playing){
+    for(let k=0;k<SCOPE_WRITE_PER_FRAME;k++){
+      scopeData.vin[scopeWriteIdx] = sig.Vin;
+      scopeData.vout[scopeWriteIdx] = sig.Vout;
+      scopeWriteIdx = (scopeWriteIdx+1) % SCOPE_SAMPLES;
+    }
+  }
+
+  // Update visuals
+  updateDiodeVisuals(sig.diodeStates);
+  updateParticlesVisual(sig.conducting);
+  currentModule?.particles.forEach(p=>updateParticles(p, state.theta, sig.conducting));
+
+  // AC source pulse
+  if(currentModule?.ac?.userData?.ring){
+    const pulse = 0.3 + 0.3*Math.abs(Math.sin(state.theta));
+    currentModule.ac.userData.ring.material.emissiveIntensity = pulse;
+  }
+
+  // Phase indicator
+  updatePhaseIndicator(sig.Vin);
+
+  // Readouts (update less frequently)
+  if(frameCount % 5 === 0){
+    updateReadouts(sig.Vin, sig.Vout);
+  }
+
+  // Render
+  controls.update();
+  renderer.render(scene, camera);
+  drawScope();
+}
+
+/* ============================================================
+   UI EVENT HANDLERS
+============================================================ */
+document.querySelectorAll('.module-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.module-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    state.module = btn.dataset.module;
+    const titles = {half:'Half-Wave Rectifier', center:'Center-Tapped Full-Wave', bridge:'Bridge Rectifier'};
+    const descs = {
+      half:'Single PN-junction diode in series with AC source & load',
+      center:'Center-tapped transformer feeding two antiparallel diodes',
+      bridge:'Four-diode diamond bridge configuration'
+    };
+    document.getElementById('sceneTitle').textContent = titles[state.module];
+    document.getElementById('sceneDesc').textContent = descs[state.module];
+    if(state.module === 'half') buildHalfWave();
+    else if(state.module === 'center') buildCenterTapped();
+    else buildBridge();
+    updateInfoCard();
+    // reset scope
+    scopeData.vin.fill(0);
+    scopeData.vout.fill(0);
+  });
+});
+
+document.getElementById('vmSlider').addEventListener('input', e=>{
+  state.Vm = parseFloat(e.target.value);
+  document.getElementById('vmVal').textContent = state.Vm.toFixed(1)+' V';
+  updateFormulas();
+});
+document.getElementById('freqSlider').addEventListener('input', e=>{
+  state.freq = parseFloat(e.target.value);
+  document.getElementById('freqVal').textContent = state.freq.toFixed(1)+' Hz';
+});
+document.getElementById('rlSlider').addEventListener('input', e=>{
+  state.RL = parseFloat(e.target.value);
+  document.getElementById('rlVal').textContent = state.RL>=1000 ? (state.RL/1000).toFixed(1)+' kΩ' : state.RL+' Ω';
+});
+document.getElementById('trSlider').addEventListener('input', e=>{
+  state.tr = parseFloat(e.target.value);
+  document.getElementById('trVal').textContent = `1:${state.tr.toFixed(1)}`;
+  updateFormulas();
+});
+
+document.querySelectorAll('.toggle-group button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.toggle-group button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    state.diodeDrop = parseFloat(btn.dataset.drop);
+    updateFormulas();
+  });
+});
+
+document.getElementById('playPause').addEventListener('click', e=>{
+  state.playing = !state.playing;
+  e.target.textContent = state.playing ? '⏸ Pause' : '▶ Play';
+  e.target.classList.toggle('playing', state.playing);
+});
+document.getElementById('stepFwd').addEventListener('click', ()=>{
+  state.theta += Math.PI/20;
+});
+document.getElementById('stepBack').addEventListener('click', ()=>{
+  state.theta -= Math.PI/20;
+});
+document.getElementById('reset').addEventListener('click', ()=>{
+  state.theta = 0;
+  scopeData.vin.fill(0);
+  scopeData.vout.fill(0);
+});
+
+/* ============================================================
+   INIT
+============================================================ */
+function init(){
+  resize();
+  buildHalfWave();
+  updateInfoCard();
+  updateFormulas();
+  requestAnimationFrame(animate);
+}
+
+// Wait for KaTeX
+function waitForKatex(){
+  if(window.katex){ init(); }
+  else { setTimeout(waitForKatex, 50); }
+}
+waitForKatex();
+
+</script>
+</body>
+</html>

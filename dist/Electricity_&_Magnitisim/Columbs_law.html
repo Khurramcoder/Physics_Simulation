@@ -1,0 +1,1328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Coulomb — An Electrostatics Field Lab</title>
+
+<!-- Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<!-- Tailwind -->
+<script src="https://cdn.tailwindcss.com"></script>
+
+<!-- KaTeX -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+<!-- Three.js import map -->
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<style>
+  :root{
+    --bg-void:#05070d;
+    --bg-panel: rgba(13,18,32,0.62);
+    --bg-panel-solid:#0b0f1c;
+    --line: rgba(148,178,220,0.14);
+    --pos: #29e3e6;
+    --pos-soft: rgba(41,227,230,0.16);
+    --neg: #ff4fa3;
+    --neg-soft: rgba(255,79,163,0.16);
+    --neutral: #f7b955;
+    --neutral-soft: rgba(247,185,85,0.14);
+    --text-hi: #eaf2ff;
+    --text-mid: #9fb0cc;
+    --text-low: #5c6a87;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0; padding:0; height:100%; background:var(--bg-void);
+    color:var(--text-hi);
+    font-family:'Inter',sans-serif;
+    overflow:hidden;
+  }
+  .font-display{font-family:'Space Grotesk',sans-serif;}
+  .font-mono{font-family:'JetBrains Mono',monospace;}
+
+  /* faint drifting field-grid backdrop */
+  body::before{
+    content:'';
+    position:fixed; inset:0; z-index:0; pointer-events:none;
+    background-image:
+      radial-gradient(circle at 18% 22%, rgba(41,227,230,0.05), transparent 40%),
+      radial-gradient(circle at 82% 78%, rgba(255,79,163,0.05), transparent 42%);
+  }
+
+  #viewport-wrap{ position:absolute; inset:0; z-index:1; }
+  #viewport{ width:100%; height:100%; display:block; }
+
+  .glass{
+    background:var(--bg-panel);
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    border:1px solid var(--line);
+  }
+
+  ::-webkit-scrollbar{ width:6px; height:6px; }
+  ::-webkit-scrollbar-track{ background:transparent; }
+  ::-webkit-scrollbar-thumb{ background:rgba(148,178,220,0.25); border-radius:4px; }
+
+  /* nav pills */
+  .tab-btn{
+    display:flex; align-items:center; gap:8px;
+    padding:9px 14px; border-radius:999px;
+    font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:.04em;
+    color:var(--text-mid); white-space:nowrap; cursor:pointer;
+    border:1px solid transparent; transition:all .25s ease;
+  }
+  .tab-btn:hover{ color:var(--text-hi); background:rgba(255,255,255,0.04); }
+  .tab-btn.active{
+    color:var(--text-hi); background:rgba(41,227,230,0.09);
+    border-color:rgba(41,227,230,0.35);
+    box-shadow:0 0 0 1px rgba(41,227,230,0.08), 0 0 18px -4px rgba(41,227,230,0.35);
+  }
+  .tab-led{ width:6px; height:6px; border-radius:50%; background:var(--text-low); box-shadow:0 0 0 rgba(0,0,0,0); transition:all .25s ease; }
+  .tab-btn.active .tab-led{ background:var(--pos); box-shadow:0 0 8px 1px var(--pos); }
+
+  /* slider */
+  input[type=range]{
+    -webkit-appearance:none; appearance:none; width:100%; height:3px;
+    background:linear-gradient(90deg, var(--pos), rgba(148,178,220,0.15));
+    border-radius:2px; outline:none;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none; appearance:none;
+    width:14px; height:14px; border-radius:50%;
+    background:var(--text-hi);
+    border:2px solid var(--pos);
+    cursor:pointer; box-shadow:0 0 10px rgba(41,227,230,0.5);
+    margin-top:-5.5px;
+  }
+  input[type=range]::-moz-range-thumb{
+    width:14px; height:14px; border-radius:50%;
+    background:var(--text-hi); border:2px solid var(--pos); cursor:pointer;
+  }
+  input[type=range].neg-slider::-webkit-slider-thumb{ border-color:var(--neg); box-shadow:0 0 10px rgba(255,79,163,0.5);}
+  input[type=range].neg-slider{ background:linear-gradient(90deg, var(--neg), rgba(148,178,220,0.15)); }
+
+  .btn{
+    font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:.03em;
+    padding:8px 12px; border-radius:8px; border:1px solid var(--line);
+    color:var(--text-mid); background:rgba(255,255,255,0.03); cursor:pointer;
+    transition:all .2s ease;
+  }
+  .btn:hover{ color:var(--text-hi); border-color:rgba(41,227,230,0.4); background:rgba(41,227,230,0.06); }
+  .btn-pos{ border-color:rgba(41,227,230,0.35); color:var(--pos); }
+  .btn-pos:hover{ background:var(--pos-soft); }
+  .btn-neg{ border-color:rgba(255,79,163,0.35); color:var(--neg); }
+  .btn-neg:hover{ background:var(--neg-soft); }
+
+  .sidebar-scroll{ scrollbar-gutter:stable; }
+
+  .readout{ font-family:'JetBrains Mono',monospace; }
+
+  .panel-section{ border-top:1px solid var(--line); }
+
+  .step-dot{ width:8px; height:8px; border-radius:50%; background:rgba(148,178,220,0.2); border:1px solid var(--line); cursor:pointer; transition:all .2s ease;}
+  .step-dot.active{ background:var(--pos); box-shadow:0 0 8px var(--pos); }
+  .step-dot.done{ background:rgba(41,227,230,0.35); }
+
+  .fade-in{ animation:fadeIn .4s ease both; }
+  @keyframes fadeIn{ from{ opacity:0; transform:translateY(4px);} to{opacity:1; transform:translateY(0);} }
+
+  @media (prefers-reduced-motion: reduce){
+    .fade-in{ animation:none; }
+  }
+
+  .katex{ font-size: 0.95em; color: var(--text-hi); }
+  .katex-display{ margin: 0.4em 0; }
+
+  .tooltip-dot{
+    position:relative; display:inline-flex; width:14px; height:14px; border-radius:50%;
+    border:1px solid var(--line); color:var(--text-low); font-size:10px; align-items:center; justify-content:center;
+    cursor:help;
+  }
+  .tooltip-dot:hover .tooltip-box{ opacity:1; visibility:visible; transform:translateY(0); }
+  .tooltip-box{
+    position:absolute; bottom:calc(100% + 8px); left:50%; transform:translateX(-50%) translateY(4px);
+    width:210px; padding:10px 12px; border-radius:8px; font-family:'Inter',sans-serif; font-size:11px;
+    line-height:1.4; color:var(--text-mid); background:var(--bg-panel-solid); border:1px solid var(--line);
+    opacity:0; visibility:hidden; transition:all .18s ease; z-index:50; pointer-events:none;
+  }
+</style>
+</head>
+<body>
+
+  <!-- 3D VIEWPORT -->
+  <div id="viewport-wrap">
+    <canvas id="viewport"></canvas>
+  </div>
+
+  <!-- TOP-LEFT BRAND / MODULE TITLE -->
+  <div class="fixed top-5 left-5 z-20 pointer-events-none">
+    <div class="font-display text-lg tracking-tight text-[var(--text-hi)]">Coulomb<span style="color:var(--pos)">·</span>Lab</div>
+    <div id="module-subtitle" class="font-mono text-[10px] tracking-widest text-[var(--text-low)] uppercase mt-0.5">Electrostatics Field Simulator</div>
+  </div>
+
+  <!-- FLOATING TAB NAV -->
+  <div id="tab-nav" class="fixed top-5 left-1/2 -translate-x-1/2 z-30 glass rounded-full px-1.5 py-1.5 flex gap-1 max-w-[94vw] overflow-x-auto"></div>
+
+  <!-- WALKTHROUGH TOGGLE -->
+  <button id="walkthrough-btn" class="fixed top-5 right-[380px] z-30 tab-btn glass rounded-full" style="display:none;">
+    <span class="tab-led"></span> guide
+  </button>
+
+  <!-- RIGHT SIDEBAR -->
+  <div id="sidebar" class="fixed top-0 right-0 z-20 h-full w-full sm:w-[380px] glass sm:border-l sm:border-y-0 sm:border-r-0 flex flex-col">
+    <div class="px-6 pt-20 pb-3 panel-section-none">
+      <h1 id="panel-title" class="font-display text-xl text-[var(--text-hi)]"></h1>
+      <p id="panel-desc" class="text-[12px] text-[var(--text-mid)] mt-1.5 leading-relaxed"></p>
+    </div>
+    <div id="panel-body" class="flex-1 overflow-y-auto sidebar-scroll px-6 pb-8 space-y-5"></div>
+  </div>
+
+  <!-- MOBILE TOGGLE -->
+  <button id="mobile-sidebar-toggle" class="fixed bottom-5 right-5 z-40 sm:hidden glass rounded-full w-12 h-12 flex items-center justify-center text-[var(--pos)]">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+  </button>
+
+  <!-- ONBOARDING / WALKTHROUGH TOOLTIP LAYER -->
+  <div id="walkthrough-layer" class="fixed inset-0 z-50 pointer-events-none"></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* ================= CONSTANTS ================= */
+const K_E = 8.99e9;
+const K_G = 6.674e-11;
+const E_CHARGE = 1.6e-19;
+const COLOR_POS = 0x29e3e6;
+const COLOR_NEG = 0xff4fa3;
+const COLOR_NEUTRAL = 0xf7b955;
+
+/* ================= RENDERER / SCENE ================= */
+const canvas = document.getElementById('viewport');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x05070d, 0.04);
+
+const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 300);
+camera.position.set(6.5, 4, 9);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.minDistance = 2;
+controls.maxDistance = 45;
+
+scene.add(new THREE.AmbientLight(0x8899cc, 0.55));
+const keyLight = new THREE.PointLight(0x99ddff, 1.1, 80);
+keyLight.position.set(9, 11, 7);
+scene.add(keyLight);
+const rimLight = new THREE.PointLight(0xff4fa3, 0.35, 80);
+rimLight.position.set(-9, -4, -7);
+scene.add(rimLight);
+
+const grid = new THREE.GridHelper(34, 34, 0x1c2740, 0x111926);
+grid.position.y = -2.6;
+scene.add(grid);
+
+function makeStarfield() {
+  const geo = new THREE.BufferGeometry();
+  const N = 700;
+  const pos = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) {
+    const r = 32 + Math.random() * 45;
+    const theta = Math.random() * Math.PI * 2;
+    const phi = Math.acos(Math.random() * 2 - 1);
+    pos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+    pos[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+    pos[i * 3 + 2] = r * Math.cos(phi);
+  }
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const mat = new THREE.PointsMaterial({ color: 0x445069, size: 0.07, sizeAttenuation: true });
+  return new THREE.Points(geo, mat);
+}
+scene.add(makeStarfield());
+
+const sceneRoot = new THREE.Group();
+scene.add(sceneRoot);
+
+function clearGroup(g) {
+  while (g.children.length) {
+    const obj = g.children.pop();
+    obj.traverse(o => {
+      if (o.geometry) o.geometry.dispose();
+      if (o.material) {
+        (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => {
+          if (m.map) m.map.dispose();
+          m.dispose();
+        });
+      }
+    });
+  }
+}
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+/* ================= HELPERS ================= */
+function makeTextSprite(text, opts = {}) {
+  const { color = '#eaf2ff', size = 64, weight = 600 } = opts;
+  const c = document.createElement('canvas');
+  const ctx = c.getContext('2d');
+  const padding = 16;
+  ctx.font = `${weight} ${size}px 'JetBrains Mono', monospace`;
+  const w = Math.ceil(ctx.measureText(text).width) + padding * 2;
+  c.width = w; c.height = size + padding * 2;
+  ctx.font = `${weight} ${size}px 'JetBrains Mono', monospace`;
+  ctx.fillStyle = color;
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, padding, c.height / 2);
+  const tex = new THREE.CanvasTexture(c);
+  tex.minFilter = THREE.LinearFilter;
+  const mat = new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true });
+  const sprite = new THREE.Sprite(mat);
+  const scale = 0.013;
+  sprite.scale.set(c.width * scale, c.height * scale, 1);
+  sprite.renderOrder = 999;
+  return sprite;
+}
+
+function chargeColor(q) { return q >= 0 ? COLOR_POS : COLOR_NEG; }
+
+function createChargeSphere(q, radius = 0.42) {
+  const color = chargeColor(q);
+  const geo = new THREE.SphereGeometry(radius, 32, 32);
+  const mat = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.55, metalness: 0.25, roughness: 0.35 });
+  const mesh = new THREE.Mesh(geo, mat);
+  const glow = new THREE.PointLight(color, 0.9, 7);
+  mesh.add(glow);
+  const sign = makeTextSprite(q >= 0 ? '+' : '\u2212', { color: '#05070d', size: 60, weight: 700 });
+  sign.position.set(0, 0, radius + 0.02);
+  sign.scale.multiplyScalar(0.5);
+  mesh.add(sign);
+  mesh.userData.charge = q;
+  return mesh;
+}
+
+function makeArrow(dir, origin, length, color, headScale = 1) {
+  const d = dir.clone();
+  if (d.lengthSq() < 1e-9) d.set(1, 0, 0); else d.normalize();
+  const len = Math.max(length, 0.0001);
+  const headLength = Math.min(len * 0.35, Math.max(0.16, len * 0.22)) * headScale;
+  const headWidth = headLength * 0.5;
+  const arrow = new THREE.ArrowHelper(d, origin, len, color, headLength, headWidth);
+  return arrow;
+}
+
+function fmt(n, digits = 3) {
+  if (!isFinite(n)) return '—';
+  const abs = Math.abs(n);
+  if (abs !== 0 && (abs >= 1e5 || abs < 1e-4)) return n.toExponential(2);
+  return n.toFixed(digits);
+}
+
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+/* =====================================================================
+   MODULE 3 — COULOMB VS GRAVITATIONAL FORCE
+===================================================================== */
+const m3 = {
+  q1: 6, q2: -6, m1: 40, m2: 40, r: 4,
+  group: new THREE.Group(),
+  init() {
+    clearGroup(sceneRoot);
+    sceneRoot.add(this.group);
+    clearGroup(this.group);
+    camera.position.set(7, 3.4, 9);
+    controls.target.set(0, 0, 0);
+    this.rLine = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+      new THREE.LineDashedMaterial({ color: 0x5c6a87, dashSize: 0.15, gapSize: 0.1 })
+    );
+    this.group.add(this.rLine);
+    this.sphere1 = createChargeSphere(this.q1, 0.5);
+    this.sphere2 = createChargeSphere(this.q2, 0.5);
+    this.group.add(this.sphere1, this.sphere2);
+    this.mLabel1 = makeTextSprite(`m1=${this.m1}kg`, { color: '#f7b955', size: 30 });
+    this.mLabel2 = makeTextSprite(`m2=${this.m2}kg`, { color: '#f7b955', size: 30 });
+    this.group.add(this.mLabel1, this.mLabel2);
+    this.arrowGroup = new THREE.Group();
+    this.group.add(this.arrowGroup);
+    this.update(true);
+  },
+  positions() {
+    const half = clamp(this.r, 1, 10) * 0.42;
+    return [new THREE.Vector3(-half, 0, 0), new THREE.Vector3(half, 0, 0)];
+  },
+  compute() {
+    const Fe = K_E * Math.abs(this.q1 * 1e-6 * this.q2 * 1e-6) / (this.r * this.r);
+    const Fg = K_G * Math.abs(this.m1 * this.m2) / (this.r * this.r);
+    const attractive = (this.q1 * this.q2) < 0;
+    return { Fe, Fg, ratio: Fe / Fg, attractive };
+  },
+  update(rebuild = false) {
+    const [p1, p2] = this.positions();
+    const scale1 = 0.36 + 0.22 * Math.log10(this.m1 + 1) / 3;
+    const scale2 = 0.36 + 0.22 * Math.log10(this.m2 + 1) / 3;
+    if (rebuild || this.sphere1.userData.charge !== this.q1 || this._lastScale1 !== scale1) {
+      this.group.remove(this.sphere1);
+      this.sphere1 = createChargeSphere(this.q1, scale1);
+      this.group.add(this.sphere1);
+      this._lastScale1 = scale1;
+    }
+    if (rebuild || this.sphere2.userData.charge !== this.q2 || this._lastScale2 !== scale2) {
+      this.group.remove(this.sphere2);
+      this.sphere2 = createChargeSphere(this.q2, scale2);
+      this.group.add(this.sphere2);
+      this._lastScale2 = scale2;
+    }
+    this.sphere1.position.copy(p1);
+    this.sphere2.position.copy(p2);
+    if (rebuild || this._lastM1 !== this.m1) {
+      this.group.remove(this.mLabel1);
+      this.mLabel1 = makeTextSprite(`m1=${this.m1}kg`, { color: '#f7b955', size: 30 });
+      this.group.add(this.mLabel1);
+      this._lastM1 = this.m1;
+    }
+    if (rebuild || this._lastM2 !== this.m2) {
+      this.group.remove(this.mLabel2);
+      this.mLabel2 = makeTextSprite(`m2=${this.m2}kg`, { color: '#f7b955', size: 30 });
+      this.group.add(this.mLabel2);
+      this._lastM2 = this.m2;
+    }
+    this.mLabel1.position.copy(p1).add(new THREE.Vector3(0, 0.85, 0));
+    this.mLabel2.position.copy(p2).add(new THREE.Vector3(0, 0.85, 0));
+    this.rLine.geometry.setFromPoints([p1, p2]);
+    this.rLine.computeLineDistances();
+
+    clearGroup(this.arrowGroup);
+    const { Fe, Fg, attractive } = this.compute();
+    const axis = p2.clone().sub(p1).normalize();
+    const dirOn2e = attractive ? axis.clone().negate() : axis.clone();
+    const dirOn1e = attractive ? axis.clone() : axis.clone().negate();
+    const eLen = clamp(0.5 + 1.8 * Math.pow(clamp(Fe / (K_E * 1e-10), 0, 1), 0.25), 0.4, 2.4);
+    const gLen = clamp(0.5 + 1.8 * Math.pow(clamp(Fg / (K_G * 100 * 100), 0, 1), 0.25), 0.4, 2.4);
+    const upOff = new THREE.Vector3(0, 0.15, 0);
+    const downOff = new THREE.Vector3(0, -0.15, 0);
+    this.arrowGroup.add(makeArrow(dirOn1e, p1.clone().add(upOff), eLen, 0x29e3e6));
+    this.arrowGroup.add(makeArrow(dirOn2e, p2.clone().add(upOff), eLen, 0x29e3e6));
+    this.arrowGroup.add(makeArrow(axis.clone().negate(), p1.clone().add(downOff), gLen, 0xf7b955));
+    this.arrowGroup.add(makeArrow(axis.clone(), p2.clone().add(downOff), gLen, 0xf7b955));
+    const legend = makeTextSprite('cyan=Fe  gold=Fg', { color: '#9fb0cc', size: 26 });
+    legend.position.set(0, -1.6, 0);
+    this.arrowGroup.add(legend);
+
+    this.refreshReadouts(Fe, Fg);
+  },
+  refreshReadouts(Fe, Fg) {
+    const setEl = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    setEl('m3-fe', `${fmt(Fe, 4)} N`);
+    setEl('m3-fg', `${fmt(Fg, 4)} N`);
+    const ratio = Fe / Fg;
+    setEl('m3-ratio', isFinite(ratio) ? `${ratio.toExponential(3)} ×` : '—');
+  }
+};
+
+/* =====================================================================
+   MODULE 4 — QUARKS & CHARGE QUANTIZATION
+===================================================================== */
+const m4 = {
+  particle: 'proton',
+  n: 3,
+  group: new THREE.Group(),
+  init() {
+    clearGroup(sceneRoot);
+    sceneRoot.add(this.group);
+    camera.position.set(5.5, 3.2, 6.5);
+    controls.target.set(0, 0, 0);
+    this.build();
+  },
+  build() {
+    clearGroup(this.group);
+    const quarkDefs = this.particle === 'proton'
+      ? [{ t: 'u', q: 2 / 3 }, { t: 'u', q: 2 / 3 }, { t: 'd', q: -1 / 3 }]
+      : [{ t: 'u', q: 2 / 3 }, { t: 'd', q: -1 / 3 }, { t: 'd', q: -1 / 3 }];
+    const R = 1.05;
+    const positions = quarkDefs.map((_, i) => {
+      const a = (i / 3) * Math.PI * 2 - Math.PI / 2;
+      return new THREE.Vector3(Math.cos(a) * R, Math.sin(a) * R * 0.6, Math.sin(a * 1.3) * 0.5);
+    });
+    this.quarkMeshes = [];
+    quarkDefs.forEach((qd, i) => {
+      const color = qd.t === 'u' ? COLOR_POS : COLOR_NEG;
+      const geo = new THREE.SphereGeometry(0.34, 28, 28);
+      const mat = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.6, metalness: 0.3, roughness: 0.3 });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.copy(positions[i]);
+      const label = makeTextSprite(`${qd.t} ${qd.q > 0 ? '+' : ''}${qd.q.toFixed(2)}e`, { color: '#eaf2ff', size: 26 });
+      label.position.copy(positions[i]).add(new THREE.Vector3(0, 0.55, 0));
+      this.group.add(mesh, label);
+      this.quarkMeshes.push(mesh);
+    });
+    // gluon field lines connecting all pairs
+    this.gluonLines = [];
+    for (let i = 0; i < positions.length; i++) {
+      for (let j = i + 1; j < positions.length; j++) {
+        const curve = new THREE.CatmullRomCurve3([
+          positions[i], positions[i].clone().lerp(positions[j], 0.5).add(new THREE.Vector3(0, 0, 0.25 * (i+j))), positions[j]
+        ]);
+        const tubeGeo = new THREE.TubeGeometry(curve, 20, 0.035, 8, false);
+        const tubeMat = new THREE.MeshBasicMaterial({ color: 0xf7b955, transparent: true, opacity: 0.55 });
+        const tube = new THREE.Mesh(tubeGeo, tubeMat);
+        this.group.add(tube);
+        this.gluonLines.push(tube);
+      }
+    }
+    const totalQ = quarkDefs.reduce((s, q) => s + q.q, 0);
+    const setEl = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    setEl('m4-total', `${totalQ >= 0 ? '+' : ''}${totalQ.toFixed(2)}e`);
+    const eqEl = document.getElementById('m4-eq');
+    if (eqEl && window.katex) {
+      const sumStr = quarkDefs.map(q => `${q.q > 0 ? '+' : ''}${q.t==='u'?'\\tfrac{2}{3}':'-\\tfrac{1}{3}'}e`).join(' ');
+      katex.render(`${this.particle === 'proton' ? 'u+u+d' : 'u+d+d'} = ${sumStr} = ${totalQ >= 0 ? '+' : ''}${totalQ.toFixed(2)}e`, eqEl, { throwOnError: false, displayMode: true });
+    }
+    this.buildQuantization();
+  },
+  buildQuantization() {
+    const setEl = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    const q = this.n * E_CHARGE;
+    setEl('m4-n-val', String(this.n));
+    setEl('m4-q-val', `${fmt(q, 3)} C`);
+    const eqEl = document.getElementById('m4-quant-eq');
+    if (eqEl && window.katex) {
+      katex.render(`q = ne = (${this.n})(1.6\\times10^{-19}\\text{C}) = ${fmt(q,3)}\\,\\text{C}`, eqEl, { throwOnError: false, displayMode: true });
+    }
+  },
+  update(t) {
+    if (this.gluonLines) this.gluonLines.forEach((g, i) => { g.material.opacity = 0.35 + 0.3 * Math.sin(t * 2 + i); });
+    if (this.group) this.group.rotation.y = t * 0.15;
+  }
+};
+
+/* =====================================================================
+   MODULE 5 — XEROGRAPHY (REAL-WORLD APPLICATION)
+===================================================================== */
+const m5 = {
+  step: 0,
+  steps: [
+    { title: '1 · Charging', desc: 'A corona wire uniformly deposits a positive electrostatic charge across the photoconductive selenium-coated drum surface, in total darkness.' },
+    { title: '2 · Exposure', desc: 'A lens projects the image of the document onto the drum. Light striking the drum makes selenium conductive there, so charge drains away — leaving positive charge only where the original was dark (the text/image areas).' },
+    { title: '3 · Toning', desc: 'Negatively charged dry toner powder is dusted over the drum. Coulomb attraction pulls the negative toner particles onto the still-positively-charged (image) regions only.' },
+    { title: '4 · Transfer & Fusing', desc: 'A stronger positive charge behind the paper attracts the negative toner off the drum and onto the page. Heated fuser rollers then melt the toner, permanently bonding the image to the paper.' }
+  ],
+  group: new THREE.Group(),
+  init() {
+    clearGroup(sceneRoot);
+    sceneRoot.add(this.group);
+    camera.position.set(6, 3, 7.5);
+    controls.target.set(0, 0, 0);
+    this.build();
+  },
+  build() {
+    clearGroup(this.group);
+    const drumGeo = new THREE.CylinderGeometry(1.3, 1.3, 2.6, 40, 1, true);
+    const drumMat = new THREE.MeshStandardMaterial({ color: 0x2a3550, metalness: 0.6, roughness: 0.35, side: THREE.DoubleSide });
+    const drum = new THREE.Mesh(drumGeo, drumMat);
+    drum.rotation.z = Math.PI / 2;
+    this.group.add(drum);
+    this.drum = drum;
+
+    // charge dots ring on drum surface
+    this.chargeDots = [];
+    const N = 24;
+    for (let i = 0; i < N; i++) {
+      const a = (i / N) * Math.PI * 2;
+      const isImageRegion = (i % 6 < 2); // pattern representing "text" areas
+      const pos = new THREE.Vector3(Math.cos(a) * 1.34, Math.sin(a) * 1.34, (Math.random() - 0.5) * 2.2);
+      const dot = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), new THREE.MeshBasicMaterial({ color: COLOR_POS }));
+      dot.position.copy(pos);
+      dot.userData.isImage = isImageRegion;
+      dot.userData.baseColor = COLOR_POS;
+      this.drum.add(dot);
+      this.chargeDots.push(dot);
+    }
+
+    // light source (step 2)
+    this.lightRays = new THREE.Group();
+    for (let i = -2; i <= 2; i++) {
+      const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 3.2, i * 0.4), new THREE.Vector3(0, 1.4, i * 0.4)]);
+      const mat = new THREE.LineBasicMaterial({ color: 0xfff2b0, transparent: true, opacity: 0.7 });
+      this.lightRays.add(new THREE.Line(geo, mat));
+    }
+    this.group.add(this.lightRays);
+
+    // paper (step 4)
+    const paperGeo = new THREE.PlaneGeometry(2, 2.8);
+    const paperMat = new THREE.MeshStandardMaterial({ color: 0xeef3fb, side: THREE.DoubleSide, roughness: 0.9 });
+    this.paper = new THREE.Mesh(paperGeo, paperMat);
+    this.paper.position.set(3.2, 0, 0);
+    this.paper.rotation.y = Math.PI / 2;
+    this.group.add(this.paper);
+
+    // toner particles
+    this.tonerGroup = new THREE.Group();
+    this.group.add(this.tonerGroup);
+
+    // rollers (step 4)
+    const rollerGeo = new THREE.CylinderGeometry(0.22, 0.22, 2.6, 16);
+    const rollerMat = new THREE.MeshStandardMaterial({ color: 0x7a2540, metalness: 0.5, roughness: 0.4 });
+    this.rollerTop = new THREE.Mesh(rollerGeo, rollerMat);
+    this.rollerTop.rotation.z = Math.PI / 2;
+    this.rollerTop.position.set(4.6, 0.5, 0);
+    this.rollerBottom = this.rollerTop.clone();
+    this.rollerBottom.position.set(4.6, -0.5, 0);
+    this.group.add(this.rollerTop, this.rollerBottom);
+
+    this.applyStep();
+  },
+  applyStep() {
+    const s = this.step;
+    this.lightRays.visible = (s === 1);
+    this.paper.visible = (s === 3);
+    this.rollerTop.visible = (s === 3);
+    this.rollerBottom.visible = (s === 3);
+    this.tonerGroup.visible = (s >= 2);
+    clearGroup(this.tonerGroup);
+
+    this.chargeDots.forEach(dot => {
+      let visible = true, color = COLOR_POS;
+      if (s === 0) { visible = true; color = COLOR_POS; }
+      else if (s === 1) { visible = dot.userData.isImage; color = COLOR_POS; }
+      else if (s >= 2) { visible = dot.userData.isImage; color = COLOR_POS; }
+      dot.visible = visible;
+      dot.material.color.setHex(color);
+      if (s >= 2 && dot.userData.isImage) {
+        const worldPos = new THREE.Vector3();
+        dot.getWorldPosition(worldPos);
+        const toner = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 6), new THREE.MeshBasicMaterial({ color: COLOR_NEG }));
+        toner.position.copy(worldPos).add(new THREE.Vector3((Math.random()-0.5)*0.06, (Math.random()-0.5)*0.06, 0.06));
+        if (s === 3) {
+          toner.position.x = this.paper.position.x - 0.02;
+          toner.position.z = worldPos.z;
+          toner.position.y = worldPos.y * 0.9;
+        }
+        this.tonerGroup.add(toner);
+      }
+    });
+
+    const setEl = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    setEl('m5-step-title', this.steps[s].title);
+    setEl('m5-step-desc', this.steps[s].desc);
+    document.querySelectorAll('.m5-dot').forEach((d, i) => {
+      d.classList.toggle('active', i === s);
+      d.classList.toggle('done', i < s);
+    });
+    const prevBtn = document.getElementById('m5-prev');
+    const nextBtn = document.getElementById('m5-next');
+    if (prevBtn) prevBtn.disabled = s === 0;
+    if (nextBtn) nextBtn.disabled = s === this.steps.length - 1;
+    if (prevBtn) prevBtn.style.opacity = s === 0 ? 0.35 : 1;
+    if (nextBtn) nextBtn.style.opacity = s === this.steps.length - 1 ? 0.35 : 1;
+  },
+  update(t) {
+    if (this.drum) this.drum.rotation.x = Math.sin(t * 0.3) * 0.06;
+    if (this.lightRays.visible) {
+      this.lightRays.children.forEach((l, i) => { l.material.opacity = 0.4 + 0.4 * Math.abs(Math.sin(t * 3 + i)); });
+    }
+  }
+};
+
+/* =====================================================================
+   TAB CONFIG
+===================================================================== */
+const TABS = [
+  { id: 'coulomb', label: 'Coulomb & Vectors', title: "Coulomb's Law", desc: 'Two point charges, one inverse-square law. Drag the sliders to watch the mutual force pair respond in real time.' },
+  { id: 'superposition', label: 'Superposition', title: 'Principle of Superposition', desc: 'Every surrounding charge pulls or pushes q1 independently — drag charges in the viewport and watch the net vector assemble.' },
+  { id: 'gravity', label: 'Electric vs. Gravity', title: 'Electrostatic vs. Gravitational Force', desc: 'Same 1/r² shape, wildly different strength. Compare the two fundamental forces side by side.' },
+  { id: 'quarks', label: 'Quarks & Quantization', title: 'Charge Quantization & the Quark Model', desc: 'Charge comes in indivisible packets of e — except inside protons and neutrons, where fractional quark charges sum to whole numbers.' },
+  { id: 'xerography', label: 'Xerography', title: 'Real-World Application: Xerography', desc: 'Photocopiers are electrostatics made visible. Step through the four-stage charge-transfer process.' }
+];
+let activeTabId = 'coulomb';
+
+function tooltip(text) {
+  return `<span class="tooltip-dot ml-1">?<span class="tooltip-box">${text}</span></span>`;
+}
+
+function sliderRow({ id, label, min, max, step, value, unit, neg = false, tip = '' }) {
+  return `
+  <div>
+    <div class="flex items-center justify-between mb-1.5">
+      <label class="text-[11px] font-mono text-[var(--text-mid)] flex items-center">${label}${tip ? tooltip(tip) : ''}</label>
+      <span id="${id}-val" class="text-[11px] font-mono text-[var(--text-hi)]">${value}${unit}</span>
+    </div>
+    <input type="range" id="${id}" class="${neg ? 'neg-slider' : ''}" min="${min}" max="${max}" step="${step}" value="${value}">
+  </div>`;
+}
+
+/* ---------- sidebar builders per tab ---------- */
+function sidebarCoulomb() {
+  return `
+    <div class="space-y-4">
+      ${sliderRow({ id: 'm1-q1', label: 'Charge q1 (µC)', min: -10, max: 10, step: 0.5, value: m1.q1, unit: 'µC', tip: 'Positive charges glow cyan, negative charges glow magenta.' })}
+      ${sliderRow({ id: 'm1-q2', label: 'Charge q2 (µC)', min: -10, max: 10, step: 0.5, value: m1.q2, unit: 'µC', neg: m1.q2 < 0 })}
+      ${sliderRow({ id: 'm1-r', label: 'Distance r (m)', min: 1, max: 10, step: 0.1, value: m1.r, unit: 'm' })}
+      <div>
+        <label class="text-[11px] font-mono text-[var(--text-mid)] mb-1.5 block">Medium / Permittivity ${tooltip('Placing the charges in a dielectric medium reduces the effective force by dividing k by the relative permittivity εᵣ.')}</label>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button data-medium="vacuum" class="medium-btn btn ${m1.medium==='vacuum'?'btn-pos':''}">Vacuum</button>
+          <button data-medium="oil" class="medium-btn btn ${m1.medium==='oil'?'btn-pos':''}">Oil</button>
+          <button data-medium="water" class="medium-btn btn ${m1.medium==='water'?'btn-pos':''}">Water</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-section pt-4 space-y-2.5">
+      <div class="text-[10px] font-mono uppercase tracking-widest text-[var(--text-low)]">Live Readout</div>
+      <div class="flex justify-between items-baseline">
+        <span class="text-[11px] font-mono text-[var(--text-mid)]">Force magnitude</span>
+        <span id="m1-force-val" class="text-lg font-display text-[var(--text-hi)]"></span>
+      </div>
+      <div id="m1-nature" class="text-[11px] font-mono tracking-wide"></div>
+      <div id="m1-verify" class="text-[10.5px] font-mono text-[var(--text-low)]"></div>
+      <div id="m1-eq" class="pt-1 overflow-x-auto"></div>
+    </div>
+
+    <div class="panel-section pt-4">
+      <div class="text-[10px] font-mono uppercase tracking-widest text-[var(--text-low)] mb-2">Force vs. Distance</div>
+      <div class="h-40"><canvas id="m1-chart"></canvas></div>
+    </div>`;
+}
+
+function sidebarSuperposition() {
+  return `
+    <div class="space-y-4">
+      ${sliderRow({ id: 'm2-testq', label: 'Test charge q1 (µC)', min: -10, max: 10, step: 0.5, value: m2.testQ, unit: 'µC', tip: 'The gold vector shows the net force this fixed test charge experiences from every surrounding charge.' })}
+      <div class="grid grid-cols-2 gap-2">
+        <button id="m2-add-pos" class="btn btn-pos">+ Add positive</button>
+        <button id="m2-add-neg" class="btn btn-neg">+ Add negative</button>
+      </div>
+      <button id="m2-clear" class="btn w-full">Clear system</button>
+      <p class="text-[10.5px] text-[var(--text-low)] leading-relaxed">Drag any charge sphere in the 3D viewport to reposition it — the force vectors update live.</p>
+    </div>
+
+    <div class="panel-section pt-4 space-y-2.5">
+      <div class="text-[10px] font-mono uppercase tracking-widest text-[var(--text-low)]">Net Force on q1</div>
+      <div class="flex justify-between items-baseline">
+        <span class="text-[11px] font-mono text-[var(--text-mid)]">|F1| net</span>
+        <span id="m2-net" class="text-lg font-display text-[var(--gold,#f7b955)]" style="color:#f7b955"></span>
+      </div>
+      <div class="text-[10.5px] font-mono text-[var(--text-low)]">Charges in system: <span id="m2-count"></span></div>
+      <div id="m2-formula" class="pt-1 overflow-x-auto"></div>
+    </div>
+
+    <div class="panel-section pt-4">
+      <div class="text-[10px] font-mono uppercase tracking-widest text-[var(--text-low)] mb-2">Per-charge Contribution</div>
+      <div id="m2-breakdown"></div>
+    </div>`;
+}
+
+function sidebarGravity() {
+  return `
+    <div class="space-y-4">
+      <div class="text-[10px] font-mono uppercase tracking-widest text-[var(--text-low)]">Electric</div>
+      ${sliderRow({ id: 'm3-q1', label: 'q1 (µC)', min: -10, max: 10, step: 0.5, value: m3.q1, unit: 'µC' })}
+      ${sliderRow({ id: 'm3-q2', label: 'q2 (µC)', min: -10, max: 10, step: 0.5, value: m3.q2, unit: 'µC', neg: m3.q2 < 0 })}
+      <div class="text-[10px] font-mono uppercase tracking-widest text-[var(--text-low)] pt-2">Gravitational</div>
+      ${sliderRow({ id: 'm3-m1', label: 'm1 (kg)', min: 1, max: 100, step: 1, value: m3.m1, unit: 'kg' })}
+      ${sliderRow({ id: 'm3-m2', label: 'm2 (kg)', min: 1, max: 100, step: 1, value: m3.m2, unit: 'kg' })}
+      ${sliderRow({ id: 'm3-r', label: 'Distance r (m)', min: 1, max: 10, step: 0.1, value: m3.r, unit: 'm' })}
+    </div>
+
+    <div class="panel-section pt-4 space-y-2 text-[11px] font-mono">
+      <table class="w-full text-left">
+        <thead><tr class="text-[var(--text-low)] text-[10px] uppercase tracking-wide"><th class="pb-1.5">Property</th><th class="pb-1.5">Electric</th><th class="pb-1.5">Gravity</th></tr></thead>
+        <tbody class="text-[var(--text-mid)]">
+          <tr class="border-t border-[var(--line)]"><td class="py-1.5">Distance dependence</td><td>1/r²</td><td>1/r²</td></tr>
+          <tr class="border-t border-[var(--line)]"><td class="py-1.5">Constant</td><td style="color:#29e3e6">k = 8.99×10⁹</td><td style="color:#f7b955">G = 6.674×10⁻¹¹</td></tr>
+          <tr class="border-t border-[var(--line)]"><td class="py-1.5">Nature</td><td>Attract <em>or</em> repel</td><td>Attract only</td></tr>
+          <tr class="border-t border-[var(--line)]"><td class="py-1.5">Force now</td><td id="m3-fe" style="color:#29e3e6"></td><td id="m3-fg" style="color:#f7b955"></td></tr>
+        </tbody>
+      </table>
+      <div class="flex justify-between items-baseline pt-2">
+        <span class="text-[var(--text-mid)]">Fe / Fg ratio</span>
+        <span id="m3-ratio" class="text-[var(--text-hi)]"></span>
+      </div>
+      <p class="text-[10.5px] text-[var(--text-low)] leading-relaxed pt-1">At everyday charge/mass scales, the electric force overwhelms gravity by dozens of orders of magnitude — gravity only dominates at planetary scale because matter is charge-neutral overall.</p>
+    </div>`;
+}
+
+function sidebarQuarks() {
+  return `
+    <div class="space-y-4">
+      <div class="grid grid-cols-2 gap-2">
+        <button data-particle="proton" class="particle-btn btn ${m4.particle==='proton'?'btn-pos':''}">Proton (uud)</button>
+        <button data-particle="neutron" class="particle-btn btn ${m4.particle==='neutron'?'btn-pos':''}">Neutron (udd)</button>
+      </div>
+      <div class="text-[10.5px] text-[var(--text-low)] leading-relaxed">Up quark u = +⅔e (cyan) · Down quark d = −⅓e (magenta) · gold field lines represent the gluon color force binding them.</div>
+    </div>
+
+    <div class="panel-section pt-4 space-y-2">
+      <div class="text-[10px] font-mono uppercase tracking-widest text-[var(--text-low)]">Composite Charge</div>
+      <div id="m4-eq" class="overflow-x-auto"></div>
+      <div class="flex justify-between items-baseline pt-1">
+        <span class="text-[11px] font-mono text-[var(--text-mid)]">Total charge</span>
+        <span id="m4-total" class="text-lg font-display text-[var(--text-hi)]"></span>
+      </div>
+    </div>
+
+    <div class="panel-section pt-4 space-y-3">
+      <div class="text-[10px] font-mono uppercase tracking-widest text-[var(--text-low)]">Charge Quantization ${tooltip('All free charge is an integer multiple of the elementary charge e = 1.6×10⁻¹⁹ C.')}</div>
+      ${sliderRow({ id: 'm4-n', label: 'n (integer)', min: -5, max: 5, step: 1, value: m4.n, unit: '' })}
+      <div id="m4-quant-eq" class="overflow-x-auto"></div>
+    </div>`;
+}
+
+function sidebarXerography() {
+  return `
+    <div class="flex items-center justify-between mb-1">
+      <div class="flex gap-2">
+        ${m5.steps.map((s, i) => `<div class="step-dot m5-dot" data-step="${i}"></div>`).join('')}
+      </div>
+      <div class="flex gap-2">
+        <button id="m5-prev" class="btn px-2 py-1">◀</button>
+        <button id="m5-next" class="btn px-2 py-1">▶</button>
+      </div>
+    </div>
+    <div class="fade-in" key="${m5.step}">
+      <div id="m5-step-title" class="font-display text-base text-[var(--pos)] mt-3"></div>
+      <p id="m5-step-desc" class="text-[12px] text-[var(--text-mid)] leading-relaxed mt-2"></p>
+    </div>
+    <div class="panel-section pt-4 text-[10.5px] text-[var(--text-low)] leading-relaxed">
+      Legend — <span style="color:#29e3e6">cyan dots</span>: positive charge retained on the drum · <span style="color:#ff4fa3">magenta particles</span>: negatively charged toner attracted by Coulomb force to the remaining positive image regions.
+    </div>`;
+}
+
+const SIDEBAR_BUILDERS = {
+  coulomb: sidebarCoulomb,
+  superposition: sidebarSuperposition,
+  gravity: sidebarGravity,
+  quarks: sidebarQuarks,
+  xerography: sidebarXerography
+};
+
+/* ---------- wiring listeners after sidebar render ---------- */
+function wireCoulomb() {
+  const bind = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener('input', fn); };
+  bind('m1-q1', (e) => { m1.q1 = parseFloat(e.target.value); document.getElementById('m1-q1-val').textContent = m1.q1.toFixed(1) + 'µC'; m1.update(); });
+  bind('m1-q2', (e) => { m1.q2 = parseFloat(e.target.value); document.getElementById('m1-q2-val').textContent = m1.q2.toFixed(1) + 'µC'; e.target.classList.toggle('neg-slider', m1.q2 < 0); m1.update(); });
+  bind('m1-r', (e) => { m1.r = parseFloat(e.target.value); document.getElementById('m1-r-val').textContent = m1.r.toFixed(1) + 'm'; m1.update(); });
+  document.querySelectorAll('.medium-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      m1.medium = btn.dataset.medium;
+      document.querySelectorAll('.medium-btn').forEach(b => b.classList.remove('btn-pos'));
+      btn.classList.add('btn-pos');
+      m1.update();
+    });
+  });
+}
+function wireSuperposition() {
+  const bind = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener('input', fn); };
+  bind('m2-testq', (e) => { m2.testQ = parseFloat(e.target.value); document.getElementById('m2-testq-val').textContent = m2.testQ.toFixed(1) + 'µC'; m2.update(); });
+  const addPos = document.getElementById('m2-add-pos');
+  const addNeg = document.getElementById('m2-add-neg');
+  const clearBtn = document.getElementById('m2-clear');
+  if (addPos) addPos.addEventListener('click', () => m2.addCharge(2 + Math.random() * 6));
+  if (addNeg) addNeg.addEventListener('click', () => m2.addCharge(-(2 + Math.random() * 6)));
+  if (clearBtn) clearBtn.addEventListener('click', () => m2.clearAll());
+  const eqEl = document.getElementById('m2-formula');
+  if (eqEl && window.katex) katex.render(`\\vec{F}_1 = \\frac{q_1}{4\\pi\\epsilon_0}\\sum_{i=2}^{n}\\frac{q_i}{r_{1i}^2}\\hat{r}_{1i}`, eqEl, { throwOnError: false, displayMode: true });
+}
+function wireGravity() {
+  const bind = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener('input', fn); };
+  bind('m3-q1', (e) => { m3.q1 = parseFloat(e.target.value); document.getElementById('m3-q1-val').textContent = m3.q1.toFixed(1) + 'µC'; m3.update(); });
+  bind('m3-q2', (e) => { m3.q2 = parseFloat(e.target.value); document.getElementById('m3-q2-val').textContent = m3.q2.toFixed(1) + 'µC'; e.target.classList.toggle('neg-slider', m3.q2 < 0); m3.update(); });
+  bind('m3-m1', (e) => { m3.m1 = parseFloat(e.target.value); document.getElementById('m3-m1-val').textContent = m3.m1.toFixed(0) + 'kg'; m3.update(); });
+  bind('m3-m2', (e) => { m3.m2 = parseFloat(e.target.value); document.getElementById('m3-m2-val').textContent = m3.m2.toFixed(0) + 'kg'; m3.update(); });
+  bind('m3-r', (e) => { m3.r = parseFloat(e.target.value); document.getElementById('m3-r-val').textContent = m3.r.toFixed(1) + 'm'; m3.update(); });
+}
+function wireQuarks() {
+  document.querySelectorAll('.particle-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      m4.particle = btn.dataset.particle;
+      document.querySelectorAll('.particle-btn').forEach(b => b.classList.remove('btn-pos'));
+      btn.classList.add('btn-pos');
+      m4.build();
+    });
+  });
+  const bind = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener('input', fn); };
+  bind('m4-n', (e) => { m4.n = parseInt(e.target.value); m4.buildQuantization(); });
+}
+function wireXerography() {
+  document.querySelectorAll('.m5-dot').forEach(dot => {
+    dot.addEventListener('click', () => { m5.step = parseInt(dot.dataset.step); m5.applyStep(); refreshM5Dots(); });
+  });
+  const prev = document.getElementById('m5-prev');
+  const next = document.getElementById('m5-next');
+  if (prev) prev.addEventListener('click', () => { if (m5.step > 0) { m5.step--; m5.applyStep(); refreshM5Dots(); } });
+  if (next) next.addEventListener('click', () => { if (m5.step < m5.steps.length - 1) { m5.step++; m5.applyStep(); refreshM5Dots(); } });
+  refreshM5Dots();
+}
+function refreshM5Dots() {
+  document.querySelectorAll('.m5-dot').forEach((d, i) => {
+    d.classList.toggle('active', i === m5.step);
+    d.classList.toggle('done', i < m5.step);
+  });
+}
+
+const WIRERS = {
+  coulomb: wireCoulomb,
+  superposition: wireSuperposition,
+  gravity: wireGravity,
+  quarks: wireQuarks,
+  xerography: wireXerography
+};
+
+const INITERS = {
+  coulomb: () => m1.init(),
+  superposition: () => m2.init(),
+  gravity: () => m3.init(),
+  quarks: () => m4.init(),
+  xerography: () => m5.init()
+};
+
+/* ---------- sidebar + tab nav rendering ---------- */
+function buildSidebar() {
+  const tab = TABS.find(t => t.id === activeTabId);
+  document.getElementById('panel-title').textContent = tab.title;
+  document.getElementById('panel-desc').textContent = tab.desc;
+  document.getElementById('module-subtitle').textContent = tab.label;
+  document.getElementById('panel-body').innerHTML = `<div class="fade-in">${SIDEBAR_BUILDERS[activeTabId]()}</div>`;
+  WIRERS[activeTabId]();
+}
+
+function buildTabNav() {
+  const nav = document.getElementById('tab-nav');
+  nav.innerHTML = TABS.map(t => `<button class="tab-btn ${t.id===activeTabId?'active':''}" data-tab="${t.id}"><span class="tab-led"></span>${t.label}</button>`).join('');
+  nav.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+}
+
+function switchTab(id) {
+  if (id === activeTabId) return;
+  activeTabId = id;
+  buildTabNav();
+  buildSidebar();
+  INITERS[id]();
+  document.getElementById('sidebar').classList.add('fade-in');
+  if (window.innerWidth < 640) document.getElementById('sidebar').classList.add('hidden');
+}
+
+/* ---------- mobile sidebar toggle ---------- */
+const mobileToggle = document.getElementById('mobile-sidebar-toggle');
+const sidebarEl = document.getElementById('sidebar');
+if (window.innerWidth < 640) sidebarEl.classList.add('hidden');
+mobileToggle.addEventListener('click', () => sidebarEl.classList.toggle('hidden'));
+
+/* =====================================================================
+   MODULE 2 — SUPERPOSITION (declared early so raycaster shares scope)
+===================================================================== */
+const raycaster = new THREE.Raycaster();
+const pointerNDC = new THREE.Vector2();
+let dragTarget = null;
+const dragPlane = new THREE.Plane();
+const dragOffset = new THREE.Vector3();
+
+canvas.addEventListener('pointerdown', (e) => {
+  if (activeTabId !== 'superposition') return;
+  const rect = canvas.getBoundingClientRect();
+  pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(pointerNDC, camera);
+  const meshes = m2.charges.map(c => c.mesh);
+  const hits = raycaster.intersectObjects(meshes, false);
+  if (hits.length) {
+    dragTarget = hits[0].object;
+    const camDir = new THREE.Vector3();
+    camera.getWorldDirection(camDir);
+    dragPlane.setFromNormalAndCoplanarPoint(camDir, dragTarget.position);
+    const hitPoint = new THREE.Vector3();
+    raycaster.ray.intersectPlane(dragPlane, hitPoint);
+    dragOffset.copy(dragTarget.position).sub(hitPoint);
+    controls.enabled = false;
+    canvas.style.cursor = 'grabbing';
+  }
+});
+window.addEventListener('pointermove', (e) => {
+  if (!dragTarget) return;
+  const rect = canvas.getBoundingClientRect();
+  pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(pointerNDC, camera);
+  const hitPoint = new THREE.Vector3();
+  if (raycaster.ray.intersectPlane(dragPlane, hitPoint)) {
+    hitPoint.add(dragOffset);
+    dragTarget.position.copy(hitPoint);
+    const rec = m2.charges.find(c => c.mesh === dragTarget);
+    if (rec) rec.pos.copy(hitPoint);
+    m2.update();
+  }
+});
+window.addEventListener('pointerup', () => {
+  if (dragTarget) { dragTarget = null; controls.enabled = true; canvas.style.cursor = 'auto'; }
+});
+
+const m2 = {
+  testQ: 5,
+  charges: [],
+  nextId: 1,
+  group: new THREE.Group(),
+  arrowGroup: new THREE.Group(),
+  init() {
+    clearGroup(sceneRoot);
+    sceneRoot.add(this.group);
+    clearGroup(this.group);
+    this.group.add(this.arrowGroup);
+    camera.position.set(7, 5, 9);
+    controls.target.set(0, 0, 0);
+    if (this.centralMesh) this.centralMesh = null;
+    this.centralMesh = createChargeSphere(this.testQ, 0.46);
+    this.group.add(this.centralMesh);
+    this.centralLabel = makeTextSprite('q1 (test)', { color: '#f7b955', size: 34 });
+    this.centralLabel.position.set(0, 0.85, 0);
+    this.group.add(this.centralLabel);
+    if (this.charges.length === 0) {
+      this.addCharge(6, new THREE.Vector3(3, 0.6, 1.2));
+      this.addCharge(-4, new THREE.Vector3(-2.2, -0.4, 2.4));
+      this.addCharge(3.5, new THREE.Vector3(0.5, 1.4, -2.8));
+    } else {
+      this.charges.forEach(c => {
+        c.mesh = createChargeSphere(c.q, 0.34);
+        c.mesh.position.copy(c.pos);
+        this.group.add(c.mesh);
+      });
+    }
+    this.update();
+  },
+  addCharge(q, pos) {
+    if (this.charges.length >= 8) return;
+    const p = pos || new THREE.Vector3((Math.random() - 0.5) * 6, (Math.random() - 0.5) * 4, (Math.random() - 0.5) * 6);
+    const mesh = createChargeSphere(q, 0.34);
+    mesh.position.copy(p);
+    this.group.add(mesh);
+    this.charges.push({ id: this.nextId++, q, pos: p.clone(), mesh });
+    buildSidebar();
+    this.update();
+  },
+  removeCharge(id) {
+    const idx = this.charges.findIndex(c => c.id === id);
+    if (idx === -1) return;
+    this.group.remove(this.charges[idx].mesh);
+    this.charges.splice(idx, 1);
+    buildSidebar();
+    this.update();
+  },
+  clearAll() {
+    this.charges.forEach(c => this.group.remove(c.mesh));
+    this.charges = [];
+    buildSidebar();
+    this.update();
+  },
+  update() {
+    if (!this.centralMesh) return;
+    if (this.centralMesh.userData.charge !== this.testQ) {
+      this.group.remove(this.centralMesh);
+      this.centralMesh = createChargeSphere(this.testQ, 0.46);
+      this.group.add(this.centralMesh);
+    }
+    clearGroup(this.arrowGroup);
+    const origin = new THREE.Vector3(0, 0, 0);
+    const net = new THREE.Vector3();
+    const breakdown = [];
+    this.charges.forEach((c, i) => {
+      const rv = origin.clone().sub(c.pos);
+      const rMag = Math.max(rv.length(), 0.35);
+      const dir = rv.clone().normalize();
+      const q1C = this.testQ * 1e-6, qiC = c.q * 1e-6;
+      const Fmag = K_E * Math.abs(q1C * qiC) / (rMag * rMag);
+      const repulsive = (this.testQ * c.q) > 0;
+      const forceDir = repulsive ? dir.clone() : dir.clone().negate();
+      const fVec = forceDir.clone().multiplyScalar(Fmag);
+      net.add(fVec);
+      breakdown.push({ i: i + 1, q: c.q, r: rMag, F: Fmag });
+      const arrowLen = clamp(0.4 + 1.6 * Math.pow(clamp(Fmag / 0.5, 0, 1), 0.3), 0.3, 2.2);
+      this.arrowGroup.add(makeArrow(forceDir, origin.clone().add(new THREE.Vector3(0,0.02,0)), arrowLen, chargeColor(c.q) === COLOR_POS ? 0x29e3e6 : 0xff4fa3));
+    });
+    const netMag = net.length();
+    if (netMag > 1e-9) {
+      const arrowLen = clamp(0.6 + 1.8 * Math.pow(clamp(netMag / 0.5, 0, 1), 0.3), 0.4, 2.6);
+      const netArrow = makeArrow(net.clone().normalize(), origin.clone(), arrowLen, 0xf7b955, 1.4);
+      netArrow.line.material.linewidth = 3;
+      this.arrowGroup.add(netArrow);
+      const netLabel = makeTextSprite(`Fnet=${fmt(netMag,3)}N`, { color: '#f7b955', size: 32 });
+      netLabel.position.copy(net.clone().normalize().multiplyScalar(arrowLen + 0.45));
+      this.arrowGroup.add(netLabel);
+    }
+    this.refreshReadouts(net, breakdown);
+  },
+  refreshReadouts(net, breakdown) {
+    const setEl = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    setEl('m2-net', `${fmt(net.length(), 4)} N`);
+    setEl('m2-count', String(this.charges.length));
+    const listEl = document.getElementById('m2-breakdown');
+    if (listEl) {
+      listEl.innerHTML = breakdown.map(b => `<div class="flex justify-between font-mono text-[10.5px] text-[var(--text-mid)] py-1 border-b border-[var(--line)]"><span>q${b.i} = ${b.q.toFixed(1)}µC · r=${b.r.toFixed(2)}m</span><span class="text-[var(--text-hi)]">${fmt(b.F,3)} N</span></div>`).join('') || '<div class="text-[11px] text-[var(--text-low)] py-2">No charges yet — add one below.</div>';
+    }
+  }
+};
+
+/* =====================================================================
+   MODULE 1 — COULOMB'S LAW & MUTUAL FORCE
+===================================================================== */
+const DIELECTRIC = { vacuum: 1, oil: 2.2, water: 80.1 };
+const m1 = {
+  q1: 5, q2: -5, r: 4, medium: 'vacuum',
+  group: new THREE.Group(),
+  chart: null,
+  init() {
+    clearGroup(sceneRoot);
+    sceneRoot.add(this.group);
+    clearGroup(this.group);
+    camera.position.set(6.5, 3.6, 8.5);
+    controls.target.set(0, 0, 0);
+    this.rLine = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+      new THREE.LineDashedMaterial({ color: 0x5c6a87, dashSize: 0.15, gapSize: 0.1 })
+    );
+    this.group.add(this.rLine);
+    this.sphere1 = createChargeSphere(this.q1, 0.5);
+    this.sphere2 = createChargeSphere(this.q2, 0.5);
+    this.group.add(this.sphere1, this.sphere2);
+    this.label1 = makeTextSprite('q1', { color: '#29e3e6', size: 44 });
+    this.label2 = makeTextSprite('q2', { color: '#ff4fa3', size: 44 });
+    this.group.add(this.label1, this.label2);
+    this.rLabel = makeTextSprite('r', { color: '#9fb0cc', size: 40 });
+    this.group.add(this.rLabel);
+    this.arrowGroup = new THREE.Group();
+    this.group.add(this.arrowGroup);
+    this.buildChart();
+    this.update(true);
+  },
+  positions() {
+    const half = clamp(this.r, 1, 10) * 0.42;
+    return [new THREE.Vector3(-half, 0, 0), new THREE.Vector3(half, 0, 0)];
+  },
+  compute() {
+    const q1C = this.q1 * 1e-6, q2C = this.q2 * 1e-6;
+    const eps = DIELECTRIC[this.medium];
+    const F = (K_E / eps) * Math.abs(q1C * q2C) / (this.r * this.r);
+    const attractive = (this.q1 * this.q2) < 0;
+    return { F, attractive, eps };
+  },
+  buildChart() {
+    const ctx = document.getElementById('m1-chart');
+    if (!ctx) return;
+    if (this.chart) this.chart.destroy();
+    const pts = [];
+    for (let r = 1; r <= 10; r += 0.25) {
+      const eps = DIELECTRIC[this.medium];
+      const F = (K_E / eps) * Math.abs(this.q1 * 1e-6 * this.q2 * 1e-6) / (r * r);
+      pts.push({ x: r, y: F });
+    }
+    this.chart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        datasets: [
+          { label: 'F(r)', data: pts, borderColor: '#29e3e6', borderWidth: 2, pointRadius: 0, tension: 0.15 },
+          { label: 'current r', data: [{ x: this.r, y: this.compute().F }], borderColor: '#f7b955', backgroundColor: '#f7b955', pointRadius: 5, showLine: false }
+        ]
+      },
+      options: {
+        animation: false,
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          x: { type: 'linear', min: 1, max: 10, title: { display: true, text: 'r (m)', color: '#5c6a87', font:{family:"'JetBrains Mono'", size:10} }, ticks: { color: '#5c6a87', font:{size:9} }, grid: { color: 'rgba(148,178,220,0.08)' } },
+          y: { title: { display: true, text: 'F (N)', color: '#5c6a87', font:{family:"'JetBrains Mono'", size:10} }, ticks: { color: '#5c6a87', font:{size:9} }, grid: { color: 'rgba(148,178,220,0.08)' } }
+        },
+        plugins: { legend: { display: false } }
+      }
+    });
+  },
+  updateChart() {
+    if (!this.chart) return;
+    const pts = [];
+    for (let r = 1; r <= 10; r += 0.25) {
+      const eps = DIELECTRIC[this.medium];
+      const F = (K_E / eps) * Math.abs(this.q1 * 1e-6 * this.q2 * 1e-6) / (r * r);
+      pts.push({ x: r, y: F });
+    }
+    this.chart.data.datasets[0].data = pts;
+    this.chart.data.datasets[1].data = [{ x: this.r, y: this.compute().F }];
+    this.chart.update('none');
+  },
+  update(rebuildSpheres = false) {
+    const [p1, p2] = this.positions();
+    this.sphere1.position.copy(p1);
+    this.sphere2.position.copy(p2);
+    if (rebuildSpheres || this.sphere1.userData.charge !== this.q1) {
+      this.group.remove(this.sphere1);
+      this.sphere1 = createChargeSphere(this.q1, 0.5);
+      this.sphere1.position.copy(p1);
+      this.group.add(this.sphere1);
+    }
+    if (rebuildSpheres || this.sphere2.userData.charge !== this.q2) {
+      this.group.remove(this.sphere2);
+      this.sphere2 = createChargeSphere(this.q2, 0.5);
+      this.sphere2.position.copy(p2);
+      this.group.add(this.sphere2);
+    }
+    this.label1.position.copy(p1).add(new THREE.Vector3(0, 0.8, 0));
+    this.label2.position.copy(p2).add(new THREE.Vector3(0, 0.8, 0));
+    this.rLabel.position.copy(p1).lerp(p2, 0.5).add(new THREE.Vector3(0, -0.55, 0));
+
+    const rGeo = this.rLine.geometry;
+    rGeo.setFromPoints([p1, p2]);
+    this.rLine.computeLineDistances();
+
+    clearGroup(this.arrowGroup);
+    const { F, attractive } = this.compute();
+    const Fmax = (K_E / DIELECTRIC[this.medium]) * (10e-6 * 10e-6) / 1;
+    const ratio = clamp(F / Fmax, 0, 1);
+    const arrowLen = 0.5 + 2.3 * Math.pow(ratio, 0.28);
+
+    const axis = p2.clone().sub(p1).normalize();
+    const dirOn2 = attractive ? axis.clone().negate() : axis.clone();
+    const dirOn1 = attractive ? axis.clone() : axis.clone().negate();
+    const off1 = p1.clone().add(new THREE.Vector3(0, 0.05, 0));
+    const off2 = p2.clone().add(new THREE.Vector3(0, 0.05, 0));
+    this.arrowGroup.add(makeArrow(dirOn1, off1, arrowLen, COLOR_NEG === chargeColor(this.q1) ? 0xff4fa3 : 0x29e3e6));
+    this.arrowGroup.add(makeArrow(dirOn2, off2, arrowLen, COLOR_NEG === chargeColor(this.q2) ? 0xff4fa3 : 0x29e3e6));
+    const fLabel1 = makeTextSprite(`F21=${fmt(F,3)}N`, { color: '#eaf2ff', size: 30 });
+    fLabel1.position.copy(off1).add(dirOn1.clone().multiplyScalar(arrowLen + 0.35));
+    const fLabel2 = makeTextSprite(`F12=${fmt(F,3)}N`, { color: '#eaf2ff', size: 30 });
+    fLabel2.position.copy(off2).add(dirOn2.clone().multiplyScalar(arrowLen + 0.35));
+    this.arrowGroup.add(fLabel1, fLabel2);
+
+    this.refreshReadouts(F, attractive);
+    this.updateChart();
+  },
+  refreshReadouts(F, attractive) {
+    const setEl = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    setEl('m1-force-val', `${fmt(F, 4)} N`);
+    setEl('m1-nature', attractive ? 'ATTRACTIVE ⟶⟵' : 'REPULSIVE ⟵⟶');
+    const natEl = document.getElementById('m1-nature');
+    if (natEl) natEl.style.color = attractive ? '#29e3e6' : '#ff4fa3';
+    setEl('m1-verify', `F₂₁ = −F₁₂  ✓  (|F| = ${fmt(F,4)} N both directions)`);
+    const eqEl = document.getElementById('m1-eq');
+    if (eqEl && window.katex) {
+      katex.render(`F = k\\frac{|q_1 q_2|}{r^2} = (${fmt(K_E/DIELECTRIC[this.medium],2,)})\\frac{(${fmt(Math.abs(this.q1),2)}\\mu C)(${fmt(Math.abs(this.q2),2)}\\mu C)}{(${fmt(this.r,2)}m)^2} = ${fmt(F,4)}\\,\\text{N}`, eqEl, { throwOnError: false, displayMode: true });
+    }
+  }
+};
+
+/* =====================================================================
+   WALKTHROUGH SYSTEM
+===================================================================== */
+const WALKTHROUGHS = {
+  coulomb: [
+    'Two charged spheres float in 3D space — cyan glows positive, magenta glows negative.',
+    'Drag the q1 / q2 sliders. Same-sign charges repel (arrows point outward); opposite signs attract (arrows point inward).',
+    'Watch the live graph: force falls off as 1/r² — the hallmark inverse-square law.',
+    'Switch the medium to Water and see the force shrink as permittivity εᵣ rises.'
+  ],
+  superposition: [
+    'q1 sits fixed at the center. Every other charge exerts its own force on it.',
+    'Click "Add positive" or "Add negative" to drop new source charges into the scene.',
+    'Drag any charge sphere in the viewport — the individual force vectors (thin) update instantly.',
+    'The bold gold arrow is the vector sum — the true net force q1 actually feels.'
+  ],
+  gravity: [
+    'Identical geometry, two very different forces: electric (cyan) and gravitational (gold).',
+    'Both obey 1/r², but their strength constants differ by ~20 orders of magnitude.',
+    'Try maxing out charge and minimizing mass to see just how lopsided the comparison becomes.',
+    'Gravity is always attractive; electric force can push or pull depending on the signs.'
+  ],
+  quarks: [
+    'Protons and neutrons aren\u2019t fundamental — they\u2019re built from three quarks each.',
+    'Up quarks carry +⅔e, down quarks carry −⅓e. Toggle between proton (uud) and neutron (udd).',
+    'Notice the fractional charges always sum to a whole multiple of e for any real particle.',
+    'Below, slide n to explore q = ne — the quantization rule for all free charge.'
+  ],
+  xerography: [
+    'This four-step cycle is Coulomb\u2019s law at work inside every laser printer and photocopier.',
+    'Step 1–2: the drum is charged, then selectively discharged by light reflecting off the original.',
+    'Step 3: negatively charged toner is attracted only to the remaining positive (image) regions.',
+    'Step 4: an even stronger charge pulls toner onto paper, and heat fuses it permanently.'
+  ]
+};
+let walkStep = 0;
+let walkActive = false;
+function renderWalkthrough() {
+  const layer = document.getElementById('walkthrough-layer');
+  if (!walkActive) { layer.innerHTML = ''; return; }
+  const steps = WALKTHROUGHS[activeTabId];
+  walkStep = clamp(walkStep, 0, steps.length - 1);
+  layer.innerHTML = `
+    <div class="pointer-events-auto fixed bottom-6 left-1/2 -translate-x-1/2 sm:left-6 sm:translate-x-0 glass rounded-2xl p-4 w-[300px] fade-in">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-[10px] font-mono uppercase tracking-widest text-[var(--pos)]">Guide · ${walkStep+1}/${steps.length}</span>
+        <button id="walk-close" class="text-[var(--text-low)] hover:text-[var(--text-hi)] text-sm">✕</button>
+      </div>
+      <p class="text-[12px] text-[var(--text-hi)] leading-relaxed">${steps[walkStep]}</p>
+      <div class="flex justify-between mt-3">
+        <button id="walk-prev" class="btn px-2 py-1" ${walkStep===0?'disabled style="opacity:.35"':''}>◀ back</button>
+        <button id="walk-next" class="btn btn-pos px-2 py-1">${walkStep===steps.length-1?'done':'next ▶'}</button>
+      </div>
+    </div>`;
+  document.getElementById('walk-close').onclick = () => { walkActive = false; renderWalkthrough(); };
+  document.getElementById('walk-prev').onclick = () => { walkStep = Math.max(0, walkStep - 1); renderWalkthrough(); };
+  document.getElementById('walk-next').onclick = () => {
+    if (walkStep === steps.length - 1) { walkActive = false; renderWalkthrough(); }
+    else { walkStep++; renderWalkthrough(); }
+  };
+}
+const walkBtn = document.getElementById('walkthrough-btn');
+walkBtn.addEventListener('click', () => {
+  walkActive = !walkActive; walkStep = 0; renderWalkthrough();
+});
+function updateWalkBtnVisibility() {
+  walkBtn.style.display = window.innerWidth >= 1024 ? 'flex' : 'none';
+  if (window.innerWidth < 1024 && walkActive) { walkActive = false; renderWalkthrough(); }
+}
+updateWalkBtnVisibility();
+window.addEventListener('resize', updateWalkBtnVisibility);
+
+/* =====================================================================
+   BOOT + ANIMATE
+===================================================================== */
+buildTabNav();
+buildSidebar();
+m1.init();
+
+const clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  const t = clock.getElapsedTime();
+  controls.update();
+  if (activeTabId === 'quarks') m4.update(t);
+  if (activeTabId === 'xerography') m5.update(t);
+  renderer.render(scene, camera);
+}
+animate();
+</script>
+
+</body>
+</html>

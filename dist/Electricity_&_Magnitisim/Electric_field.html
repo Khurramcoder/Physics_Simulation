@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chapter 28: The Electric Field Simulator</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- KaTeX for Math Rendering -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body);"></script>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background-color: #0f172a; color: #f8fafc; }
+    canvas { background-color: #020617; border-radius: 0.75rem; box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.6); }
+    .nav-btn.active { background-color: #3b82f6; color: #ffffff; }
+  </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden">
+
+  <!-- Header -->
+  <header class="bg-slate-900 border-b border-slate-800 px-6 py-4 flex justify-between items-center">
+    <div>
+      <h1 class="text-xl font-bold text-blue-400">Chapter 28: The Electric Field</h1>
+      <p class="text-xs text-slate-400">Interactive Simulation & Mathematical Analysis</p>
+    </div>
+    <div id="nav-container" class="flex gap-2">
+      <button onclick="switchTab('point-charge')" class="nav-btn active px-3 py-1.5 text-sm rounded-md bg-slate-800 hover:bg-slate-700 transition">Point Charge</button>
+      <button onclick="switchTab('dipole')" class="nav-btn px-3 py-1.5 text-sm rounded-md bg-slate-800 hover:bg-slate-700 transition">Dipole</button>
+      <button onclick="switchTab('line-charge')" class="nav-btn px-3 py-1.5 text-sm rounded-md bg-slate-800 hover:bg-slate-700 transition">Line Charge</button>
+      <button onclick="switchTab('ring-disk')" class="nav-btn px-3 py-1.5 text-sm rounded-md bg-slate-800 hover:bg-slate-700 transition">Ring & Disk</button>
+      <button onclick="switchTab('dipole-torque')" class="nav-btn px-3 py-1.5 text-sm rounded-md bg-slate-800 hover:bg-slate-700 transition">Dipole Torque</button>
+    </div>
+  </header>
+
+  <!-- Main Content Layout -->
+  <main class="flex-1 flex overflow-hidden p-4 gap-4">
+    
+    <!-- Left Panel: Interactive Visualizer -->
+    <section class="flex-1 flex flex-col bg-slate-900/50 rounded-xl border border-slate-800 p-4 relative">
+      <div class="flex-1 relative flex items-center justify-center">
+        <canvas id="simCanvas" class="w-full h-full"></canvas>
+      </div>
+      <!-- Interactive Controls Area -->
+      <div id="controls" class="mt-4 p-4 bg-slate-800/80 rounded-lg flex flex-wrap gap-6 items-center text-sm">
+        <!-- Controls rendered dynamically via JS -->
+      </div>
+    </section>
+
+    <!-- Right Panel: Mathematical Theory & Derivation -->
+    <aside class="w-96 bg-slate-900 rounded-xl border border-slate-800 p-6 overflow-y-auto flex flex-col gap-4">
+      <div id="theory-content">
+        <!-- Dynamic Math Content -->
+      </div>
+    </aside>
+
+  </main>
+
+  <!-- Script for Interactive Logic -->
+  <script>
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+    const controlsContainer = document.getElementById('controls');
+    const theoryContainer = document.getElementById('theory-content');
+
+    let activeTab = 'point-charge';
+    let animationFrameId;
+
+    // Interactive State Variables
+    let state = {
+      chargeQ: 5,
+      testChargePos: { x: 150, y: 0 },
+      dipoleDist: 80,
+      dipoleAngle: 0,
+      fieldE: 0.05,
+      lineDensity: 3,
+      ringRadius: 80,
+      ringDistZ: 100,
+      isDisk: false,
+      surfaceDensity: 3
+    };
+
+    function resizeCanvas() {
+      canvas.width = canvas.parentElement.clientWidth;
+      canvas.height = canvas.parentElement.clientHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    // Dynamic Navigation Tab Switcher
+    function switchTab(tabId) {
+      activeTab = tabId;
+      document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+      event.target.classList.add('active');
+      setupControls();
+      renderTheory();
+    }
+
+    // Controls Configuration
+    function setupControls() {
+      controlsContainer.innerHTML = '';
+
+      if (activeTab === 'point-charge') {
+        controlsContainer.innerHTML = `
+          <div class="flex flex-col gap-1">
+            <label class="text-xs text-slate-400">Source Charge $q$ ($\mu C$)</label>
+            <input type="range" min="-10" max="10" value="${state.chargeQ}" class="w-36" oninput="state.chargeQ=parseFloat(this.value)">
+          </div>
+          <div class="text-xs text-slate-300">Click & Drag test charge $q_0$ on canvas</div>
+        `;
+      } else if (activeTab === 'dipole') {
+        controlsContainer.innerHTML = `
+          <div class="flex flex-col gap-1">
+            <label class="text-xs text-slate-400">Separation $d$ ($px$)</label>
+            <input type="range" min="40" max="160" value="${state.dipoleDist}" class="w-36" oninput="state.dipoleDist=parseFloat(this.value)">
+          </div>
+        `;
+      } else if (activeTab === 'line-charge') {
+        controlsContainer.innerHTML = `
+          <div class="flex flex-col gap-1">
+            <label class="text-xs text-slate-400">Linear Charge Density $\mu$</label>
+            <input type="range" min="1" max="10" value="${state.lineDensity}" class="w-36" oninput="state.lineDensity=parseFloat(this.value)">
+          </div>
+        `;
+      } else if (activeTab === 'ring-disk') {
+        controlsContainer.innerHTML = `
+          <div class="flex flex-col gap-1">
+            <label class="text-xs text-slate-400">Radius $R$</label>
+            <input type="range" min="30" max="120" value="${state.ringRadius}" class="w-32" oninput="state.ringRadius=parseFloat(this.value)">
+          </div>
+          <div class="flex flex-col gap-1">
+            <label class="text-xs text-slate-400">Distance $z$</label>
+            <input type="range" min="10" max="200" value="${state.ringDistZ}" class="w-32" oninput="state.ringDistZ=parseFloat(this.value)">
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="checkbox" id="diskToggle" ${state.isDisk ? 'checked' : ''} onchange="state.isDisk=this.checked; renderTheory();">
+            <label for="diskToggle" class="text-xs text-slate-300">Model as Solid Disk</label>
+          </div>
+        `;
+      } else if (activeTab === 'dipole-torque') {
+        controlsContainer.innerHTML = `
+          <div class="flex flex-col gap-1">
+            <label class="text-xs text-slate-400">Angle $\\theta$ (${Math.round(state.dipoleAngle * 180 / Math.PI)}°)</label>
+            <input type="range" min="0" max="6.28" step="0.05" value="${state.dipoleAngle}" class="w-36" oninput="state.dipoleAngle=parseFloat(this.value); setupControls();">
+          </div>
+          <div class="flex flex-col gap-1">
+            <label class="text-xs text-slate-400">External Field $E$</label>
+            <input type="range" min="0.01" max="0.1" step="0.01" value="${state.fieldE}" class="w-32" oninput="state.fieldE=parseFloat(this.value)">
+          </div>
+        `;
+      }
+      if (window.renderMathInElement) renderMathInElement(controlsContainer);
+    }
+
+    // Mathematical Derivation Renderer
+    function renderTheory() {
+      let html = '';
+      if (activeTab === 'point-charge') {
+        html = `
+          <h2 class="text-lg font-semibold text-blue-400 border-b border-slate-800 pb-2">28.1–28.3 Point Charge</h2>
+          <p class="text-sm text-slate-300 mt-3">Electrostatic force between source $q$ and test charge $q_0$ follows Coulomb's law:</p>
+          <p class="my-2 text-center">$$F = \\frac{1}{4\\pi\\epsilon_0}\\frac{qq_0}{r^2}$$</p>
+          <p class="text-sm text-slate-300">Electric field intensity $E$ is force per unit charge:</p>
+          <p class="my-2 text-center">$$E = \\frac{F}{q_0} = \\frac{1}{4\\pi\\epsilon_0}\\frac{q}{r^2}\\hat{r}$$</p>
+        `;
+      } else if (activeTab === 'dipole') {
+        html = `
+          <h2 class="text-lg font-semibold text-blue-400 border-b border-slate-800 pb-2">28.5 Electric Dipole Field</h2>
+          <p class="text-sm text-slate-300 mt-3">For two equal and opposite charges $\\pm q$ separated by $d$, electric dipole moment $p = qd$.</p>
+          <p class="text-sm text-slate-300 mt-2">Field along perpendicular bisector at distance $x$:</p>
+          <p class="my-2 text-center">$$E = \\frac{1}{4\\pi\\epsilon_0}\\frac{p}{(x^2 + (d/2)^2)^{3/2}}$$</p>
+          <p class="text-sm text-slate-300">For distant points ($x \\gg d$), this simplifies via binomial expansion:</p>
+          <p class="my-2 text-center">$$E = \\frac{1}{4\\pi\\epsilon_0}\\frac{p}{x^3}$$</p>
+        `;
+      } else if (activeTab === 'line-charge') {
+        html = `
+          <h2 class="text-lg font-semibold text-blue-400 border-b border-slate-800 pb-2">28.6 Infinite Line of Charge</h2>
+          <p class="text-sm text-slate-300 mt-3">Uniform linear charge density $\\mu = dq/dy$[cite: 1]. Integrating differential elements $dE_x = dE\\cos\\theta$ over length[cite: 1]:</p>
+          <p class="my-2 text-center">$$E = 2\\int_0^{\\infty} \\frac{1}{4\\pi\\epsilon_0} \\frac{\\mu dy}{x^2+y^2}\\cos\\theta$$</p>
+          <p class="text-sm text-slate-300">Substituting $y = x\\tan\\theta$ gives[cite: 1]:</p>
+          <p class="my-2 text-center">$$E = \\frac{\\mu}{2\\pi\\epsilon_0 x}$$</p>
+        `;
+      } else if (activeTab === 'ring-disk') {
+        if (!state.isDisk) {
+          html = `
+            <h2 class="text-lg font-semibold text-blue-400 border-b border-slate-800 pb-2">28.7 Ring of Charge</h2>
+            <p class="text-sm text-slate-300 mt-3">For charged ring of radius $R$ at central distance $z$, perpendicular components cancel[cite: 1]:</p>
+            <p class="my-2 text-center">$$E = \\int dE_z = \\frac{q z}{4\\pi\\epsilon_0 (z^2+R^2)^{3/2}}$$</p>
+            <p class="text-sm text-slate-300">When $z \\gg R$, $E \\approx \\frac{1}{4\\pi\\epsilon_0}\\frac{q}{z^2}$ (acts like a point charge)[cite: 1].</p>
+          `;
+        } else {
+          html = `
+            <h2 class="text-lg font-semibold text-blue-400 border-b border-slate-800 pb-2">28.8 Disk of Charge</h2>
+            <p class="text-sm text-slate-300 mt-3">Integrating concentric ring elements $dq = \\sigma(2\\pi w dw)$ from $w=0$ to $R$[cite: 1]:</p>
+            <p class="my-2 text-center">$$E = \\frac{\\sigma}{2\\epsilon_0}\\left(1 - \\frac{z}{\\sqrt{z^2+R^2}}\\right)$$</p>
+            <p class="text-sm text-slate-300">For infinite sheet ($R \\gg z$), $E = \\frac{\\sigma}{2\\epsilon_0}$[cite: 1].</p>
+          `;
+        }
+      } else if (activeTab === 'dipole-torque') {
+        html = `
+          <h2 class="text-lg font-semibold text-blue-400 border-b border-slate-800 pb-2">28.9–28.10 Torque & Energy</h2>
+          <p class="text-sm text-slate-300 mt-3">Torque exerted on dipole in uniform field $E$[cite: 1]:</p>
+          <p class="my-2 text-center">$$\\vec{\\tau} = \\vec{p} \\times \\vec{E} \\implies \\tau = pE\\sin\\theta$$</p>
+          <p class="text-sm text-slate-300">Potential energy stored in dipole orientation[cite: 1]:</p>
+          <p class="my-2 text-center">$$U = -\\vec{p} \\cdot \\vec{E} = -pE\\cos\\theta$$</p>
+        `;
+      }
+      theoryContainer.innerHTML = html;
+      if (window.renderMathInElement) renderMathInElement(theoryContainer);
+    }
+
+    // Animation Loop & Canvas Graphics Renderer
+    function animate() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+
+      if (activeTab === 'point-charge') {
+        // Source Charge
+        const isPos = state.chargeQ >= 0;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 20, 0, Math.PI * 2);
+        ctx.fillStyle = isPos ? '#ef4444' : '#3b82f6';
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 16px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(isPos ? '+q' : '-q', cx, cy);
+
+        // Radial Field Lines
+        const numLines = 12;
+        ctx.strokeStyle = isPos ? 'rgba(239, 68, 68, 0.3)' : 'rgba(59, 130, 246, 0.3)';
+        ctx.lineWidth = 1.5;
+        for (let i = 0; i < numLines; i++) {
+          const angle = (i * Math.PI * 2) / numLines;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(angle) * 25, cy + Math.sin(angle) * 25);
+          ctx.lineTo(cx + Math.cos(angle) * 200, cy + Math.sin(angle) * 200);
+          ctx.stroke();
+        }
+
+        // Test Charge P
+        const tx = cx + state.testChargePos.x;
+        const ty = cy + state.testChargePos.y;
+        ctx.beginPath();
+        ctx.arc(tx, ty, 8, 0, Math.PI * 2);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fill();
+        ctx.fillText('P (q₀)', tx, ty - 18);
+
+        // Vector E
+        const dx = state.testChargePos.x;
+        const dy = state.testChargePos.y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist > 0) {
+          const eMag = (Math.abs(state.chargeQ) * 15000) / (dist * dist);
+          const dir = isPos ? 1 : -1;
+          const ex = tx + (dx / dist) * eMag * dir;
+          const ey = ty + (dy / dist) * eMag * dir;
+
+          drawArrow(ctx, tx, ty, ex, ey, '#f59e0b', 'E');
+        }
+
+      } else if (activeTab === 'dipole') {
+        const d = state.dipoleDist;
+        const qPos = { x: cx, y: cy - d / 2 };
+        const qNeg = { x: cx, y: cy + d / 2 };
+
+        // Charges
+        drawCharge(qPos.x, qPos.y, '+q', '#ef4444');
+        drawCharge(qNeg.x, qNeg.y, '-q', '#3b82f6');
+
+        // Field Point P on bisector
+        const px = cx + 120;
+        const py = cy;
+        ctx.beginPath();
+        ctx.arc(px, py, 6, 0, Math.PI * 2);
+        ctx.fillStyle = '#f59e0b';
+        ctx.fill();
+        ctx.fillText('P', px + 15, py);
+
+        // Component Vectors
+        drawArrow(ctx, px, py, px + 30, py - 30, 'rgba(239, 68, 68, 0.6)', 'E+');
+        drawArrow(ctx, px, py, px + 30, py + 30, 'rgba(59, 130, 246, 0.6)', 'E-');
+        drawArrow(ctx, px, py, px + 50, py, '#10b981', 'E_net');
+
+      } else if (activeTab === 'line-charge') {
+        // Line of Charge
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(cx - 150, cy);
+        ctx.lineTo(cx + 150, cy);
+        ctx.stroke();
+
+        for (let i = -130; i <= 130; i += 20) {
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '12px sans-serif';
+          ctx.fillText('+', cx + i, cy - 2);
+        }
+
+        // Radial Vectors outward
+        const px = cx;
+        const py = cy - 100;
+        drawArrow(ctx, px, py, px, py - (state.lineDensity * 12), '#10b981', 'E');
+
+      } else if (activeTab === 'ring-disk') {
+        const r = state.ringRadius;
+        const z = state.ringDistZ;
+
+        // Draw Ellipse / Disk
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, r, r * 0.4, 0, 0, Math.PI * 2);
+        if (state.isDisk) {
+          ctx.fillStyle = 'rgba(239, 68, 68, 0.3)';
+          ctx.fill();
+        }
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        // Axis Z
+        ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx, cy - z - 40);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Field Point P
+        const px = cx;
+        const py = cy - z;
+        ctx.beginPath();
+        ctx.arc(px, py, 5, 0, Math.PI * 2);
+        ctx.fillStyle = '#f59e0b';
+        ctx.fill();
+        ctx.fillText('P', px + 15, py);
+
+        // Field Vector
+        drawArrow(ctx, px, py, px, py - 40, '#10b981', 'E_z');
+
+      } else if (activeTab === 'dipole-torque') {
+        // Uniform External Field Lines
+        ctx.strokeStyle = 'rgba(59, 130, 246, 0.25)';
+        ctx.lineWidth = 2;
+        for (let y = 60; y < canvas.height; y += 40) {
+          drawArrow(ctx, 40, y, canvas.width - 40, y, 'rgba(59, 130, 246, 0.25)', '');
+        }
+
+        // Rotating Dipole
+        const len = 80;
+        const ang = state.dipoleAngle;
+        const x1 = cx - Math.cos(ang) * len;
+        const y1 = cy - Math.sin(ang) * len;
+        const x2 = cx + Math.cos(ang) * len;
+        const y2 = cy + Math.sin(ang) * len;
+
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+
+        drawCharge(x1, y1, '-q', '#3b82f6');
+        drawCharge(x2, y2, '+q', '#ef4444');
+
+        // Forces acting on dipole
+        const fMag = state.fieldE * 500;
+        drawArrow(ctx, x2, y2, x2 + fMag, y2, '#10b981', 'F1 = +qE');
+        drawArrow(ctx, x1, y1, x1 - fMag, y1, '#10b981', 'F2 = -qE');
+      }
+
+      animationFrameId = requestAnimationFrame(animate);
+    }
+
+    // Helper Drawing Functions
+    function drawCharge(x, y, label, color) {
+      ctx.beginPath();
+      ctx.arc(x, y, 14, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, x, y);
+    }
+
+    function drawArrow(ctx, fromx, fromy, tox, toy, color, label) {
+      const headlen = 10;
+      const dx = tox - fromx;
+      const dy = toy - fromy;
+      const angle = Math.atan2(dy, dx);
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = 2;
+
+      ctx.beginPath();
+      ctx.moveTo(fromx, fromy);
+      ctx.lineTo(tox, toy);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(tox, toy);
+      ctx.lineTo(tox - headlen * Math.cos(angle - Math.PI / 6), toy - headlen * Math.sin(angle - Math.PI / 6));
+      ctx.lineTo(tox - headlen * Math.cos(angle + Math.PI / 6), toy - headlen * Math.sin(angle + Math.PI / 6));
+      ctx.closePath();
+      ctx.fill();
+
+      if (label) {
+        ctx.font = '12px sans-serif';
+        ctx.fillText(label, tox + 10, toy);
+      }
+    }
+
+    // Interactive Dragging on Canvas
+    let isDragging = false;
+    canvas.addEventListener('mousedown', (e) => {
+      if (activeTab === 'point-charge') isDragging = true;
+    });
+    canvas.addEventListener('mousemove', (e) => {
+      if (isDragging && activeTab === 'point-charge') {
+        const rect = canvas.getBoundingClientRect();
+        state.testChargePos.x = e.clientX - rect.left - canvas.width / 2;
+        state.testChargePos.y = e.clientY - rect.top - canvas.height / 2;
+      }
+    });
+    window.addEventListener('mouseup', () => isDragging = false);
+
+    // Initialization
+    resizeCanvas();
+    setupControls();
+    renderTheory();
+    animate();
+  </script>
+</body>
+</html>

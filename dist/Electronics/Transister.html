@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Chapter 4 · Transistors — Interactive 3D Lab</title>
+
+<!-- Three.js r128 -->
+<script src="https://unpkg.com/three@0.128.0/build/three.min.js"></script>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+<style>
+  :root{
+    --obsidian:#0B1120;
+    --amber:#F59E0B;
+    --magenta:#EC4899;
+    --cyan:#06B6D4;
+    --green:#10B981;
+    --text:#e2e8f0;
+    --muted:#94a3b8;
+    --line:#1f2937;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;font-family:'Segoe UI',system-ui,sans-serif;background:var(--obsidian);color:var(--text);overflow:hidden}
+  body{
+    background:
+      radial-gradient(1200px 600px at 10% -10%, rgba(236,72,153,.08), transparent 60%),
+      radial-gradient(1000px 500px at 110% 110%, rgba(6,182,212,.08), transparent 60%),
+      var(--obsidian);
+  }
+  .app{display:grid;grid-template-columns:320px 1fr 380px;grid-template-rows:56px 1fr;height:100vh;gap:10px;padding:10px}
+  header{
+    grid-column:1/4;
+    display:flex;align-items:center;justify-content:space-between;
+    padding:0 18px;border-radius:14px;
+    background:linear-gradient(90deg, rgba(15,23,42,.85), rgba(15,23,42,.55));
+    border:1px solid var(--line);
+  }
+  header h1{font-size:16px;font-weight:600}
+  header h1 span{color:var(--amber)}
+  header .sub{color:var(--muted);font-size:12px}
+  header .badges{display:flex;gap:8px}
+  .badge{font-size:11px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted);background:rgba(255,255,255,.02)}
+  .badge.live::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--green);margin-right:6px;box-shadow:0 0 8px var(--green);animation:pulse 1.6s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+  .panel{
+    border-radius:14px;border:1px solid var(--line);
+    background:linear-gradient(180deg, rgba(15,23,42,.75), rgba(11,17,32,.75));
+    overflow:auto;
+  }
+  .panel::-webkit-scrollbar{width:8px}
+  .panel::-webkit-scrollbar-thumb{background:#334155;border-radius:8px}
+
+  .left{padding:14px;display:flex;flex-direction:column;gap:14px}
+  .section{border:1px solid var(--line);border-radius:12px;padding:12px;background:rgba(255,255,255,.015)}
+  .section h3{font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);margin-bottom:10px}
+
+  .toggle{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .toggle button{
+    padding:10px;border-radius:10px;border:1px solid var(--line);cursor:pointer;
+    background:rgba(255,255,255,.02);color:var(--muted);font-size:12px;font-weight:600;
+    transition:all .2s
+  }
+  .toggle button.active.npn{color:var(--cyan);border-color:var(--cyan);background:rgba(6,182,212,.08)}
+  .toggle button.active.pnp{color:var(--magenta);border-color:var(--magenta);background:rgba(236,72,153,.08)}
+
+  .slider-row{margin:10px 0}
+  .slider-row .label{display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px}
+  .slider-row .label span{color:var(--amber);font-family:monospace;font-size:11px}
+  input[type=range]{
+    width:100%;-webkit-appearance:none;height:4px;border-radius:4px;
+    background:linear-gradient(90deg,var(--cyan),var(--magenta));outline:none;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:14px;height:14px;border-radius:50%;
+    background:var(--text);border:2px solid var(--amber);cursor:pointer;
+  }
+
+  .eq-box{
+    padding:10px;border-radius:10px;background:rgba(10,15,30,.6);
+    border:1px dashed var(--line);font-size:13px;color:var(--text);
+    text-align:center;margin-top:6px;font-family:monospace
+  }
+
+  .meter-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .meter{
+    padding:10px;border-radius:10px;border:1px solid var(--line);
+    background:linear-gradient(180deg, rgba(255,255,255,.02), rgba(0,0,0,.2));
+  }
+  .meter .lbl{font-size:10px;color:var(--muted);text-transform:uppercase}
+  .meter .val{font-size:18px;font-weight:700;margin-top:4px;font-family:monospace}
+  .meter .unit{font-size:10px;color:var(--muted);margin-left:3px}
+
+  .center{position:relative;overflow:hidden}
+  #three-canvas{width:100%;height:100%;display:block;background:#0B1120;cursor:grab}
+  #three-canvas:active{cursor:grabbing}
+  .stage-overlay{position:absolute;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;pointer-events:none}
+  .chip{
+    padding:6px 12px;border-radius:999px;font-size:11px;
+    background:rgba(11,17,32,.7);border:1px solid var(--line);color:var(--text);text-transform:uppercase
+  }
+  .chip b{color:var(--amber)}
+  .legend{
+    position:absolute;bottom:14px;left:14px;display:flex;gap:10px;
+    padding:8px 12px;border-radius:10px;background:rgba(11,17,32,.7);
+    border:1px solid var(--line);font-size:11px
+  }
+  .legend .dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:6px;vertical-align:middle}
+  .view-controls{position:absolute;bottom:14px;right:14px;display:flex;gap:6px}
+  .view-controls button{
+    padding:6px 12px;border-radius:8px;border:1px solid var(--line);
+    background:rgba(11,17,32,.7);color:var(--text);cursor:pointer;font-size:11px;
+  }
+  .view-controls button:hover{border-color:var(--amber);color:var(--amber)}
+
+  .right{padding:14px;display:flex;flex-direction:column;gap:14px}
+  .chart-card{
+    border:1px solid var(--line);border-radius:12px;padding:12px;
+    background:rgba(255,255,255,.015);flex:1;display:flex;flex-direction:column;min-height:0
+  }
+  .chart-card h4{font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);margin-bottom:8px}
+  .chart-wrap{flex:1;position:relative;min-height:0}
+  .chart-wrap canvas{width:100% !important;height:100% !important}
+
+  .region-indicator{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px}
+  .region{
+    padding:6px;border-radius:8px;border:1px solid var(--line);
+    text-align:center;font-size:10px;text-transform:uppercase;color:var(--muted);transition:all .3s
+  }
+  .region.active-on{color:var(--text);border-color:var(--green);background:rgba(16,185,129,.15)}
+  .region.sat-on{color:var(--text);border-color:var(--amber);background:rgba(245,158,11,.15)}
+  .region.cut-on{color:var(--text);border-color:var(--magenta);background:rgba(236,72,153,.15)}
+
+  #error-box{
+    position:fixed;top:20px;left:50%;transform:translateX(-50%);
+    padding:12px 24px;border-radius:10px;background:#7f1d1d;color:#fecaca;
+    border:1px solid #ef4444;font-size:14px;z-index:1000;display:none;
+  }
+</style>
+</head>
+<body>
+
+<div id="error-box"></div>
+
+<div class="app">
+  <header>
+    <div>
+      <h1>Chapter 4 · <span>Transistors</span> — B.Sc Physics</h1>
+      <div class="sub">Interactive 3D Lab · BJT · Common Emitter</div>
+    </div>
+    <div class="badges">
+      <div class="badge live">Live</div>
+    </div>
+  </header>
+
+  <aside class="panel left">
+    <div class="section">
+      <h3>Transistor Type</h3>
+      <div class="toggle">
+        <button class="npn active" data-type="NPN">NPN</button>
+        <button class="pnp" data-type="PNP">PNP</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <h3>Biasing</h3>
+      <div class="slider-row">
+        <div class="label"><b>V<sub>BB</sub></b><span id="vbb-val">0.70 V</span></div>
+        <input type="range" id="vbb" min="0" max="1.2" step="0.01" value="0.70">
+      </div>
+      <div class="slider-row">
+        <div class="label"><b>V<sub>CC</sub></b><span id="vcc-val">10.0 V</span></div>
+        <input type="range" id="vcc" min="0" max="20" step="0.1" value="10">
+      </div>
+      <div class="slider-row">
+        <div class="label"><b>R<sub>B</sub></b><span id="rb-val">100 kΩ</span></div>
+        <input type="range" id="rb" min="10" max="500" step="1" value="100">
+      </div>
+      <div class="slider-row">
+        <div class="label"><b>R<sub>C</sub></b><span id="rc-val">1.0 kΩ</span></div>
+        <input type="range" id="rc" min="100" max="5000" step="50" value="1000">
+      </div>
+      <div class="slider-row">
+        <div class="label"><b>β<sub>dc</sub></b><span id="beta-val">150</span></div>
+        <input type="range" id="beta" min="50" max="400" step="1" value="150">
+      </div>
+    </div>
+
+    <div class="section">
+      <h3>Meters</h3>
+      <div class="meter-grid">
+        <div class="meter"><div class="lbl">I<sub>B</sub></div><div class="val"><span id="m-ib">0.00</span><span class="unit">μA</span></div></div>
+        <div class="meter"><div class="lbl">I<sub>C</sub></div><div class="val"><span id="m-ic">0.00</span><span class="unit">mA</span></div></div>
+        <div class="meter"><div class="lbl">I<sub>E</sub></div><div class="val"><span id="m-ie">0.00</span><span class="unit">mA</span></div></div>
+        <div class="meter"><div class="lbl">V<sub>BE</sub></div><div class="val"><span id="m-vbe">0.00</span><span class="unit">V</span></div></div>
+        <div class="meter"><div class="lbl">V<sub>CE</sub></div><div class="val"><span id="m-vce">0.00</span><span class="unit">V</span></div></div>
+        <div class="meter"><div class="lbl">α</div><div class="val"><span id="m-alpha">0.000</span></div></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h3>Equations</h3>
+      <div class="eq-box">I<sub>E</sub> = I<sub>C</sub> + I<sub>B</sub></div>
+      <div class="eq-box">β = I<sub>C</sub> / I<sub>B</sub></div>
+      <div class="eq-box">β = α / (1 − α)</div>
+    </div>
+  </aside>
+
+  <main class="panel center">
+    <canvas id="three-canvas"></canvas>
+    <div class="stage-overlay">
+      <div class="chip" id="mode-chip">Mode: <b>Active</b></div>
+      <div class="chip" id="type-chip">Type: <b>NPN</b></div>
+    </div>
+    <div class="legend">
+      <div><span class="dot" style="background:#F59E0B"></span>E</div>
+      <div><span class="dot" style="background:#EC4899"></span>B</div>
+      <div><span class="dot" style="background:#06B6D4"></span>C</div>
+      <div><span class="dot" style="background:#60A5FA"></span>e</div>
+      <div><span class="dot" style="background:#F472B6"></span>h⁺</div>
+    </div>
+    <div class="view-controls">
+      <button data-view="front">Front</button>
+      <button data-view="iso">Iso</button>
+      <button data-view="top">Top</button>
+    </div>
+  </main>
+
+  <aside class="panel right">
+    <div class="chart-card">
+      <h4>Input: I<sub>B</sub> vs V<sub>BE</sub></h4>
+      <div class="chart-wrap"><canvas id="inputChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h4>Output: I<sub>C</sub> vs V<sub>CE</sub></h4>
+      <div class="chart-wrap"><canvas id="outputChart"></canvas></div>
+      <div class="region-indicator">
+        <div class="region cut-on" id="rg-cut">Cutoff</div>
+        <div class="region" id="rg-act">Active</div>
+        <div class="region" id="rg-sat">Saturation</div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script>
+/* ============================================================
+   INLINE MINIMAL ORBIT CONTROLS
+   (Replaces THREE.OrbitControls to avoid CDN issues)
+   ============================================================ */
+class SimpleOrbitControls {
+  constructor(camera, domElement) {
+    this.camera = camera;
+    this.domElement = domElement;
+    this.target = new THREE.Vector3();
+    this.enableDamping = true;
+    this.dampingFactor = 0.08;
+    this.minDistance = 5;
+    this.maxDistance = 50;
+
+    this._spherical = new THREE.Spherical();
+    this._sphericalDelta = new THREE.Spherical();
+    this._panOffset = new THREE.Vector3();
+    this._scale = 1;
+    this._rotateStart = new THREE.Vector2();
+    this._rotateEnd = new THREE.Vector2();
+    this._panStart = new THREE.Vector2();
+    this._panEnd = new THREE.Vector2();
+    this._state = 0;
+
+    this._init();
+  }
+
+  _init() {
+    this.domElement.addEventListener('mousedown', e => this._onMouseDown(e));
+    window.addEventListener('mousemove', e => this._onMouseMove(e));
+    window.addEventListener('mouseup', () => { this._state = 0; });
+    this.domElement.addEventListener('wheel', e => this._onWheel(e), {passive:false});
+    this.domElement.addEventListener('contextmenu', e => e.preventDefault());
+
+    // Touch support
+    this.domElement.addEventListener('touchstart', e => this._onTouchStart(e), {passive:false});
+    this.domElement.addEventListener('touchmove', e => this._onTouchMove(e), {passive:false});
+    this.domElement.addEventListener('touchend', () => { this._state = 0; });
+  }
+
+  _onMouseDown(e) {
+    if (e.button === 0) {
+      this._state = 1;
+      this._rotateStart.set(e.clientX, e.clientY);
+    } else if (e.button === 2) {
+      this._state = 2;
+      this._panStart.set(e.clientX, e.clientY);
+    }
+  }
+
+  _onMouseMove(e) {
+    if (this._state === 1) {
+      this._rotateEnd.set(e.clientX, e.clientY);
+      const dx = this._rotateEnd.x - this._rotateStart.x;
+      const dy = this._rotateEnd.y - this._rotateStart.y;
+      this._sphericalDelta.theta -= 2 * Math.PI * dx / this.domElement.clientWidth;
+      this._sphericalDelta.phi -= 2 * Math.PI * dy / this.domElement.clientHeight;
+      this._rotateStart.copy(this._rotateEnd);
+    } else if (this._state === 2) {
+      this._panEnd.set(e.clientX, e.clientY);
+      const dx = this._panEnd.x - this._panStart.x;
+      const dy = this._panEnd.y - this._panStart.y;
+      const offset = new THREE.Vector3().subVectors(this.camera.position, this.target);
+      let targetDistance = offset.length();
+      targetDistance *= Math.tan((this.camera.fov / 2) * Math.PI / 180.0);
+      const v = new THREE.Vector3();
+      v.setFromMatrixColumn(this.camera.matrix, 0);
+      v.multiplyScalar(-2 * dx * targetDistance / this.domElement.clientHeight);
+      this._panOffset.add(v);
+      v.setFromMatrixColumn(this.camera.matrix, 1);
+      v.multiplyScalar(2 * dy * targetDistance / this.domElement.clientHeight);
+      this._panOffset.add(v);
+      this._panStart.copy(this._panEnd);
+    }
+  }
+
+  _onWheel(e) {
+    e.preventDefault();
+    if (e.deltaY > 0) this._scale *= 1.1;
+    else this._scale /= 1.1;
+  }
+
+  _onTouchStart(e) {
+    e.preventDefault();
+    if (e.touches.length === 1) {
+      this._state = 1;
+      this._rotateStart.set(e.touches[0].clientX, e.touches[0].clientY);
+    } else if (e.touches.length === 2) {
+      this._state = 3;
+      const dx = e.touches[0].clientX - e.touches[1].clientX;
+      const dy = e.touches[0].clientY - e.touches[1].clientY;
+      this._touchStartDist = Math.sqrt(dx*dx + dy*dy);
+    }
+  }
+
+  _onTouchMove(e) {
+    e.preventDefault();
+    if (this._state === 1 && e.touches.length === 1) {
+      this._rotateEnd.set(e.touches[0].clientX, e.touches[0].clientY);
+      const dx = this._rotateEnd.x - this._rotateStart.x;
+      const dy = this._rotateEnd.y - this._rotateStart.y;
+      this._sphericalDelta.theta -= 2 * Math.PI * dx / this.domElement.clientWidth;
+      this._sphericalDelta.phi -= 2 * Math.PI * dy / this.domElement.clientHeight;
+      this._rotateStart.copy(this._rotateEnd);
+    } else if (this._state === 3 && e.touches.length === 2) {
+      const dx = e.touches[0].clientX - e.touches[1].clientX;
+      const dy = e.touches[0].clientY - e.touches[1].clientY;
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      if (this._touchStartDist > 0) {
+        this._scale *= this._touchStartDist / dist;
+      }
+      this._touchStartDist = dist;
+    }
+  }
+
+  update() {
+    const offset = new THREE.Vector3().subVectors(this.camera.position, this.target);
+    this._spherical.setFromVector3(offset);
+
+    if (this.enableDamping) {
+      this._spherical.theta += this._sphericalDelta.theta * this.dampingFactor;
+      this._spherical.phi += this._sphericalDelta.phi * this.dampingFactor;
+    } else {
+      this._spherical.theta += this._sphericalDelta.theta;
+      this._spherical.phi += this._sphericalDelta.phi;
+    }
+
+    this._spherical.phi = Math.max(0.01, Math.min(Math.PI - 0.01, this._spherical.phi));
+    this._spherical.radius *= this._scale;
+    this._spherical.radius = Math.max(this.minDistance, Math.min(this.maxDistance, this._spherical.radius));
+
+    this.target.add(this._panOffset);
+
+    offset.setFromSpherical(this._spherical);
+    this.camera.position.copy(this.target).add(offset);
+    this.camera.lookAt(this.target);
+
+    if (this.enableDamping) {
+      this._sphericalDelta.theta *= (1 - this.dampingFactor);
+      this._sphericalDelta.phi *= (1 - this.dampingFactor);
+    } else {
+      this._sphericalDelta.set(0, 0, 0);
+    }
+    this._panOffset.set(0, 0, 0);
+    this._scale = 1;
+  }
+}
+
+/* ============================================================
+   APP STATE & PHYSICS
+   ============================================================ */
+const state = {type:'NPN', VBB:0.70, VCC:10.0, RB:100e3, RC:1000, beta:150, view:'active'};
+const $ = id => document.getElementById(id);
+const fmt = (v,d=2) => isFinite(v) ? v.toFixed(d) : '—';
+
+function computeOp(){
+  let IB = state.VBB > 0.55 ? Math.max(0,(state.VBB-0.7)/state.RB) : 0;
+  let IC_ideal = state.beta * IB;
+  let IC_sat = state.VCC / state.RC;
+  let IC = Math.min(IC_ideal, IC_sat);
+  let VCE = state.VCC - IC * state.RC;
+  if(VCE<0.1){VCE=0.1; IC=(state.VCC-VCE)/state.RC;}
+  let IE = IC + IB;
+  let alpha = IC / Math.max(IE,1e-18);
+  let view = IB<1e-9 ? 'cutoff' : (VCE<0.3 ? 'saturation' : 'active');
+  state.view = view;
+  return {IB,IC,IE,VBE:state.VBB,VCE,alpha,IC_sat,view};
+}
+
+function showError(msg){
+  const box = $('error-box');
+  box.textContent = '⚠ ' + msg;
+  box.style.display = 'block';
+  setTimeout(()=>{box.style.display='none';}, 6000);
+}
+
+function bindSlider(id,valId,fmtFn,setter){
+  $(id).addEventListener('input',e=>{
+    const v=parseFloat(e.target.value);
+    setter(v);
+    $(valId).textContent=fmtFn(v);
+    refresh();
+  });
+}
+bindSlider('vbb','vbb-val',v=>fmt(v,2)+' V',v=>state.VBB=v);
+bindSlider('vcc','vcc-val',v=>fmt(v,1)+' V',v=>state.VCC=v);
+bindSlider('rb','rb-val',v=>fmt(v,0)+' kΩ',v=>state.RB=v*1000);
+bindSlider('rc','rc-val',v=>(v/1000).toFixed(1)+' kΩ',v=>state.RC=v);
+bindSlider('beta','beta-val',v=>fmt(v,0),v=>state.beta=v);
+
+document.querySelectorAll('.toggle button').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.toggle button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    state.type=btn.dataset.type;
+    $('type-chip').innerHTML='Type: <b>'+state.type+'</b>';
+    updateLabels();
+    refresh();
+  });
+});
+
+function updateMeters(op){
+  $('m-ib').textContent=fmt(op.IB*1e6,2);
+  $('m-ic').textContent=fmt(op.IC*1e3,2);
+  $('m-ie').textContent=fmt(op.IE*1e3,2);
+  $('m-vbe').textContent=fmt(op.VBE,2);
+  $('m-vce').textContent=fmt(op.VCE,2);
+  $('m-alpha').textContent=fmt(op.alpha,3);
+  $('mode-chip').innerHTML='Mode: <b>'+op.view.charAt(0).toUpperCase()+op.view.slice(1)+'</b>';
+  $('rg-cut').className='region'+(op.view==='cutoff'?' cut-on':'');
+  $('rg-act').className='region'+(op.view==='active'?' active-on':'');
+  $('rg-sat').className='region'+(op.view==='saturation'?' sat-on':'');
+}
+
+/* ============================================================
+   CHARTS
+   ============================================================ */
+let inputChart, outputChart;
+function initCharts(){
+  try {
+    inputChart = new Chart($('inputChart').getContext('2d'),{
+      type:'line',
+      data:{datasets:[
+        {label:'I_B (μA)',data:[],borderColor:'#F59E0B',backgroundColor:'rgba(245,158,11,.15)',borderWidth:2,fill:true,tension:.3,pointRadius:0},
+        {label:'Q-Point',data:[],borderColor:'#10B981',backgroundColor:'#10B981',pointRadius:6,showLine:false}
+      ]},
+      options:{responsive:true,maintainAspectRatio:false,animation:false,
+        plugins:{legend:{labels:{color:'#cbd5e1',font:{size:10}}}},
+        scales:{
+          x:{type:'linear',title:{display:true,text:'V_BE (V)',color:'#94a3b8'},ticks:{color:'#94a3b8'},grid:{color:'rgba(148,163,184,.08)'},min:0,max:1.2},
+          y:{title:{display:true,text:'I_B (μA)',color:'#94a3b8'},ticks:{color:'#94a3b8'},grid:{color:'rgba(148,163,184,.08)'},beginAtZero:true}
+        }
+      }
+    });
+
+    outputChart = new Chart($('outputChart').getContext('2d'),{
+      type:'line',
+      data:{datasets:[]},
+      options:{responsive:true,maintainAspectRatio:false,animation:false,
+        plugins:{legend:{labels:{color:'#cbd5e1',font:{size:10}}}},
+        scales:{
+          x:{type:'linear',title:{display:true,text:'V_CE (V)',color:'#94a3b8'},ticks:{color:'#94a3b8'},grid:{color:'rgba(148,163,184,.08)'},min:0,max:20},
+          y:{title:{display:true,text:'I_C (mA)',color:'#94a3b8'},ticks:{color:'#94a3b8'},grid:{color:'rgba(148,163,184,.08)'},beginAtZero:true}
+        }
+      }
+    });
+  } catch(e) {
+    showError('Chart.js failed to load: ' + e.message);
+  }
+}
+
+function updateCharts(){
+  if(!inputChart || !outputChart) return;
+  try {
+    const pts=[];
+    for(let v=0;v<=1.2;v+=0.02){
+      let ib=v>0.55?Math.max(0,(v-0.7)/state.RB)*1e6:0;
+      pts.push({x:v,y:ib});
+    }
+    const op=computeOp();
+    inputChart.data.datasets[0].data=pts;
+    inputChart.data.datasets[1].data=[{x:op.VBE,y:op.IB*1e6}];
+    inputChart.update('none');
+
+    const IBs=[5e-6,10e-6,20e-6,30e-6,40e-6,60e-6,80e-6];
+    const VCE_max=Math.max(20,state.VCC*1.1);
+    const colors=['#06B6D4','#0EA5E9','#3B82F6','#6366F1','#8B5CF6','#A855F7','#D946EF'];
+    const datasets=[];
+    IBs.forEach((ib,idx)=>{
+      const data=[];
+      for(let vce=0;vce<=VCE_max;vce+=0.25){
+        let ic=state.beta*ib;
+        if(vce<0.2)ic=ic*(vce/0.2);
+        const ic_sat=state.VCC/state.RC;
+        if(ic>ic_sat)ic=ic_sat;
+        data.push({x:vce,y:ic*1e3});
+      }
+      datasets.push({label:'I_B='+(ib*1e6).toFixed(0)+'μA',data,borderColor:colors[idx],borderWidth:1.5,pointRadius:0,tension:.2});
+    });
+    const IC_sat=state.VCC/state.RC;
+    datasets.push({label:'Load Line',data:[{x:0,y:IC_sat*1e3},{x:state.VCC,y:0}],borderColor:'#F59E0B',borderWidth:2.5,borderDash:[6,4],pointRadius:0});
+    datasets.push({label:'Q',data:[{x:op.VCE,y:op.IC*1e3}],borderColor:'#10B981',backgroundColor:'#10B981',pointRadius:8,showLine:false});
+    outputChart.options.scales.x.max=VCE_max;
+    outputChart.data.datasets=datasets;
+    outputChart.update('none');
+  } catch(e) {
+    console.warn('Chart update error:', e);
+  }
+}
+
+/* ============================================================
+   THREE.JS SCENE
+   ============================================================ */
+let scene,camera,renderer,controls,transistorGroup;
+let emitterMat,baseMat,collectorMat,deplBE,deplBC;
+let lblE,lblB,lblC;
+let particles,pData,particleGeo;
+
+function initThree(){
+  if(typeof THREE === 'undefined') throw new Error('Three.js not loaded');
+
+  scene=new THREE.Scene();
+  scene.background=new THREE.Color(0x0B1120);
+  scene.fog=new THREE.Fog(0x0B1120,25,60);
+
+  const rect=$('three-canvas').getBoundingClientRect();
+  camera=new THREE.PerspectiveCamera(45,rect.width/rect.height,0.1,200);
+  camera.position.set(10,7,14);
+
+  renderer=new THREE.WebGLRenderer({canvas:$('three-canvas'),antialias:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  renderer.setSize(rect.width,rect.height,false);
+
+  // Use our inline OrbitControls
+  controls = new SimpleOrbitControls(camera, $('three-canvas'));
+  controls.enableDamping=true;
+  controls.dampingFactor=0.08;
+  controls.minDistance=8;
+  controls.maxDistance=35;
+
+  scene.add(new THREE.AmbientLight(0xffffff,0.5));
+  const key=new THREE.DirectionalLight(0xffffff,0.8);
+  key.position.set(8,12,8);
+  scene.add(key);
+  const p1=new THREE.PointLight(0xEC4899,1.2,40);
+  p1.position.set(-10,5,-8);
+  scene.add(p1);
+  const p2=new THREE.PointLight(0x06B6D4,1.2,40);
+  p2.position.set(10,5,8);
+  scene.add(p2);
+
+  const grid=new THREE.GridHelper(40,40,0x1f2937,0x1f2937);
+  grid.position.y=-4;
+  scene.add(grid);
+
+  buildTransistor();
+  buildParticles();
+}
+
+function buildTransistor(){
+  transistorGroup=new THREE.Group();
+  scene.add(transistorGroup);
+
+  const eGeo=new THREE.BoxGeometry(2.4,3,3);
+  emitterMat=new THREE.MeshPhysicalMaterial({color:0xF59E0B,transparent:true,opacity:0.55,roughness:0.3,emissive:0xF59E0B,emissiveIntensity:0.15});
+  const e=new THREE.Mesh(eGeo,emitterMat);
+  e.position.x=-3.2;
+  transistorGroup.add(e);
+  const ew=new THREE.LineSegments(new THREE.EdgesGeometry(eGeo),new THREE.LineBasicMaterial({color:0xF59E0B,transparent:true,opacity:0.6}));
+  ew.position.x=-3.2;
+  transistorGroup.add(ew);
+
+  const bGeo=new THREE.BoxGeometry(0.8,3,3);
+  baseMat=new THREE.MeshPhysicalMaterial({color:0xEC4899,transparent:true,opacity:0.55,roughness:0.3,emissive:0xEC4899,emissiveIntensity:0.15});
+  const b=new THREE.Mesh(bGeo,baseMat);
+  b.position.x=-1.6;
+  transistorGroup.add(b);
+  const bw=new THREE.LineSegments(new THREE.EdgesGeometry(bGeo),new THREE.LineBasicMaterial({color:0xEC4899,transparent:true,opacity:0.6}));
+  bw.position.x=-1.6;
+  transistorGroup.add(bw);
+
+  const cGeo=new THREE.BoxGeometry(3.2,3,3);
+  collectorMat=new THREE.MeshPhysicalMaterial({color:0x06B6D4,transparent:true,opacity:0.55,roughness:0.3,emissive:0x06B6D4,emissiveIntensity:0.15});
+  const c=new THREE.Mesh(cGeo,collectorMat);
+  c.position.x=0.4;
+  transistorGroup.add(c);
+  const cw=new THREE.LineSegments(new THREE.EdgesGeometry(cGeo),new THREE.LineBasicMaterial({color:0x06B6D4,transparent:true,opacity:0.6}));
+  cw.position.x=0.4;
+  transistorGroup.add(cw);
+
+  lblE=makeLabel('E','F59E0B');lblE.position.set(-3.2,2.4,0);transistorGroup.add(lblE);
+  lblB=makeLabel('B','EC4899');lblB.position.set(-1.6,2.4,0);transistorGroup.add(lblB);
+  lblC=makeLabel('C','06B6D4');lblC.position.set(0.4,2.4,0);transistorGroup.add(lblC);
+  updateLabels();
+
+  deplBE=new THREE.Mesh(new THREE.PlaneGeometry(0.1,3),new THREE.MeshBasicMaterial({color:0x10B981,transparent:true,opacity:0.35,side:THREE.DoubleSide}));
+  deplBE.position.set(-2,0,0);deplBE.rotation.y=Math.PI/2;
+  transistorGroup.add(deplBE);
+
+  deplBC=new THREE.Mesh(new THREE.PlaneGeometry(0.4,3),new THREE.MeshBasicMaterial({color:0x10B981,transparent:true,opacity:0.45,side:THREE.DoubleSide}));
+  deplBC.position.set(-1.2,0,0);deplBC.rotation.y=Math.PI/2;
+  transistorGroup.add(deplBC);
+}
+
+function makeLabel(text,color){
+  const c=document.createElement('canvas');c.width=256;c.height=64;
+  const ctx=c.getContext('2d');
+  ctx.font='bold 48px sans-serif';ctx.fillStyle='#'+color;ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText(text,128,32);
+  const tex=new THREE.CanvasTexture(c);
+  const mat=new THREE.SpriteMaterial({map:tex,transparent:true});
+  const s=new THREE.Sprite(mat);s.scale.set(1.5,0.4,1);
+  return s;
+}
+
+function updateLabels(){
+  const n=state.type==='NPN';
+  updateLabelTex(lblE,'E('+(n?'N':'P')+')','F59E0B');
+  updateLabelTex(lblB,'B('+(n?'P':'N')+')','EC4899');
+  updateLabelTex(lblC,'C('+(n?'N':'P')+')','06B6D4');
+}
+
+function updateLabelTex(sprite,text,color){
+  const c=document.createElement('canvas');c.width=256;c.height=64;
+  const ctx=c.getContext('2d');
+  ctx.font='bold 36px sans-serif';ctx.fillStyle='#'+color;ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText(text,128,32);
+  if(sprite.material.map)sprite.material.map.dispose();
+  sprite.material.map=new THREE.CanvasTexture(c);
+  sprite.material.needsUpdate=true;
+}
+
+function buildParticles(){
+  const MAX=600;
+  particleGeo=new THREE.BufferGeometry();
+  const pos=new Float32Array(MAX*3);
+  const col=new Float32Array(MAX*3);
+  particleGeo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  particleGeo.setAttribute('color',new THREE.BufferAttribute(col,3));
+  const mat=new THREE.PointsMaterial({size:0.2,vertexColors:true,transparent:true,opacity:0.9,blending:THREE.AdditiveBlending,depthWrite:false});
+  particles=new THREE.Points(particleGeo,mat);
+  scene.add(particles);
+
+  pData=[];
+  for(let i=0;i<MAX;i++)pData.push({active:false,phase:'emit',x:0,y:0,z:0,t:0,maxLife:2});
+}
+
+function spawnParticle(){
+  for(let i=0;i<pData.length;i++){
+    if(!pData[i].active){
+      const p=pData[i];
+      p.active=true;p.t=0;
+      p.phase=Math.random()<0.04?'recomb':'emit';
+      p.x=-4.4+Math.random()*0.6;
+      p.y=(Math.random()-0.5)*2.4;
+      p.z=(Math.random()-0.5)*2.4;
+      p.maxLife=2+Math.random()*1.5;
+      return;
+    }
+  }
+}
+
+function updateParticles(dt,op){
+  const rate=Math.min(50,5+op.IB*1e8);
+  for(let i=0;i<Math.floor(rate*dt);i++)spawnParticle();
+
+  const pos=particleGeo.attributes.position.array;
+  const col=particleGeo.attributes.color.array;
+
+  for(let i=0;i<pData.length;i++){
+    const p=pData[i];
+    const idx=i*3;
+    if(!p.active){pos[idx+1]=-100;continue;}
+    p.t+=dt;
+    if(p.t>p.maxLife){p.active=false;pos[idx+1]=-100;continue;}
+
+    const spd=2.2;
+    if(p.phase==='emit'){p.x+=spd*dt;if(p.x>-2)p.phase='base';}
+    else if(p.phase==='base'){p.x+=spd*0.6*dt;p.y+=(Math.random()-0.5)*0.3*dt;if(p.x>-1.6){p.phase=Math.random()<0.04?'recomb':'collect';}}
+    else if(p.phase==='collect'){p.x+=spd*1.8*dt;if(p.x>2.2)p.active=false;}
+    else if(p.phase==='recomb'){p.y-=0.8*dt;if(p.y<-1.8)p.active=false;}
+
+    const isNPN=state.type==='NPN';
+    if(isNPN){col[idx]=0.38;col[idx+1]=0.65;col[idx+2]=1.0;}
+    else{col[idx]=0.96;col[idx+1]=0.45;col[idx+2]=0.72;}
+    pos[idx]=p.x;pos[idx+1]=p.y;pos[idx+2]=p.z;
+  }
+  particleGeo.attributes.position.needsUpdate=true;
+  particleGeo.attributes.color.needsUpdate=true;
+}
+
+function setupViews(){
+  const views={front:[0,0,16],iso:[10,7,14],top:[0,16,0.1]};
+  document.querySelectorAll('.view-controls button').forEach(b=>{
+    b.addEventListener('click',()=>{
+      const v=views[b.dataset.view];
+      camera.position.set(...v);
+      controls.target.set(0,0,0);
+      controls.update();
+    });
+  });
+}
+
+function resize(){
+  const rect=$('three-canvas').getBoundingClientRect();
+  if(rect.width===0||rect.height===0)return;
+  camera.aspect=rect.width/rect.height;
+  camera.updateProjectionMatrix();
+  renderer.setSize(rect.width,rect.height,false);
+}
+window.addEventListener('resize',resize);
+
+function refresh(){
+  const op=computeOp();
+  updateMeters(op);
+  updateCharts();
+  const fb=Math.max(0,state.VBB-0.55);
+  const rb=Math.max(0,state.VCC-0.2);
+  if(deplBE) deplBE.scale.x=Math.max(0.3,1-fb*1.5);
+  if(deplBC) deplBC.scale.x=Math.min(3,1+rb*0.15);
+  const int=Math.min(1,op.IC*100);
+  if(emitterMat) emitterMat.emissiveIntensity=0.1+int*0.4;
+  if(collectorMat) collectorMat.emissiveIntensity=0.1+int*0.5;
+  if(baseMat) baseMat.emissiveIntensity=0.1+int*0.2;
+}
+
+let lastT=performance.now();
+function animate(){
+  requestAnimationFrame(animate);
+  const now=performance.now();
+  const dt=Math.min(0.05,(now-lastT)/1000);
+  lastT=now;
+  if(controls) controls.update();
+  if(transistorGroup) transistorGroup.rotation.y+=dt*0.05;
+  updateParticles(dt,computeOp());
+  renderer.render(scene,camera);
+}
+
+function boot(){
+  try{
+    if(typeof THREE === 'undefined') throw new Error('Three.js failed to load from CDN. Check your internet connection.');
+    initThree();
+    setupViews();
+    initCharts();
+    resize();
+    refresh();
+    animate();
+    console.log('✓ Transistor Lab initialized successfully');
+  }catch(err){
+    console.error('Boot error:',err);
+    showError(err.message);
+  }
+}
+
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+else boot();
+</script>
+</body>
+</html>

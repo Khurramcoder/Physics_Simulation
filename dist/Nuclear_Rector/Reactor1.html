@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>M310 PWR · 3D Reactor Simulator</title>
+  <!-- Tailwind via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js & OrbitControls -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.126.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.126.0/examples/jsm/"
+      }
+    }
+  </script>
+  <!-- GSAP -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <style>
+    body { margin: 0; overflow: hidden; font-family: 'Inter', system-ui, sans-serif; background-color: #0b0f19; color: #e0e7f0; }
+    /* SCADA dark theme */
+    .glass-panel { background: rgba(11, 15, 25, 0.75); backdrop-filter: blur(4px); border: 1px solid rgba(0, 255, 255, 0.15); border-radius: 12px; box-shadow: 0 8px 32px rgba(0,0,0,0.6); }
+    .glow-cyan { text-shadow: 0 0 8px rgba(0,255,255,0.6); }
+    .glow-amber { text-shadow: 0 0 8px rgba(255,200,50,0.5); }
+    .glow-red { text-shadow: 0 0 12px rgba(255,50,50,0.8); }
+    .slider-thumb::-webkit-slider-thumb { background: #0ff; border-radius: 50%; cursor: pointer; }
+    .scratch-btn { background: #ff1a1a; box-shadow: 0 0 20px #ff1a1a80; transition: 0.15s; }
+    .scratch-btn:hover { filter: brightness(1.3); transform: scale(1.02); }
+    #tour-sidebar {
+      position: absolute; top: 80px; right: 20px; width: 320px; max-height: 70vh;
+      background: rgba(11, 15, 25, 0.92); backdrop-filter: blur(8px);
+      border: 1px solid #1a3a4a; border-radius: 20px; padding: 20px;
+      overflow-y: auto; z-index: 20; display: none;
+      box-shadow: 0 0 40px rgba(0,200,255,0.2);
+    }
+    #tour-sidebar h3 { color: #0ff; letter-spacing: 1px; border-bottom: 1px solid #1a4a5a; padding-bottom: 8px; }
+    .step-indicator { display: flex; gap: 6px; margin: 12px 0; }
+    .step-dot { width: 10px; height: 10px; border-radius: 50%; background: #2a4a5a; }
+    .step-dot.active { background: #0ff; box-shadow: 0 0 12px #0ff; }
+    .step-dot.done { background: #4a8a9a; }
+    #stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 16px; }
+    .stat-label { color: #7a9aaa; font-size: 0.7rem; text-transform: uppercase; }
+    .stat-value { font-weight: 600; font-size: 1rem; }
+    .progress-bar { height: 6px; background: #1a2a3a; border-radius: 4px; margin: 4px 0; overflow: hidden; }
+    .progress-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, #0ff, #4af); }
+    #canvas-container { width: 100vw; height: 100vh; display: block; }
+    /* responsive tweaks */
+    @media (max-width: 720px) { #tour-sidebar { width: 260px; right: 10px; } }
+  </style>
+</head>
+<body>
+  <!-- Top Telemetry Bar -->
+  <div class="absolute top-0 left-0 w-full z-10 pointer-events-none">
+    <div class="flex flex-wrap items-center justify-between px-4 py-2 glass-panel mx-2 mt-2 pointer-events-auto" style="background:rgba(11,15,25,0.8); backdrop-filter:blur(6px);">
+      <div class="flex items-center gap-4 text-xs md:text-sm flex-wrap">
+        <div><span class="stat-label">⚡ Thermal Power</span><br><span id="thPower" class="stat-value glow-cyan">2905 MWt</span><div class="progress-bar w-24"><div id="thBar" class="progress-fill" style="width:100%"></div></div></div>
+        <div><span class="stat-label">⚡ Electrical</span><br><span id="elPower" class="stat-value glow-amber">984 MWe</span></div>
+        <div><span class="stat-label">🌡️ Core Out/In</span><br><span id="tempOut" class="stat-value">325°C</span> / <span id="tempIn" class="stat-value">290°C</span></div>
+        <div><span class="stat-label">💧 Pressure</span><br><span id="sysPress" class="stat-value">155 bar</span></div>
+        <div><span class="stat-label">🧪 Boron</span><br><span id="boronVal" class="stat-value">1200 ppm</span></div>
+      </div>
+      <button id="tourToggle" class="pointer-events-auto px-4 py-1 bg-cyan-900/60 border border-cyan-400/50 rounded-full text-xs font-medium text-cyan-200 hover:bg-cyan-800 transition">📘 Guided Tour</button>
+    </div>
+  </div>
+
+  <!-- 3D Canvas -->
+  <div id="canvas-container" class="absolute top-0 left-0 w-full h-full"></div>
+
+  <!-- Tour Sidebar -->
+  <div id="tour-sidebar">
+    <div class="flex justify-between items-center"><h3 class="text-lg font-bold">🧭 STEP-BY-STEP</h3><button id="closeTour" class="text-gray-400 hover:text-white">✕</button></div>
+    <div class="step-indicator"><span class="step-dot active" id="sdot1"></span><span class="step-dot" id="sdot2"></span><span class="step-dot" id="sdot3"></span><span class="step-dot" id="sdot4"></span><span class="step-dot" id="sdot5"></span></div>
+    <div id="stepContent" class="text-sm leading-relaxed space-y-2">
+      <p class="font-bold text-cyan-300">1. Core Fission</p>
+      <p>Control rods (silver) absorb neutrons. Withdrawing them increases fission & heat. Fuel assemblies glow orange.</p>
+      <p class="text-xs text-cyan-400/70">Camera zooming into core...</p>
+    </div>
+    <button id="stepNext" class="mt-3 w-full bg-cyan-700/50 hover:bg-cyan-600 py-1.5 rounded-full text-sm">Next →</button>
+  </div>
+
+  <!-- Bottom Control Panel -->
+  <div class="absolute bottom-0 left-0 w-full z-10 pointer-events-none">
+    <div class="flex flex-wrap justify-between items-end gap-2 p-3 glass-panel mx-2 mb-2 pointer-events-auto" style="background:rgba(11,15,25,0.85); backdrop-filter:blur(6px);">
+      <div class="flex flex-wrap gap-4 text-xs">
+        <div><span class="stat-label">Control Rods</span><input id="rodSlider" type="range" min="0" max="100" value="50" class="w-24 accent-cyan-400"><span id="rodVal" class="ml-1 text-cyan-300">50%</span></div>
+        <div><span class="stat-label">Boron (ppm)</span><input id="boronSlider" type="range" min="0" max="2000" value="1200" step="10" class="w-24 accent-amber-400"><span id="boronPpm" class="ml-1 text-amber-300">1200</span></div>
+        <div><span class="stat-label">RCP Speed</span><input id="rcpSlider" type="range" min="0" max="100" value="80" class="w-20 accent-cyan-400"><span id="rcpVal" class="ml-1">80%</span></div>
+        <div><span class="stat-label">FWP Speed</span><input id="fwpSlider" type="range" min="0" max="100" value="70" class="w-20 accent-cyan-400"><span id="fwpVal" class="ml-1">70%</span></div>
+        <div><span class="stat-label">CWP Speed</span><input id="cwpSlider" type="range" min="0" max="100" value="60" class="w-20 accent-cyan-400"><span id="cwpVal" class="ml-1">60%</span></div>
+        <div class="flex items-center gap-2"><span class="stat-label">Heaters</span><label class="relative inline-flex items-center cursor-pointer"><input id="heaterToggle" type="checkbox" class="sr-only peer"><div class="w-8 h-4 bg-gray-700 peer-checked:bg-amber-500 rounded-full transition"></div></label><span class="stat-label">Sprays</span><label class="relative inline-flex items-center cursor-pointer"><input id="sprayToggle" type="checkbox" class="sr-only peer"><div class="w-8 h-4 bg-gray-700 peer-checked:bg-cyan-500 rounded-full transition"></div></label></div>
+      </div>
+      <button id="scramBtn" class="scratch-btn px-5 py-1.5 rounded-full text-white font-bold text-sm flex items-center gap-1 pointer-events-auto">⛔ SCRAM</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // --- Setup Scene ---
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b0f19);
+    scene.fog = new THREE.Fog(0x0b0f19, 18, 45);
+
+    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 80);
+    camera.position.set(12, 8, 18);
+    camera.lookAt(0, 0, 0);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.autoRotate = false;
+    controls.target.set(0, 1.5, 0);
+    controls.maxPolarAngle = Math.PI / 2.2;
+    controls.minDistance = 5;
+    controls.maxDistance = 28;
+
+    // --- Lights ---
+    const ambientLight = new THREE.AmbientLight(0x446688, 0.5);
+    scene.add(ambientLight);
+    const dirLight = new THREE.DirectionalLight(0xffeedd, 1.2);
+    dirLight.position.set(5, 12, 8);
+    dirLight.castShadow = true;
+    scene.add(dirLight);
+    const fillLight = new THREE.DirectionalLight(0x4488ff, 0.6);
+    fillLight.position.set(-6, 4, -5);
+    scene.add(fillLight);
+    const rimLight = new THREE.DirectionalLight(0x88ddff, 0.4);
+    rimLight.position.set(0, -2, 10);
+    scene.add(rimLight);
+
+    // --- Grid / Floor ---
+    const gridHelper = new THREE.GridHelper(20, 20, 0x33aacc, 0x224466);
+    gridHelper.position.y = -0.5;
+    scene.add(gridHelper);
+
+    // --- Build Reactor Core (RPV) ---
+    const rpvGroup = new THREE.Group();
+    scene.add(rpvGroup);
+
+    // Vessel outer (translucent)
+    const vesselGeom = new THREE.CylinderGeometry(2.8, 2.8, 4.2, 48, 1);
+    const vesselMat = new THREE.MeshPhongMaterial({
+      color: 0x2a4a6a,
+      transparent: true,
+      opacity: 0.25,
+      emissive: 0x112233,
+      wireframe: false,
+      roughness: 0.2,
+      metalness: 0.7
+    });
+    const vessel = new THREE.Mesh(vesselGeom, vesselMat);
+    vessel.position.y = 1.8;
+    vessel.castShadow = true;
+    rpvGroup.add(vessel);
+
+    // Inner glow ring
+    const glowGeom = new THREE.CylinderGeometry(2.2, 2.2, 3.8, 32);
+    const glowMat = new THREE.MeshBasicMaterial({ color: 0xff5500, transparent: true, opacity: 0.08 });
+    const glowRing = new THREE.Mesh(glowGeom, glowMat);
+    glowRing.position.y = 1.8;
+    rpvGroup.add(glowRing);
+
+    // Fuel assemblies (glowing rods)
+    const fuelGroup = new THREE.Group();
+    rpvGroup.add(fuelGroup);
+    const fuelMat = new THREE.MeshStandardMaterial({ color: 0xff8833, emissive: 0xff4400, emissiveIntensity: 0.5 });
+    const fuelPositions = [];
+    for (let i = 0; i < 36; i++) {
+      const angle = (i / 36) * Math.PI * 2;
+      const r = 1.0 + Math.random() * 0.6;
+      const x = Math.cos(angle) * r;
+      const z = Math.sin(angle) * r;
+      const h = 1.2 + Math.random() * 1.8;
+      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, h, 6), fuelMat);
+      rod.position.set(x, 0.8 + h/2, z);
+      rod.castShadow = true;
+      fuelGroup.add(rod);
+      fuelPositions.push({ x, z, h, mesh: rod });
+    }
+
+    // Control rods (moving)
+    const controlRodGroup = new THREE.Group();
+    rpvGroup.add(controlRodGroup);
+    const rodMat = new THREE.MeshStandardMaterial({ color: 0xccccdd, emissive: 0x446688, emissiveIntensity: 0.2 });
+    const rodPositions = [];
+    for (let i = 0; i < 12; i++) {
+      const angle = (i / 12) * Math.PI * 2 + 0.2;
+      const r = 1.5;
+      const x = Math.cos(angle) * r;
+      const z = Math.sin(angle) * r;
+      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 2.0, 6), rodMat);
+      rod.position.set(x, 2.0, z);
+      rod.castShadow = true;
+      controlRodGroup.add(rod);
+      rodPositions.push({ x, z, mesh: rod });
+    }
+
+    // --- Primary Loop (simplified torus / pipe) ---
+    const pipeMat = new THREE.MeshStandardMaterial({ color: 0x4488aa, roughness: 0.3, metalness: 0.6 });
+    const pipePoints = [];
+    const segments = 28;
+    for (let i = 0; i <= segments; i++) {
+      const t = i / segments;
+      const angle = t * Math.PI * 2;
+      const radius = 3.8;
+      const x = Math.cos(angle) * radius;
+      const z = Math.sin(angle) * radius;
+      const y = 1.2 + 0.6 * Math.sin(angle * 2);
+      pipePoints.push(new THREE.Vector3(x, y, z));
+    }
+    const curve = new THREE.CatmullRomCurve3(pipePoints);
+    const tubeGeom = new THREE.TubeGeometry(curve, 48, 0.15, 8, false);
+    const pipeMesh = new THREE.Mesh(tubeGeom, pipeMat);
+    pipeMesh.castShadow = true;
+    scene.add(pipeMesh);
+
+    // Particles along primary loop
+    const particleCount = 120;
+    const particleGeom = new THREE.BufferGeometry();
+    const positions = new Float32Array(particleCount * 3);
+    const colors = new Float32Array(particleCount * 3);
+    const particleProgress = new Float32Array(particleCount);
+    for (let i = 0; i < particleCount; i++) {
+      particleProgress[i] = i / particleCount;
+      const p = curve.getPoint(particleProgress[i]);
+      positions[i*3] = p.x; positions[i*3+1] = p.y; positions[i*3+2] = p.z;
+      colors[i*3] = 1.0; colors[i*3+1] = 0.6; colors[i*3+2] = 0.1;
+    }
+    particleGeom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    particleGeom.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    const particleMat = new THREE.PointsMaterial({ size: 0.18, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending });
+    const particles = new THREE.Points(particleGeom, particleMat);
+    scene.add(particles);
+
+    // --- Secondary loop & Turbine ---
+    const turbineGroup = new THREE.Group();
+    turbineGroup.position.set(5.5, 1.5, 3.5);
+    scene.add(turbineGroup);
+    const turbMat = new THREE.MeshStandardMaterial({ color: 0x88aacc, metalness: 0.8, roughness: 0.3 });
+    const turbGeom = new THREE.CylinderGeometry(0.8, 0.8, 0.4, 16);
+    const turbine = new THREE.Mesh(turbGeom, turbMat);
+    turbine.rotation.x = Math.PI/2;
+    turbine.castShadow = true;
+    turbineGroup.add(turbine);
+    // Blades
+    for (let i=0; i<12; i++) {
+      const angle = (i/12)*Math.PI*2;
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.03, 0.15), new THREE.MeshStandardMaterial({ color: 0xccddee }));
+      blade.position.set(Math.cos(angle)*0.7, 0, Math.sin(angle)*0.7);
+      blade.rotation.y = angle;
+      turbineGroup.add(blade);
+    }
+    // Generator
+    const genMat = new THREE.MeshStandardMaterial({ color: 0x446688, emissive: 0x224466, emissiveIntensity: 0.2 });
+    const gen = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.6, 0.6), genMat);
+    gen.position.set(1.2, 0, 0);
+    turbineGroup.add(gen);
+
+    // --- Cooling tower (tertiary) ---
+    const towerGroup = new THREE.Group();
+    towerGroup.position.set(-4.5, 0, -5);
+    scene.add(towerGroup);
+    const towerMat = new THREE.MeshStandardMaterial({ color: 0x3a5a6a, transparent: true, opacity: 0.4, roughness: 0.5 });
+    const towerGeom = new THREE.CylinderGeometry(1.6, 2.4, 3.2, 24);
+    const tower = new THREE.Mesh(towerGeom, towerMat);
+    tower.position.y = 1.6;
+    tower.castShadow = true;
+    towerGroup.add(tower);
+    // Vapor particles (steam)
+    const vaporCount = 60;
+    const vaporGeom = new THREE.BufferGeometry();
+    const vaporPos = new Float32Array(vaporCount * 3);
+    const vaporSizes = new Float32Array(vaporCount);
+    for (let i=0; i<vaporCount; i++) {
+      vaporPos[i*3] = (Math.random()-0.5)*1.6;
+      vaporPos[i*3+1] = Math.random()*4.0;
+      vaporPos[i*3+2] = (Math.random()-0.5)*1.6;
+      vaporSizes[i] = 0.1 + Math.random()*0.25;
+    }
+    vaporGeom.setAttribute('position', new THREE.BufferAttribute(vaporPos, 3));
+    vaporGeom.setAttribute('size', new THREE.BufferAttribute(vaporSizes, 1));
+    const vaporMat = new THREE.PointsMaterial({ color: 0xaaccff, transparent: true, opacity: 0.3, size: 0.25, blending: THREE.AdditiveBlending });
+    const vaporParticles = new THREE.Points(vaporGeom, vaporMat);
+    vaporParticles.position.y = 0.5;
+    towerGroup.add(vaporParticles);
+
+    // --- State ---
+    const state = {
+      rodInsertion: 50,
+      boron: 1200,
+      rcpSpeed: 80,
+      fwpSpeed: 70,
+      cwpSpeed: 60,
+      heaters: false,
+      sprays: false,
+      scram: false,
+      time: 0,
+      turbineRPM: 0,
+      power: 0.85
+    };
+
+    // --- UI bindings ---
+    const rodSlider = document.getElementById('rodSlider');
+    const rodVal = document.getElementById('rodVal');
+    const boronSlider = document.getElementById('boronSlider');
+    const boronPpm = document.getElementById('boronPpm');
+    const rcpSlider = document.getElementById('rcpSlider');
+    const rcpVal = document.getElementById('rcpVal');
+    const fwpSlider = document.getElementById('fwpSlider');
+    const fwpVal = document.getElementById('fwpVal');
+    const cwpSlider = document.getElementById('cwpSlider');
+    const cwpVal = document.getElementById('cwpVal');
+    const heaterToggle = document.getElementById('heaterToggle');
+    const sprayToggle = document.getElementById('sprayToggle');
+    const scramBtn = document.getElementById('scramBtn');
+
+    rodSlider.addEventListener('input', () => {
+      state.rodInsertion = parseFloat(rodSlider.value);
+      rodVal.textContent = state.rodInsertion + '%';
+      updateRods();
+    });
+    boronSlider.addEventListener('input', () => {
+      state.boron = parseFloat(boronSlider.value);
+      boronPpm.textContent = state.boron;
+      document.getElementById('boronVal').textContent = state.boron + ' ppm';
+    });
+    rcpSlider.addEventListener('input', () => { state.rcpSpeed = parseFloat(rcpSlider.value); rcpVal.textContent = state.rcpSpeed+'%'; });
+    fwpSlider.addEventListener('input', () => { state.fwpSpeed = parseFloat(fwpSlider.value); fwpVal.textContent = state.fwpSpeed+'%'; });
+    cwpSlider.addEventListener('input', () => { state.cwpSpeed = parseFloat(cwpSlider.value); cwpVal.textContent = state.cwpSpeed+'%'; });
+    heaterToggle.addEventListener('change', () => state.heaters = heaterToggle.checked);
+    sprayToggle.addEventListener('change', () => state.sprays = sprayToggle.checked);
+
+    scramBtn.addEventListener('click', () => {
+      state.scram = true;
+      state.rodInsertion = 100;
+      rodSlider.value = 100;
+      rodVal.textContent = '100%';
+      updateRods();
+      setTimeout(() => { state.scram = false; }, 3000);
+    });
+
+    function updateRods() {
+      const insert = state.rodInsertion / 100;
+      rodPositions.forEach((p, idx) => {
+        const yBase = 0.2 + insert * 2.0;
+        p.mesh.position.y = yBase;
+      });
+    }
+    updateRods();
+
+    // --- Tour System ---
+    let tourStep = 0;
+    const tourSidebar = document.getElementById('tour-sidebar');
+    const tourToggle = document.getElementById('tourToggle');
+    const closeTour = document.getElementById('closeTour');
+    const stepNext = document.getElementById('stepNext');
+    const stepContent = document.getElementById('stepContent');
+    const dots = [document.getElementById('sdot1'), document.getElementById('sdot2'), document.getElementById('sdot3'), document.getElementById('sdot4'), document.getElementById('sdot5')];
+    const tourDescriptions = [
+      { title: '1. Core Fission', desc: 'Control rods absorb neutrons. Withdrawing rods increases fission & heat. Fuel glows orange.', cam: [2, 3, 6] },
+      { title: '2. Primary Heat Transport', desc: 'Hot water (red/orange) flows to Steam Generator, cool water (blue) returns.', cam: [4, 3, 8] },
+      { title: '3. Steam & Turbine', desc: 'Secondary steam drives turbine-generator, producing electricity.', cam: [7, 3, 4] },
+      { title: '4. Condensation & Cooling', desc: 'Tertiary loop rejects heat in cooling tower with vapor emissions.', cam: [-5, 2, -8] },
+      { title: '5. Grid & Load Demand', desc: 'Adjust demand to see reactor response (simulated).', cam: [0, 6, 12] }
+    ];
+
+    function updateTourUI() {
+      const step = tourDescriptions[tourStep];
+      stepContent.innerHTML = `<p class="font-bold text-cyan-300">${step.title}</p><p>${step.desc}</p>`;
+      dots.forEach((d, i) => { d.className = 'step-dot' + (i === tourStep ? ' active' : (i < tourStep ? ' done' : '')); });
+      // Camera move with GSAP
+      const pos = step.cam;
+      gsap.to(camera.position, { x: pos[0], y: pos[1], z: pos[2], duration: 2.2, ease: 'power2.inOut' });
+      controls.target.set(0, 1.5, 0);
+    }
+
+    tourToggle.addEventListener('click', () => {
+      tourSidebar.style.display = tourSidebar.style.display === 'block' ? 'none' : 'block';
+      if (tourSidebar.style.display === 'block') { tourStep = 0; updateTourUI(); }
+    });
+    closeTour.addEventListener('click', () => tourSidebar.style.display = 'none');
+    stepNext.addEventListener('click', () => {
+      if (tourStep < 4) { tourStep++; updateTourUI(); }
+      else { tourSidebar.style.display = 'none'; }
+    });
+
+    // --- Animation Loop ---
+    function animate() {
+      requestAnimationFrame(animate);
+      state.time += 0.008;
+      const speedFactor = state.rcpSpeed / 100;
+      const turbineSpeed = 0.2 + speedFactor * 0.8;
+
+      // Update particles along primary loop
+      const posAttr = particles.geometry.attributes.position;
+      const colAttr = particles.geometry.attributes.color;
+      const array = posAttr.array;
+      const colArray = colAttr.array;
+      for (let i = 0; i < particleCount; i++) {
+        particleProgress[i] = (particleProgress[i] + 0.002 * speedFactor) % 1.0;
+        const pt = curve.getPoint(particleProgress[i]);
+        array[i*3] = pt.x; array[i*3+1] = pt.y; array[i*3+2] = pt.z;
+        // color gradient hot/cold
+        const hot = Math.sin(particleProgress[i] * Math.PI * 2) * 0.5 + 0.5;
+        colArray[i*3] = 1.0; 
+        colArray[i*3+1] = 0.3 + hot * 0.6;
+        colArray[i*3+2] = 0.1 + (1-hot) * 0.6;
+      }
+      posAttr.needsUpdate = true;
+      colAttr.needsUpdate = true;
+
+      // Turbine spin
+      turbineGroup.rotation.y += 0.02 * turbineSpeed * 1.5;
+
+      // Vapor animation (cooling tower)
+      const vPos = vaporParticles.geometry.attributes.position;
+      const vArr = vPos.array;
+      for (let i = 0; i < vaporCount; i++) {
+        vArr[i*3+1] += 0.008 * (state.cwpSpeed / 60);
+        if (vArr[i*3+1] > 4.5) { vArr[i*3+1] = 0.2; vArr[i*3] = (Math.random()-0.5)*1.6; vArr[i*3+2] = (Math.random()-0.5)*1.6; }
+      }
+      vPos.needsUpdate = true;
+
+      // Telemetry updates
+      const power = 0.7 + (state.rodInsertion / 100) * 0.25 + (1 - state.boron/2000) * 0.05;
+      const th = 2905 * Math.min(1, power);
+      document.getElementById('thPower').textContent = Math.round(th) + ' MWt';
+      document.getElementById('thBar').style.width = (th/2905*100) + '%';
+      document.getElementById('elPower').textContent = Math.round(th * 0.34) + ' MWe';
+      document.getElementById('tempOut').textContent = Math.round(290 + 35 * (power)) + '°C';
+      document.getElementById('tempIn').textContent = Math.round(285 + 5 * (power)) + '°C';
+      document.getElementById('sysPress').textContent = Math.round(150 + 5 * power) + ' bar';
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    // --- Resize ---
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // init
+    console.log('M310 PWR Simulator running');
+  </script>
+</body>
+</html>

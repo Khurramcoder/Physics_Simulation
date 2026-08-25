@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nuclear Reactor Simulation · Three.js</title>
+  <!-- Tailwind via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js r128 & OrbitControls -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.128.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.128.0/examples/jsm/"
+      }
+    }
+  </script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body { margin:0; overflow:hidden; font-family: 'Segoe UI', system-ui, sans-serif; }
+    #info-panel { background: rgba(15,23,42,0.85); backdrop-filter: blur(4px); border-left:1px solid #2dd4bf; }
+    .glow-text { text-shadow: 0 0 8px rgba(45,212,191,0.5); }
+    .badge-normal { background:#0b5e4b; color:#ccfbf1; }
+    .badge-warning { background:#b45309; color:#fef3c7; }
+    .badge-critical { background:#b91c1c; color:#fee2e2; }
+    .slider-thumb::-webkit-slider-thumb { background: #2dd4bf; cursor: pointer; }
+    .mode-btn { transition: 0.2s; border:1px solid transparent; }
+    .mode-btn.active { border-color: #2dd4bf; background: rgba(45,212,191,0.2); }
+  </style>
+</head>
+<body>
+  <div id="app" class="flex h-screen w-screen bg-slate-900 text-slate-200 overflow-hidden">
+    <!-- LEFT: 3D Viewport -->
+    <div id="viewport" class="relative w-7/10 h-full bg-slate-800">
+      <canvas id="three-canvas" class="block w-full h-full"></canvas>
+      <!-- overlay controls -->
+      <div class="absolute bottom-4 left-4 flex gap-2 items-center bg-slate-800/70 p-2 rounded-lg border border-cyan-700/50 backdrop-blur-sm">
+        <button id="playBtn" class="px-3 py-1 bg-cyan-700/60 hover:bg-cyan-600 rounded text-sm font-medium">⏸ Pause</button>
+        <button id="resetBtn" class="px-3 py-1 bg-slate-700 hover:bg-slate-600 rounded text-sm">⟳ Reset</button>
+        <div class="flex items-center gap-1 text-xs">
+          <span class="text-slate-400">Speed</span>
+          <button data-speed="1" class="speed-btn px-2 py-0.5 bg-cyan-800/50 rounded text-cyan-200">1×</button>
+          <button data-speed="2" class="speed-btn px-2 py-0.5 bg-slate-700/50 rounded hover:bg-slate-600">2×</button>
+          <button data-speed="5" class="speed-btn px-2 py-0.5 bg-slate-700/50 rounded hover:bg-slate-600">5×</button>
+        </div>
+      </div>
+      <!-- floating legend -->
+      <div class="absolute top-4 left-4 bg-slate-800/60 p-2 rounded border border-cyan-800/40 text-xs leading-relaxed backdrop-blur-sm">
+        <div><span class="inline-block w-3 h-3 rounded-full bg-yellow-400 mr-1"></span> Fast n</div>
+        <div><span class="inline-block w-3 h-3 rounded-full bg-blue-400 mr-1"></span> Thermal n</div>
+        <div><span class="inline-block w-3 h-3 rounded-full bg-cyan-300 mr-1"></span> Coolant</div>
+      </div>
+      <!-- mode explanation card (bottom center) -->
+      <div id="explanation-card" class="absolute bottom-20 left-1/2 -translate-x-1/2 bg-slate-900/80 border border-cyan-500/40 rounded-xl px-6 py-3 max-w-2xl text-center backdrop-blur-sm transition-all duration-500">
+        <h3 id="modeTitle" class="text-cyan-300 font-semibold text-lg">⚛️ Fission & Mass-Energy</h3>
+        <p id="modeDesc" class="text-sm text-slate-300">U‑235 absorbs neutron → splits → mass defect → ~200 MeV energy.</p>
+      </div>
+    </div>
+
+    <!-- RIGHT: Control Room & Telemetry -->
+    <div id="info-panel" class="w-3/10 h-full flex flex-col p-4 space-y-3 overflow-y-auto bg-slate-900/90 border-l border-cyan-800/30">
+      <h2 class="text-xl font-bold text-cyan-300 flex items-center gap-2">☢️ CONTROL ROOM</h2>
+      <!-- sliders -->
+      <div class="space-y-3">
+        <div><label class="text-xs text-slate-400 flex justify-between"><span>Control Rod Insertion</span><span id="rodVal">50%</span></label><input id="rodSlider" type="range" min="0" max="100" value="50" class="w-full slider-thumb accent-cyan-400"></div>
+        <div><label class="text-xs text-slate-400 flex justify-between"><span>Coolant Flow Rate</span><span id="flowVal">80%</span></label><input id="flowSlider" type="range" min="10" max="100" value="80" class="w-full slider-thumb accent-cyan-400"></div>
+        <div><label class="text-xs text-slate-400 flex justify-between"><span>Moderator Density (Boron)</span><span id="modVal">30%</span></label><input id="modSlider" type="range" min="0" max="100" value="30" class="w-full slider-thumb accent-cyan-400"></div>
+      </div>
+      <!-- readouts -->
+      <div class="grid grid-cols-2 gap-2 bg-slate-800/60 p-3 rounded-lg border border-slate-700">
+        <div><span class="text-xs text-slate-400">Power</span><div><span id="powerVal">75</span>% <span id="powerMW" class="text-xs text-slate-400">(150 MWt)</span></div></div>
+        <div><span class="text-xs text-slate-400">Core Temp</span><div><span id="tempVal" class="font-mono">287</span>°C <span id="tempBadge" class="text-xs px-2 py-0.5 rounded badge-normal">Normal</span></div></div>
+        <div class="col-span-2"><span class="text-xs text-slate-400">k<sub>eff</sub></span><div><span id="keffVal" class="font-mono text-lg text-cyan-300">1.002</span> <span id="keffStatus" class="text-xs text-amber-400">Supercritical</span></div></div>
+      </div>
+      <!-- Chart.js -->
+      <div class="bg-slate-800/40 p-2 rounded-lg border border-slate-700 flex-1 min-h-0">
+        <canvas id="telemetryChart" class="w-full h-full"></canvas>
+      </div>
+      <!-- 5-step mode navigation -->
+      <div class="flex flex-wrap gap-1 justify-center mt-2">
+        <button data-step="0" class="mode-btn active text-xs px-3 py-1 rounded bg-slate-800/70 text-cyan-200">1.Fission</button>
+        <button data-step="1" class="mode-btn text-xs px-3 py-1 rounded bg-slate-800/70 text-slate-300">2.Moderation</button>
+        <button data-step="2" class="mode-btn text-xs px-3 py-1 rounded bg-slate-800/70 text-slate-300">3.Criticality</button>
+        <button data-step="3" class="mode-btn text-xs px-3 py-1 rounded bg-slate-800/70 text-slate-300">4.Control Rod</button>
+        <button data-step="4" class="mode-btn text-xs px-3 py-1 rounded bg-slate-800/70 text-slate-300">5.Generator</button>
+      </div>
+      <div class="text-[10px] text-slate-500 text-center mt-1">FSc / BSc Physics · Interactive Reactor</div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // ----- setup scene, camera, renderer -----
+    const canvas = document.getElementById('three-canvas');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b1120);
+    const camera = new THREE.PerspectiveCamera(40, canvas.clientWidth/canvas.clientHeight, 0.1, 100);
+    camera.position.set(12, 10, 18);
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setSize(canvas.clientWidth, canvas.clientHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(0, 2, 0);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+
+    // ----- lights -----
+    const ambient = new THREE.AmbientLight(0x404060);
+    scene.add(ambient);
+    const dirLight = new THREE.DirectionalLight(0xffeedd, 1);
+    dirLight.position.set(10, 20, 10);
+    dirLight.castShadow = true;
+    scene.add(dirLight);
+    const fillLight = new THREE.DirectionalLight(0x4488ff, 0.3);
+    fillLight.position.set(-10, 5, -10);
+    scene.add(fillLight);
+    const pointLight = new THREE.PointLight(0x2dd4bf, 0.5, 30);
+    pointLight.position.set(0, 6, 0);
+    scene.add(pointLight);
+
+    // ----- reactor core group -----
+    const coreGroup = new THREE.Group();
+    scene.add(coreGroup);
+
+    // pressure vessel (transparent cutaway)
+    const vesselGeo = new THREE.CylinderGeometry(3.8, 3.8, 5.2, 48, 1, true);
+    const vesselMat = new THREE.MeshPhysicalMaterial({
+      color: 0x88aacc,
+      metalness: 0.9,
+      roughness: 0.2,
+      transparent: true,
+      opacity: 0.2,
+      side: THREE.DoubleSide,
+      envMapIntensity: 0.4
+    });
+    const vessel = new THREE.Mesh(vesselGeo, vesselMat);
+    vessel.position.y = 2.6;
+    vessel.castShadow = true;
+    coreGroup.add(vessel);
+    // bottom & top rings
+    const ringMat = new THREE.MeshPhysicalMaterial({ color: 0x7799bb, metalness: 0.8, roughness: 0.3 });
+    const ringGeo = new THREE.TorusGeometry(3.8, 0.12, 16, 48);
+    const ringBottom = new THREE.Mesh(ringGeo, ringMat);
+    ringBottom.position.y = 0.1;
+    ringBottom.rotation.x = Math.PI/2;
+    coreGroup.add(ringBottom);
+    const ringTop = new THREE.Mesh(ringGeo, ringMat);
+    ringTop.position.y = 5.1;
+    ringTop.rotation.x = Math.PI/2;
+    coreGroup.add(ringTop);
+
+    // fuel rod grid (5x5)
+    const fuelRods = [];
+    const fuelPositions = [];
+    const fuelMat = new THREE.MeshPhysicalMaterial({ color: 0xccccdd, metalness: 0.7, roughness: 0.3 });
+    const fuelGlowMat = new THREE.MeshBasicMaterial({ color: 0xff6600, transparent: true, opacity: 0.0 });
+    const fuelGlowMat2 = new THREE.MeshBasicMaterial({ color: 0xff4400, transparent: true, opacity: 0.0 });
+    const rodGeo = new THREE.CylinderGeometry(0.15, 0.15, 0.6, 8);
+    const glowGeo = new THREE.CylinderGeometry(0.25, 0.25, 0.7, 8);
+    const gridSize = 5;
+    const spacing = 0.9;
+    const offset = (gridSize-1)*spacing/2;
+    for (let i=0; i<gridSize; i++) {
+      for (let j=0; j<gridSize; j++) {
+        const x = -offset + i*spacing;
+        const z = -offset + j*spacing;
+        const rod = new THREE.Mesh(rodGeo, fuelMat);
+        rod.position.set(x, 1.2, z);
+        rod.castShadow = true;
+        coreGroup.add(rod);
+        const glow = new THREE.Mesh(glowGeo, fuelGlowMat);
+        glow.position.set(x, 1.2, z);
+        coreGroup.add(glow);
+        fuelRods.push({ rod, glow });
+        fuelPositions.push({ x, z });
+      }
+    }
+
+    // control rods (4 rods that move vertically)
+    const controlRods = [];
+    const controlMat = new THREE.MeshPhysicalMaterial({ color: 0x8899aa, metalness: 0.9, roughness: 0.2 });
+    const controlGeo = new THREE.CylinderGeometry(0.18, 0.18, 1.8, 8);
+    const controlPositions = [[-1.8, -1.8], [1.8, -1.8], [-1.8, 1.8], [1.8, 1.8]];
+    controlPositions.forEach(([x,z]) => {
+      const rod = new THREE.Mesh(controlGeo, controlMat);
+      rod.position.set(x, 4.2, z);
+      rod.castShadow = true;
+      coreGroup.add(rod);
+      controlRods.push(rod);
+    });
+
+    // coolant glow (Cherenkov effect)
+    const cherenkovMat = new THREE.MeshPhongMaterial({
+      color: 0x2266ff,
+      transparent: true,
+      opacity: 0.15,
+      emissive: 0x1144aa,
+      emissiveIntensity: 0.3
+    });
+    const coolantSphere = new THREE.Mesh(new THREE.SphereGeometry(2.8, 32, 32), cherenkovMat);
+    coolantSphere.position.y = 2.6;
+    coreGroup.add(coolantSphere);
+
+    // ---- particle system (neutrons) ----
+    const particleCount = 300;
+    const particles = [];
+    const particleGeo = new THREE.BufferGeometry();
+    const positions = new Float32Array(particleCount * 3);
+    const colors = new Float32Array(particleCount * 3);
+    const sizes = new Float32Array(particleCount);
+    for (let i=0; i<particleCount; i++) {
+      positions[i*3] = (Math.random()-0.5)*5;
+      positions[i*3+1] = Math.random()*5 + 0.5;
+      positions[i*3+2] = (Math.random()-0.5)*5;
+      colors[i*3] = 1; colors[i*3+1] = 0.8; colors[i*3+2] = 0.2;
+      sizes[i] = 0.08 + Math.random()*0.08;
+    }
+    particleGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    particleGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    particleGeo.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
+    const particleMat = new THREE.PointsMaterial({
+      size: 0.15,
+      vertexColors: true,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const particleSystem = new THREE.Points(particleGeo, particleMat);
+    coreGroup.add(particleSystem);
+    const particlePos = particleSystem.geometry.attributes.position.array;
+    const particleColors = particleSystem.geometry.attributes.color.array;
+
+    // steam generator / turbine group (secondary loop)
+    const turbineGroup = new THREE.Group();
+    turbineGroup.position.set(6, 2.5, 4);
+    scene.add(turbineGroup);
+    // turbine body
+    const turbMat = new THREE.MeshPhysicalMaterial({ color: 0x99aabb, metalness: 0.8, roughness: 0.3 });
+    const turbBody = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 1.2, 16), turbMat);
+    turbBody.rotation.x = Math.PI/2;
+    turbineGroup.add(turbBody);
+    // blades
+    for (let i=0; i<8; i++) {
+      const angle = (i/8)*Math.PI*2;
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.6, 0.3), new THREE.MeshPhysicalMaterial({ color: 0xccddee, metalness: 0.7 }));
+      blade.position.set(Math.cos(angle)*1.0, 0, Math.sin(angle)*1.0);
+      blade.rotation.y = angle;
+      turbineGroup.add(blade);
+    }
+    // generator
+    const genMat = new THREE.MeshPhysicalMaterial({ color: 0x667788, metalness: 0.9 });
+    const gen = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.8, 1.0), genMat);
+    gen.position.set(1.8, 0, 0);
+    turbineGroup.add(gen);
+
+    // primary loop pipes (visual)
+    const pipeMat = new THREE.MeshPhysicalMaterial({ color: 0x4488aa, metalness: 0.5, roughness: 0.4 });
+    const pipePoints = [[0,0,0], [2,0,0], [2,0,2], [4,0,2]];
+    // simplified pipe as a line of spheres
+    for (let i=0; i<pipePoints.length-1; i++) {
+      const p1 = pipePoints[i];
+      const p2 = pipePoints[i+1];
+      const mid = [(p1[0]+p2[0])/2, (p1[1]+p2[1])/2, (p1[2]+p2[2])/2];
+      const dir = new THREE.Vector3(p2[0]-p1[0], p2[1]-p1[1], p2[2]-p1[2]);
+      const len = dir.length();
+      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, len, 6), pipeMat);
+      pipe.position.set(mid[0], mid[1]+1.5, mid[2]);
+      pipe.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), dir.clone().normalize());
+      coreGroup.add(pipe);
+    }
+
+    // ---- state ----
+    let speed = 1;
+    let paused = false;
+    let rodInsertion = 50; // 0-100
+    let coolantFlow = 80;
+    let moderatorDensity = 30;
+    let powerLevel = 0.75; // 0-1
+    let time = 0;
+    let turbineAngle = 0;
+
+    // ---- telemetry history (Chart.js) ----
+    const ctx = document.getElementById('telemetryChart').getContext('2d');
+    const chart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: Array(60).fill(''),
+        datasets: [
+          { label: 'Power %', data: Array(60).fill(75), borderColor: '#2dd4bf', backgroundColor: 'rgba(45,212,191,0.1)', tension: 0.2, pointRadius: 0 },
+          { label: 'Temp °C', data: Array(60).fill(287), borderColor: '#f97316', backgroundColor: 'rgba(249,115,22,0.1)', tension: 0.2, pointRadius: 0 }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { labels: { color: '#94a3b8', boxWidth: 8 } } },
+        scales: { x: { display: false }, y: { grid: { color: '#334155' }, ticks: { color: '#94a3b8' } } }
+      }
+    });
+
+    // ---- UI bindings ----
+    const rodSlider = document.getElementById('rodSlider');
+    const flowSlider = document.getElementById('flowSlider');
+    const modSlider = document.getElementById('modSlider');
+    const rodVal = document.getElementById('rodVal');
+    const flowVal = document.getElementById('flowVal');
+    const modVal = document.getElementById('modVal');
+    const powerVal = document.getElementById('powerVal');
+    const powerMW = document.getElementById('powerMW');
+    const tempVal = document.getElementById('tempVal');
+    const tempBadge = document.getElementById('tempBadge');
+    const keffVal = document.getElementById('keffVal');
+    const keffStatus = document.getElementById('keffStatus');
+    const playBtn = document.getElementById('playBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const speedBtns = document.querySelectorAll('.speed-btn');
+    const modeBtns = document.querySelectorAll('.mode-btn');
+    const modeTitle = document.getElementById('modeTitle');
+    const modeDesc = document.getElementById('modeDesc');
+
+    rodSlider.addEventListener('input', (e) => {
+      rodInsertion = parseFloat(e.target.value);
+      rodVal.textContent = rodInsertion + '%';
+      // update control rod positions
+      const yBase = 4.2;
+      const yMin = 0.5;
+      const yPos = yBase - (rodInsertion/100) * (yBase - yMin);
+      controlRods.forEach(r => r.position.y = yPos);
+    });
+    flowSlider.addEventListener('input', (e) => {
+      coolantFlow = parseFloat(e.target.value);
+      flowVal.textContent = coolantFlow + '%';
+    });
+    modSlider.addEventListener('input', (e) => {
+      moderatorDensity = parseFloat(e.target.value);
+      modVal.textContent = moderatorDensity + '%';
+    });
+
+    playBtn.addEventListener('click', () => {
+      paused = !paused;
+      playBtn.textContent = paused ? '▶ Play' : '⏸ Pause';
+    });
+    resetBtn.addEventListener('click', () => {
+      powerLevel = 0.5;
+      time = 0;
+      chart.data.datasets[0].data.fill(50);
+      chart.data.datasets[1].data.fill(250);
+      chart.update();
+    });
+    speedBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        speedBtns.forEach(b => b.classList.remove('bg-cyan-800/50'));
+        btn.classList.add('bg-cyan-800/50');
+        speed = parseFloat(btn.dataset.speed);
+      });
+    });
+
+    // mode steps (5)
+    const modeData = [
+      { title: '⚛️ Fission & Mass-Energy', desc: 'U‑235 absorbs neutron → splits → mass defect released as ~200 MeV energy. (E=mc²)' },
+      { title: '💧 Neutron Moderation', desc: 'Fast neutrons collide with H in H₂O, slow to thermal speeds (~0.025 eV). Higher fission probability.' },
+      { title: '⛓️ Chain Reaction & Criticality', desc: 'k_eff > 1 : exponential growth ; k=1 : steady state. Six‑factor formula, delayed neutrons.' },
+      { title: '🛑 Control Rod Absorption', desc: 'Boron/Cadmium absorb thermal neutrons (zero secondary). Negative reactivity, control rod worth.' },
+      { title: '⚡ Heat → Electricity', desc: 'Primary → secondary steam → turbine → generator. Rankine cycle, pressure boundaries.' }
+    ];
+    let currentMode = 0;
+    modeBtns.forEach((btn, idx) => {
+      btn.addEventListener('click', () => {
+        modeBtns.forEach(b => b.classList.remove('active', 'text-cyan-200'));
+        btn.classList.add('active', 'text-cyan-200');
+        currentMode = idx;
+        modeTitle.textContent = modeData[idx].title;
+        modeDesc.textContent = modeData[idx].desc;
+        // camera target animation (simple)
+        if (idx === 0) controls.target.set(0, 1.5, 0); 
+        else if (idx === 1) controls.target.set(0, 2.5, 0);
+        else if (idx === 2) controls.target.set(0, 3, 0);
+        else if (idx === 3) controls.target.set(0, 5, 0);
+        else if (idx === 4) controls.target.set(4, 2.5, 4);
+      });
+    });
+
+    // ---- simulation update ----
+    function updatePhysics(delta) {
+      if (paused) return;
+      const dt = delta * speed * 0.5;
+      time += dt;
+
+      // reactivity from sliders
+      const rodEffect = rodInsertion / 100; // 0..1
+      const modEffect = moderatorDensity / 100;
+      const flowEffect = coolantFlow / 100;
+      // effective multiplication factor (simplified)
+      let keff = 0.98 + 0.04 * (1 - rodEffect) * (1 - modEffect*0.3) + 0.02 * (powerLevel);
+      keff = Math.min(1.05, Math.max(0.95, keff));
+      // power dynamics
+      const reactivity = keff - 1.0;
+      const powerChange = reactivity * 0.02 + 0.001 * (1 - flowEffect*0.3);
+      powerLevel = Math.min(1, Math.max(0.1, powerLevel + powerChange * dt * 2));
+      // temperature
+      const tempBase = 200 + powerLevel * 180 + (1 - flowEffect) * 20;
+      const temp = tempBase + (moderatorDensity/100)*10;
+      // update UI
+      const pct = Math.round(powerLevel * 100);
+      powerVal.textContent = pct;
+      powerMW.textContent = `(${Math.round(powerLevel*300)} MWt)`;
+      tempVal.textContent = Math.round(temp);
+      // badge
+      tempBadge.textContent = temp < 260 ? 'Normal' : temp < 320 ? 'Warning' : 'Critical';
+      tempBadge.className = `text-xs px-2 py-0.5 rounded ${temp < 260 ? 'badge-normal' : temp < 320 ? 'badge-warning' : 'badge-critical'}`;
+      keffVal.textContent = keff.toFixed(3);
+      keffStatus.textContent = keff < 1 ? 'Subcritical' : keff > 1 ? 'Supercritical' : 'Critical';
+      keffStatus.className = `text-xs ${keff < 1 ? 'text-blue-400' : keff > 1 ? 'text-amber-400' : 'text-green-400'}`;
+      // Cherenkov glow
+      coolantSphere.material.opacity = 0.08 + powerLevel * 0.35;
+      coolantSphere.material.emissiveIntensity = 0.1 + powerLevel * 0.7;
+      // fuel glow
+      fuelRods.forEach((item, idx) => {
+        const glow = item.glow;
+        const intensity = 0.2 + powerLevel * 0.8;
+        glow.material.opacity = intensity * 0.5;
+        const color = new THREE.Color().setHSL(0.08 - powerLevel*0.05, 1, 0.5 + powerLevel*0.3);
+        glow.material.color.set(color);
+      });
+      // turbine
+      turbineAngle += dt * powerLevel * 2;
+      turbineGroup.rotation.y = turbineAngle;
+
+      // neutron particle update
+      const pos = particleSystem.geometry.attributes.position.array;
+      const col = particleSystem.geometry.attributes.color.array;
+      for (let i=0; i<particleCount; i++) {
+        // random walk with drift
+        pos[i*3] += (Math.random()-0.5)*0.08 * (1 + powerLevel);
+        pos[i*3+1] += (Math.random()-0.5)*0.08 * (1 + powerLevel);
+        pos[i*3+2] += (Math.random()-0.5)*0.08 * (1 + powerLevel);
+        // boundary inside vessel
+        const x = pos[i*3], y = pos[i*3+1], z = pos[i*3+2];
+        if (Math.sqrt(x*x + z*z) > 3.2 || y > 4.8 || y < 0.3) {
+          pos[i*3] = (Math.random()-0.5)*4;
+          pos[i*3+1] = Math.random()*4 + 0.5;
+          pos[i*3+2] = (Math.random()-0.5)*4;
+        }
+        // thermalization: if near center, turn blue
+        const dist = Math.sqrt(x*x + z*z);
+        if (dist < 1.5 && y > 1 && y < 3.5) {
+          col[i*3] = 0.2; col[i*3+1] = 0.6; col[i*3+2] = 1.0;
+        } else {
+          col[i*3] = 1; col[i*3+1] = 0.9; col[i*3+2] = 0.2;
+        }
+        // fission bursts (simulated)
+        if (Math.random() < 0.001 * powerLevel * 2) {
+          pos[i*3] = (Math.random()-0.5)*2;
+          pos[i*3+1] = 1+Math.random()*2;
+          pos[i*3+2] = (Math.random()-0.5)*2;
+          col[i*3] = 1; col[i*3+1] = 0.2; col[i*3+2] = 0.2;
+        }
+      }
+      particleSystem.geometry.attributes.position.needsUpdate = true;
+      particleSystem.geometry.attributes.color.needsUpdate = true;
+
+      // update chart
+      const powerData = chart.data.datasets[0].data;
+      const tempData = chart.data.datasets[1].data;
+      powerData.push(pct);
+      powerData.shift();
+      tempData.push(Math.round(temp));
+      tempData.shift();
+      chart.update();
+    }
+
+    // ---- animation loop ----
+    let clock = new THREE.Clock();
+    function animate() {
+      const delta = clock.getDelta();
+      updatePhysics(delta);
+      controls.update();
+      renderer.render(scene, camera);
+      requestAnimationFrame(animate);
+    }
+    animate();
+
+    // resize handler
+    window.addEventListener('resize', () => {
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      camera.aspect = w/h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    });
+
+    // initial rod position
+    rodSlider.dispatchEvent(new Event('input'));
+    console.log('⚛️ Reactor simulation ready');
+  </script>
+</body>
+</html>

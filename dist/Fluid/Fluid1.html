@@ -1,0 +1,1614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Fluid Dynamics Lab — Chapter 6, FSC Physics I</title>
+
+<!-- Tailwind -->
+<script src="https://cdn.tailwindcss.com"></script>
+<!-- Three.js r128 + OrbitControls -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<!-- KaTeX -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
+<!-- Lucide icons -->
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          base: '#0f172a',
+          panel: '#111827',
+          cyan: { glow: '#06b6d4' },
+          blue: { glow: '#3b82f6' },
+          amber: { glow: '#f59e0b' },
+        },
+        fontFamily: {
+          display: ['"Space Grotesk"', 'sans-serif'],
+          mono: ['"JetBrains Mono"', 'monospace'],
+        },
+        boxShadow: {
+          'glow-cyan': '0 0 25px -5px rgba(6,182,212,0.45)',
+          'glow-blue': '0 0 25px -5px rgba(59,130,246,0.45)',
+          'glow-amber': '0 0 25px -5px rgba(245,158,11,0.45)',
+        }
+      }
+    }
+  }
+</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --base:#0f172a;
+    --panel:#0b1220;
+    --cyan:#06b6d4;
+    --blue:#3b82f6;
+    --amber:#f59e0b;
+    --red:#ef4444;
+    --green:#22c55e;
+  }
+  html,body{
+    background: radial-gradient(1200px 700px at 15% -10%, rgba(59,130,246,0.10), transparent 60%),
+                radial-gradient(1000px 600px at 100% 0%, rgba(6,182,212,0.08), transparent 55%),
+                var(--base);
+    color:#e2e8f0;
+    font-family:'Inter', sans-serif;
+    overscroll-behavior:none;
+  }
+  .font-display{ font-family:'Space Grotesk', sans-serif; }
+  .font-mono{ font-family:'JetBrains Mono', monospace; }
+
+  ::-webkit-scrollbar{ width:8px; height:8px; }
+  ::-webkit-scrollbar-track{ background:transparent; }
+  ::-webkit-scrollbar-thumb{ background:#1e293b; border-radius:8px; }
+  ::-webkit-scrollbar-thumb:hover{ background:#334155; }
+
+  .glass{
+    background: rgba(15,23,42,0.72);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(51,65,85,0.5);
+  }
+  .glass-strong{
+    background: rgba(9,14,26,0.85);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid rgba(51,65,85,0.6);
+  }
+  .nav-item{
+    position:relative;
+    transition: all .25s ease;
+    border-left: 2px solid transparent;
+  }
+  .nav-item:hover{ background: rgba(51,65,85,0.25); }
+  .nav-item.active{
+    background: linear-gradient(90deg, rgba(6,182,212,0.14), transparent);
+    border-left: 2px solid var(--cyan);
+    color:#fff;
+  }
+  .nav-item.active .nav-dot{
+    background: var(--cyan);
+    box-shadow: 0 0 10px 2px rgba(6,182,212,0.8);
+  }
+  .nav-dot{
+    width:6px; height:6px; border-radius:999px; background:#334155; transition: all .25s ease;
+  }
+  .module-section{ display:none; }
+  .module-section.active{ display:block; animation: fadeUp .45s ease both; }
+  @keyframes fadeUp{ from{ opacity:0; transform: translateY(8px);} to{opacity:1; transform: translateY(0);} }
+
+  .hud-chip{
+    background: rgba(2,6,23,0.65);
+    border: 1px solid rgba(6,182,212,0.28);
+    box-shadow: inset 0 0 18px rgba(6,182,212,0.06);
+  }
+  .hud-label{ color:#64748b; letter-spacing:.08em; text-transform:uppercase; font-size:10px; }
+  .hud-value{ font-family:'JetBrains Mono', monospace; font-weight:600; }
+
+  .range-slider{
+    -webkit-appearance:none; appearance:none;
+    height:4px; border-radius:999px;
+    background: linear-gradient(90deg, var(--cyan), var(--blue));
+    outline:none;
+  }
+  .range-slider::-webkit-slider-thumb{
+    -webkit-appearance:none; appearance:none;
+    width:16px; height:16px; border-radius:999px;
+    background:#e2e8f0; border:2px solid var(--cyan);
+    box-shadow:0 0 10px rgba(6,182,212,0.7);
+    cursor:pointer;
+  }
+  .range-slider::-moz-range-thumb{
+    width:16px; height:16px; border-radius:999px;
+    background:#e2e8f0; border:2px solid var(--cyan);
+    box-shadow:0 0 10px rgba(6,182,212,0.7);
+    cursor:pointer; border:none;
+  }
+
+  .btn-ghost{
+    background: rgba(51,65,85,0.35);
+    border: 1px solid rgba(100,116,139,0.35);
+    transition: all .2s ease;
+  }
+  .btn-ghost:hover{ background: rgba(51,65,85,0.6); border-color: rgba(6,182,212,0.5); }
+  .btn-ghost.active-toggle{
+    background: rgba(6,182,212,0.16);
+    border-color: rgba(6,182,212,0.6);
+    color:#fff;
+  }
+
+  .canvas-wrap{ position:relative; border-radius:1rem; overflow:hidden; }
+  canvas{ display:block; touch-action:none; }
+
+  .theory-scroll{ max-height: 78vh; overflow-y:auto; }
+
+  .katex{ font-size: 1.02em; color:#f1f5f9; }
+  .katex-display{ margin: 0.6em 0; overflow-x:auto; overflow-y:hidden; }
+
+  .pill{
+    font-size:11px; padding:2px 8px; border-radius:999px; border:1px solid rgba(100,116,139,0.4);
+  }
+  .tab-underline{
+    position:relative;
+  }
+  .tab-underline.active::after{
+    content:''; position:absolute; left:0; right:0; bottom:-1px; height:2px;
+    background: linear-gradient(90deg, var(--cyan), var(--blue));
+    border-radius:2px;
+  }
+  .scrollbar-thin::-webkit-scrollbar{ width:6px; }
+
+  input[type=range]{ width:100%; }
+
+  @media (max-width: 1024px){
+    .split-grid{ grid-template-columns: 1fr !important; }
+  }
+</style>
+</head>
+<body class="min-h-screen">
+
+<div class="flex min-h-screen">
+
+  <!-- ============ SIDEBAR ============ -->
+  <aside id="sidebar" class="hidden lg:flex flex-col w-72 shrink-0 glass-strong border-r border-slate-800/60 h-screen sticky top-0">
+    <div class="px-5 pt-6 pb-5 border-b border-slate-800/60">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center shadow-glow-cyan">
+          <i data-lucide="waves" class="w-5 h-5 text-slate-950"></i>
+        </div>
+        <div>
+          <h1 class="font-display font-semibold text-white text-sm leading-tight">Fluid Dynamics Lab</h1>
+          <p class="text-[11px] text-slate-500 font-mono">Ch.06 &middot; FSC Physics I &middot; PTB</p>
+        </div>
+      </div>
+    </div>
+
+    <nav id="nav-list" class="flex-1 py-4 px-2 space-y-1 overflow-y-auto">
+      <!-- injected -->
+    </nav>
+
+    <div class="px-5 py-4 border-t border-slate-800/60 text-[11px] text-slate-500 font-mono">
+      <div class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Simulation engine live</div>
+    </div>
+  </aside>
+
+  <!-- ============ MOBILE TOP NAV ============ -->
+  <div class="lg:hidden fixed top-0 left-0 right-0 z-40 glass-strong border-b border-slate-800/60">
+    <div class="flex items-center justify-between px-4 py-3">
+      <div class="flex items-center gap-2">
+        <div class="w-7 h-7 rounded-md bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center">
+          <i data-lucide="waves" class="w-4 h-4 text-slate-950"></i>
+        </div>
+        <span class="font-display font-semibold text-white text-sm">Fluid Dynamics Lab</span>
+      </div>
+      <button id="mobile-menu-btn" class="btn-ghost rounded-lg p-2">
+        <i data-lucide="menu" class="w-5 h-5"></i>
+      </button>
+    </div>
+    <nav id="nav-list-mobile" class="hidden flex-col gap-1 px-3 pb-3"></nav>
+  </div>
+
+  <!-- ============ MAIN ============ -->
+  <main class="flex-1 min-w-0 pt-16 lg:pt-0">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
+
+      <!-- ============ MODULE 1: VISCOSITY & STOKES LAW ============ -->
+      <section id="module-1" class="module-section">
+        <header class="mb-5">
+          <p class="hud-label text-cyan-400">Module 01</p>
+          <h2 class="font-display text-2xl sm:text-3xl font-semibold text-white mt-1">Viscosity &amp; Stokes' Law</h2>
+          <p class="text-slate-400 text-sm mt-1 max-w-2xl">A sphere sinks through a viscous fluid. Watch weight and viscous drag duel until the sphere reaches its terminal velocity.</p>
+        </header>
+
+        <div class="grid split-grid gap-6" style="grid-template-columns: 1.5fr 1fr;">
+          <!-- Visualizer -->
+          <div class="space-y-4">
+            <div class="canvas-wrap glass shadow-glow-cyan/10" style="height:480px;">
+              <div id="m1-canvas" class="w-full h-full"></div>
+
+              <!-- HUD overlay -->
+              <div class="absolute top-3 left-3 grid grid-cols-2 gap-2 w-52">
+                <div class="hud-chip rounded-lg px-2.5 py-1.5">
+                  <p class="hud-label">Velocity</p>
+                  <p class="hud-value text-cyan-300 text-sm" id="m1-hud-v">0.000 m/s</p>
+                </div>
+                <div class="hud-chip rounded-lg px-2.5 py-1.5">
+                  <p class="hud-label">Drag F<sub>d</sub></p>
+                  <p class="hud-value text-emerald-300 text-sm" id="m1-hud-fd">0.000 N</p>
+                </div>
+                <div class="hud-chip rounded-lg px-2.5 py-1.5">
+                  <p class="hud-label">Weight (net)</p>
+                  <p class="hud-value text-red-300 text-sm" id="m1-hud-w">0.000 N</p>
+                </div>
+                <div class="hud-chip rounded-lg px-2.5 py-1.5">
+                  <p class="hud-label">Reynolds №</p>
+                  <p class="hud-value text-amber-300 text-sm" id="m1-hud-re">0.00</p>
+                </div>
+              </div>
+
+              <div class="absolute top-3 right-3 flex gap-2">
+                <button id="m1-toggle-vectors" class="btn-ghost active-toggle rounded-lg px-3 py-1.5 text-xs flex items-center gap-1.5">
+                  <i data-lucide="move-vertical" class="w-3.5 h-3.5"></i> Force Vectors
+                </button>
+                <button id="m1-reset" class="btn-ghost rounded-lg px-3 py-1.5 text-xs flex items-center gap-1.5">
+                  <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Reset
+                </button>
+              </div>
+
+              <div class="absolute bottom-3 left-3 pill glass text-slate-300" id="m1-status">Accelerating &middot; drag &lt; weight</div>
+            </div>
+
+            <!-- Controls -->
+            <div class="glass rounded-xl p-5 grid sm:grid-cols-2 gap-5">
+              <div>
+                <div class="flex justify-between text-xs mb-1.5"><span class="text-slate-300">Sphere Radius <span class="font-mono text-cyan-300" id="m1-r-val">1.50 mm</span></span></div>
+                <input id="m1-r" type="range" min="0.1" max="5.0" step="0.05" value="1.5" class="range-slider w-full">
+              </div>
+              <div>
+                <div class="flex justify-between text-xs mb-1.5"><span class="text-slate-300">Viscosity η <span class="font-mono text-cyan-300" id="m1-eta-val">1.000 Pa·s</span></span></div>
+                <input id="m1-eta" type="range" min="0.001" max="1.5" step="0.001" value="1.0" class="range-slider w-full">
+              </div>
+              <div class="sm:col-span-2">
+                <label class="text-xs text-slate-300 block mb-1.5">Fluid Medium</label>
+                <div class="grid grid-cols-4 gap-2" id="m1-fluid-select">
+                  <button data-fluid="water" class="btn-ghost rounded-lg py-1.5 text-xs">Water</button>
+                  <button data-fluid="oil" class="btn-ghost rounded-lg py-1.5 text-xs">Engine Oil</button>
+                  <button data-fluid="glycerin" class="btn-ghost rounded-lg py-1.5 text-xs active-toggle">Glycerin</button>
+                  <button data-fluid="honey" class="btn-ghost rounded-lg py-1.5 text-xs">Honey</button>
+                </div>
+              </div>
+              <div>
+                <div class="flex justify-between text-xs mb-1.5"><span class="text-slate-300">Sphere Density ρ<sub>s</sub> <span class="font-mono text-cyan-300" id="m1-rhos-val">7800 kg/m³</span></span></div>
+                <input id="m1-rhos" type="range" min="1200" max="11300" step="10" value="7800" class="range-slider w-full">
+              </div>
+              <div>
+                <div class="flex justify-between text-xs mb-1.5"><span class="text-slate-300">Fluid Density ρ <span class="font-mono text-cyan-300" id="m1-rhof-val">1260 kg/m³</span></span></div>
+                <input id="m1-rhof" type="range" min="800" max="1450" step="5" value="1260" class="range-slider w-full" disabled>
+              </div>
+            </div>
+          </div>
+
+          <!-- Theory panel -->
+          <div class="glass rounded-xl p-6 theory-scroll">
+            <div class="flex items-center gap-2 mb-4">
+              <i data-lucide="book-open" class="w-4 h-4 text-cyan-400"></i>
+              <h3 class="font-display font-semibold text-white">Theory &amp; Mathematical Deep-Dive</h3>
+            </div>
+
+            <p class="text-sm text-slate-300 leading-relaxed mb-3">
+              <strong class="text-cyan-300">Viscosity (η)</strong> is the internal friction of a fluid — the resistance one layer of fluid offers to the relative motion of an adjacent layer. It arises from cohesive forces between molecules and momentum transfer across velocity gradients.
+            </p>
+
+            <p class="text-sm text-slate-300 leading-relaxed mb-3">
+              When a sphere of radius <span class="font-mono">r</span> moves through a fluid of viscosity <span class="font-mono">η</span> at velocity <span class="font-mono">v</span>, it experiences a retarding <strong class="text-emerald-300">viscous drag force</strong> given by Stokes' Law:
+            </p>
+            <div class="bg-slate-950/60 rounded-lg p-4 my-2 border border-slate-800">
+              $$F_d = 6\pi\eta r v$$
+            </div>
+
+            <p class="text-sm text-slate-300 leading-relaxed mb-3">
+              This relation holds for <em>laminar flow</em> around a small sphere at low Reynolds number (Re ≪ 1), where inertial forces are negligible compared to viscous forces.
+            </p>
+
+            <div class="grid grid-cols-1 gap-3 my-4">
+              <div class="bg-slate-950/50 rounded-lg p-3 border border-slate-800">
+                <p class="hud-label mb-1">Unit Analysis</p>
+                <p class="text-sm">$$[\eta] = \text{kg}\cdot\text{m}^{-1}\cdot\text{s}^{-1} = \text{Pa}\cdot\text{s}$$</p>
+              </div>
+              <div class="bg-slate-950/50 rounded-lg p-3 border border-slate-800">
+                <p class="hud-label mb-1">Dimensional Formula</p>
+                <p class="text-sm">$$[\eta] = [M L^{-1} T^{-1}]$$</p>
+              </div>
+            </div>
+
+            <p class="text-sm text-slate-300 leading-relaxed mb-2">
+              Three forces act on the falling sphere simultaneously:
+            </p>
+            <ul class="text-sm text-slate-300 space-y-1.5 mb-3 list-disc list-inside">
+              <li><span class="text-red-300">Weight</span> $W = mg = \frac{4}{3}\pi r^3 \rho_s g$ (downward)</li>
+              <li><span class="text-blue-300">Upthrust (buoyancy)</span> $F_b = \frac{4}{3}\pi r^3 \rho g$ (upward)</li>
+              <li><span class="text-emerald-300">Viscous drag</span> $F_d = 6\pi\eta r v$ (opposing motion, upward)</li>
+            </ul>
+
+            <p class="text-sm text-slate-300 leading-relaxed">
+              As <span class="font-mono">v</span> increases, drag grows linearly until it balances the net downward force — the sphere then falls at constant <strong class="text-amber-300">terminal velocity</strong> (explored fully in Module 2).
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ MODULE 2: TERMINAL VELOCITY LAB ============ -->
+      <section id="module-2" class="module-section">
+        <header class="mb-5">
+          <p class="hud-label text-blue-400">Module 02</p>
+          <h2 class="font-display text-2xl sm:text-3xl font-semibold text-white mt-1">Terminal Velocity Interactive Lab</h2>
+          <p class="text-slate-400 text-sm mt-1 max-w-2xl">Numerically integrate the equation of motion for a sinking sphere and watch v(t) plateau at terminal velocity.</p>
+        </header>
+
+        <div class="grid split-grid gap-6" style="grid-template-columns: 1.5fr 1fr;">
+          <div class="space-y-4">
+            <div class="grid sm:grid-cols-2 gap-4">
+              <div class="canvas-wrap glass" style="height:340px;">
+                <div id="m2-canvas" class="w-full h-full"></div>
+                <div class="absolute top-3 left-3 hud-chip rounded-lg px-2.5 py-1.5">
+                  <p class="hud-label">t</p>
+                  <p class="hud-value text-cyan-300 text-sm" id="m2-hud-t">0.00 s</p>
+                </div>
+                <div class="absolute top-3 right-3 hud-chip rounded-lg px-2.5 py-1.5">
+                  <p class="hud-label">v / v<sub>t</sub></p>
+                  <p class="hud-value text-amber-300 text-sm" id="m2-hud-ratio">0 %</p>
+                </div>
+              </div>
+              <div class="glass rounded-xl p-4" style="height:340px;">
+                <p class="hud-label mb-2">Velocity vs. Time</p>
+                <canvas id="m2-chart"></canvas>
+              </div>
+            </div>
+
+            <div class="glass rounded-xl p-4 flex flex-wrap items-center gap-3">
+              <button id="m2-play" class="btn-ghost rounded-lg px-4 py-2 text-sm flex items-center gap-2 font-medium"><i data-lucide="play" class="w-4 h-4"></i> Play</button>
+              <button id="m2-pause" class="btn-ghost rounded-lg px-4 py-2 text-sm flex items-center gap-2 font-medium"><i data-lucide="pause" class="w-4 h-4"></i> Pause</button>
+              <button id="m2-step" class="btn-ghost rounded-lg px-4 py-2 text-sm flex items-center gap-2 font-medium"><i data-lucide="step-forward" class="w-4 h-4"></i> Step</button>
+              <button id="m2-reset" class="btn-ghost rounded-lg px-4 py-2 text-sm flex items-center gap-2 font-medium"><i data-lucide="rotate-ccw" class="w-4 h-4"></i> Reset</button>
+              <div class="flex-1"></div>
+              <div class="hud-chip rounded-lg px-3 py-2">
+                <p class="hud-label">Terminal Velocity</p>
+                <p class="hud-value text-emerald-300 text-sm" id="m2-hud-vt">0.000 m/s</p>
+              </div>
+            </div>
+
+            <div class="glass rounded-xl p-5 grid sm:grid-cols-2 gap-5">
+              <div>
+                <div class="flex justify-between text-xs mb-1.5"><span class="text-slate-300">Sphere Radius <span class="font-mono text-blue-300" id="m2-r-val">1.00 mm</span></span></div>
+                <input id="m2-r" type="range" min="0.1" max="5.0" step="0.05" value="1.0" class="range-slider w-full">
+              </div>
+              <div>
+                <label class="text-xs text-slate-300 block mb-1.5">Fluid Medium</label>
+                <div class="grid grid-cols-3 gap-2">
+                  <button data-medium="air" class="btn-ghost rounded-lg py-1.5 text-xs">Air</button>
+                  <button data-medium="water" class="btn-ghost rounded-lg py-1.5 text-xs active-toggle">Water</button>
+                  <button data-medium="oil" class="btn-ghost rounded-lg py-1.5 text-xs">Viscous Oil</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass rounded-xl p-6 theory-scroll">
+            <div class="flex items-center gap-2 mb-4">
+              <i data-lucide="sigma" class="w-4 h-4 text-blue-400"></i>
+              <h3 class="font-display font-semibold text-white">Derivation of Terminal Velocity</h3>
+            </div>
+            <p class="text-sm text-slate-300 leading-relaxed mb-3">At terminal velocity the sphere no longer accelerates — the net force is zero. Setting weight equal to the sum of drag and buoyancy:</p>
+            <div class="bg-slate-950/60 rounded-lg p-4 my-2 border border-slate-800">
+              $$mg = 6\pi\eta r v_t + F_b \;\;\Rightarrow\;\; v_t = \frac{mg}{6\pi\eta r}$$
+            </div>
+            <p class="text-sm text-slate-300 leading-relaxed mb-3">Substituting the mass of a uniform sphere $m = \frac{4}{3}\pi r^3 \rho_s$ gives the density formulation:</p>
+            <div class="bg-slate-950/60 rounded-lg p-4 my-2 border border-slate-800">
+              $$v_t = \frac{2 g r^2 (\rho_s - \rho)}{9\eta}$$
+            </div>
+            <p class="text-sm text-slate-300 leading-relaxed mb-3">
+              This is the classic result quoted in the PTB textbook (with buoyancy neglected for dense spheres in thin fluids, $\rho_s \gg \rho$):
+            </p>
+            <div class="bg-slate-950/60 rounded-lg p-4 my-2 border border-slate-800">
+              $$v_t = \frac{2 g \rho_s r^2}{9\eta}$$
+            </div>
+            <p class="text-sm text-slate-300 leading-relaxed">
+              Because <strong class="text-amber-300">v<sub>t</sub> ∝ r²</strong>, doubling the sphere's radius quadruples its terminal velocity — this is why large raindrops and hailstones fall dramatically faster than fine mist droplets, and why bigger ball bearings sink faster through the same oil.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ MODULE 3: EQUATION OF CONTINUITY ============ -->
+      <section id="module-3" class="module-section">
+        <header class="mb-5">
+          <p class="hud-label text-cyan-400">Module 03</p>
+          <h2 class="font-display text-2xl sm:text-3xl font-semibold text-white mt-1">Equation of Continuity</h2>
+          <p class="text-slate-400 text-sm mt-1 max-w-2xl">Mass is conserved as fluid flows from a wide pipe into a narrow one — watch the streamlines accelerate.</p>
+        </header>
+
+        <div class="grid split-grid gap-6" style="grid-template-columns: 1.5fr 1fr;">
+          <div class="space-y-4">
+            <div class="canvas-wrap glass" style="height:460px;">
+              <div id="m3-canvas" class="w-full h-full"></div>
+              <div class="absolute top-3 left-3 grid grid-cols-2 gap-2 w-56">
+                <div class="hud-chip rounded-lg px-2.5 py-1.5">
+                  <p class="hud-label">v₁ (wide)</p>
+                  <p class="hud-value text-cyan-300 text-sm" id="m3-hud-v1">0.00 m/s</p>
+                </div>
+                <div class="hud-chip rounded-lg px-2.5 py-1.5">
+                  <p class="hud-label">v₂ (narrow)</p>
+                  <p class="hud-value text-amber-300 text-sm" id="m3-hud-v2">0.00 m/s</p>
+                </div>
+                <div class="hud-chip rounded-lg px-2.5 py-1.5 col-span-2">
+                  <p class="hud-label">Flow Rate Q</p>
+                  <p class="hud-value text-emerald-300 text-sm" id="m3-hud-q">0.000 m³/s</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="glass rounded-xl p-5 grid sm:grid-cols-3 gap-5">
+              <div>
+                <div class="flex justify-between text-xs mb-1.5"><span class="text-slate-300">Radius R₁ <span class="font-mono text-cyan-300" id="m3-r1-val">1.00 m</span></span></div>
+                <input id="m3-r1" type="range" min="0.4" max="1.5" step="0.01" value="1.0" class="range-slider w-full">
+              </div>
+              <div>
+                <div class="flex justify-between text-xs mb-1.5"><span class="text-slate-300">Radius R₂ <span class="font-mono text-cyan-300" id="m3-r2-val">0.40 m</span></span></div>
+                <input id="m3-r2" type="range" min="0.15" max="1.0" step="0.01" value="0.4" class="range-slider w-full">
+              </div>
+              <div>
+                <div class="flex justify-between text-xs mb-1.5"><span class="text-slate-300">Inflow v₁ <span class="font-mono text-cyan-300" id="m3-v1-val">1.00 m/s</span></span></div>
+                <input id="m3-v1" type="range" min="0.2" max="4.0" step="0.05" value="1.0" class="range-slider w-full">
+              </div>
+            </div>
+          </div>
+
+          <div class="glass rounded-xl p-6 theory-scroll">
+            <div class="flex items-center gap-2 mb-4">
+              <i data-lucide="git-branch" class="w-4 h-4 text-cyan-400"></i>
+              <h3 class="font-display font-semibold text-white">Conservation of Mass in a Flow Tube</h3>
+            </div>
+            <p class="text-sm text-slate-300 leading-relaxed mb-3">
+              For an incompressible fluid in steady, streamline flow, no fluid is created or destroyed inside the pipe. The mass entering a wide section in time Δt must equal the mass leaving the narrow section in the same time:
+            </p>
+            <div class="bg-slate-950/60 rounded-lg p-4 my-2 border border-slate-800">
+              $$\Delta m_1 = \Delta m_2 \;\;\Rightarrow\;\; \rho A_1 v_1 \Delta t = \rho A_2 v_2 \Delta t$$
+            </div>
+            <p class="text-sm text-slate-300 leading-relaxed mb-3">Since density ρ cancels for an incompressible fluid, this reduces to the <strong class="text-cyan-300">Equation of Continuity</strong>:</p>
+            <div class="bg-slate-950/60 rounded-lg p-4 my-2 border border-slate-800">
+              $$A_1 v_1 = A_2 v_2 = Q = \text{constant}$$
+            </div>
+            <p class="text-sm text-slate-300 leading-relaxed mb-3">
+              where $A = \pi R^2$ is the cross-sectional area and $Q$ is the <strong class="text-emerald-300">volume flow rate</strong>, measured in m³/s.
+            </p>
+            <p class="text-sm text-slate-300 leading-relaxed">
+              A direct consequence: fluid speeds up where the pipe narrows, and slows down where it widens — exactly what you see in the streamline particles above accelerating through the throat.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ MODULE 4: BERNOULLI'S PRINCIPLE ============ -->
+      <section id="module-4" class="module-section">
+        <header class="mb-5">
+          <p class="hud-label text-amber-400">Module 04</p>
+          <h2 class="font-display text-2xl sm:text-3xl font-semibold text-white mt-1">Bernoulli's Principle &amp; the Venturi Meter</h2>
+          <p class="text-slate-400 text-sm mt-1 max-w-2xl">Where the pipe narrows and speed rises, pressure falls — read it directly off the manometer tube heights.</p>
+        </header>
+
+        <div class="grid split-grid gap-6" style="grid-template-columns: 1.5fr 1fr;">
+          <div class="space-y-4">
+            <div class="canvas-wrap glass" style="height:460px;">
+              <div id="m4-canvas" class="w-full h-full"></div>
+              <div class="absolute top-3 left-3 grid grid-cols-2 gap-2 w-60">
+                <div class="hud-chip rounded-lg px-2.5 py-1.5">
+                  <p class="hud-label">P₁ (wide)</p>
+                  <p class="hud-value text-cyan-300 text-sm" id="m4-hud-p1">0 Pa</p>
+                </div>
+                <div class="hud-chip rounded-lg px-2.5 py-1.5">
+                  <p class="hud-label">P₂ (throat)</p>
+                  <p class="hud-value text-amber-300 text-sm" id="m4-hud-p2">0 Pa</p>
+                </div>
+                <div class="hud-chip rounded-lg px-2.5 py-1.5 col-span-2">
+                  <p class="hud-label">ΔP = P₁ − P₂</p>
+                  <p class="hud-value text-emerald-300 text-sm" id="m4-hud-dp">0 Pa</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="glass rounded-xl p-5 grid sm:grid-cols-3 gap-5">
+              <div>
+                <div class="flex justify-between text-xs mb-1.5"><span class="text-slate-300">Flow Rate Q <span class="font-mono text-amber-300" id="m4-q-val">1.20 m³/s</span></span></div>
+                <input id="m4-q" type="range" min="0.3" max="3.0" step="0.05" value="1.2" class="range-slider w-full">
+              </div>
+              <div>
+                <div class="flex justify-between text-xs mb-1.5"><span class="text-slate-300">Fluid Density ρ <span class="font-mono text-amber-300" id="m4-rho-val">1000 kg/m³</span></span></div>
+                <input id="m4-rho" type="range" min="800" max="1300" step="10" value="1000" class="range-slider w-full">
+              </div>
+              <div>
+                <div class="flex justify-between text-xs mb-1.5"><span class="text-slate-300">Throat Ratio R₂/R₁ <span class="font-mono text-amber-300" id="m4-ratio-val">0.50</span></span></div>
+                <input id="m4-ratio" type="range" min="0.3" max="0.85" step="0.01" value="0.5" class="range-slider w-full">
+              </div>
+            </div>
+          </div>
+
+          <div class="glass rounded-xl p-6 theory-scroll">
+            <div class="flex items-center gap-2 mb-4">
+              <i data-lucide="gauge" class="w-4 h-4 text-amber-400"></i>
+              <h3 class="font-display font-semibold text-white">Work–Energy Theorem for Fluids</h3>
+            </div>
+            <p class="text-sm text-slate-300 leading-relaxed mb-3">
+              Applying the work–energy theorem to a fluid element moving through a pipe of varying cross-section and height, the work done by pressure differences equals the change in kinetic and potential energy per unit volume. This leads to <strong class="text-amber-300">Bernoulli's Equation</strong>:
+            </p>
+            <div class="bg-slate-950/60 rounded-lg p-4 my-2 border border-slate-800">
+              $$P + \frac{1}{2}\rho v^2 + \rho g h = \text{constant}$$
+            </div>
+            <p class="text-sm text-slate-300 leading-relaxed mb-3">
+              For a horizontal Venturi tube ($h_1 = h_2$), this simplifies to a direct trade-off between pressure and speed:
+            </p>
+            <div class="bg-slate-950/60 rounded-lg p-4 my-2 border border-slate-800">
+              $$P_1 + \tfrac{1}{2}\rho v_1^2 = P_2 + \tfrac{1}{2}\rho v_2^2 \;\;\Rightarrow\;\; P_1 - P_2 = \tfrac{1}{2}\rho (v_2^2 - v_1^2)$$
+            </div>
+            <p class="text-sm text-slate-300 leading-relaxed mb-3">
+              Since the continuity equation forces $v_2 > v_1$ in the narrow throat, $P_2 < P_1$ — the manometer tube above the throat therefore stands <strong class="text-cyan-300">lower</strong> than the one over the wide section.
+            </p>
+            <p class="text-sm text-slate-300 leading-relaxed">
+              This pressure drop is the working principle of the <strong class="text-emerald-300">Venturi meter</strong>, used to measure flow rate in pipes, carburetors, and aircraft airspeed indicators.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ MODULE 5: APPLICATIONS ============ -->
+      <section id="module-5" class="module-section">
+        <header class="mb-5">
+          <p class="hud-label text-blue-400">Module 05</p>
+          <h2 class="font-display text-2xl sm:text-3xl font-semibold text-white mt-1">Real-World Applications</h2>
+          <p class="text-slate-400 text-sm mt-1 max-w-2xl">Two everyday consequences of Bernoulli's principle: how a wing generates lift, and how fast water leaves a tank.</p>
+        </header>
+
+        <div class="flex gap-2 mb-5 border-b border-slate-800/70">
+          <button data-subtab="aerofoil" class="tab-underline active px-4 py-2 text-sm font-medium text-white">Aerofoil Lift</button>
+          <button data-subtab="torricelli" class="tab-underline px-4 py-2 text-sm font-medium text-slate-400">Torricelli's Law</button>
+        </div>
+
+        <!-- AEROFOIL -->
+        <div id="subtab-aerofoil" class="subtab-panel">
+          <div class="grid split-grid gap-6" style="grid-template-columns: 1.5fr 1fr;">
+            <div class="space-y-4">
+              <div class="canvas-wrap glass" style="height:460px;">
+                <div id="m5a-canvas" class="w-full h-full"></div>
+                <div class="absolute top-3 left-3 grid grid-cols-2 gap-2 w-56">
+                  <div class="hud-chip rounded-lg px-2.5 py-1.5">
+                    <p class="hud-label">v (upper)</p>
+                    <p class="hud-value text-cyan-300 text-sm" id="m5a-hud-vu">0 m/s</p>
+                  </div>
+                  <div class="hud-chip rounded-lg px-2.5 py-1.5">
+                    <p class="hud-label">v (lower)</p>
+                    <p class="hud-value text-blue-300 text-sm" id="m5a-hud-vl">0 m/s</p>
+                  </div>
+                  <div class="hud-chip rounded-lg px-2.5 py-1.5 col-span-2">
+                    <p class="hud-label">Lift Force (rel.)</p>
+                    <p class="hud-value text-emerald-300 text-sm" id="m5a-hud-lift">0.00</p>
+                  </div>
+                </div>
+              </div>
+              <div class="glass rounded-xl p-5 grid sm:grid-cols-2 gap-5">
+                <div>
+                  <div class="flex justify-between text-xs mb-1.5"><span class="text-slate-300">Angle of Attack <span class="font-mono text-blue-300" id="m5a-aoa-val">8°</span></span></div>
+                  <input id="m5a-aoa" type="range" min="0" max="20" step="1" value="8" class="range-slider w-full">
+                </div>
+                <div>
+                  <div class="flex justify-between text-xs mb-1.5"><span class="text-slate-300">Airspeed <span class="font-mono text-blue-300" id="m5a-speed-val">1.20×</span></span></div>
+                  <input id="m5a-speed" type="range" min="0.4" max="2.5" step="0.05" value="1.2" class="range-slider w-full">
+                </div>
+              </div>
+            </div>
+            <div class="glass rounded-xl p-6 theory-scroll">
+              <div class="flex items-center gap-2 mb-4">
+                <i data-lucide="plane" class="w-4 h-4 text-blue-400"></i>
+                <h3 class="font-display font-semibold text-white">Dynamic Lift on an Aerofoil</h3>
+              </div>
+              <p class="text-sm text-slate-300 leading-relaxed mb-3">
+                An aerofoil's curved upper surface forces air travelling over the top to cover a longer path than the air beneath it, so it must travel <strong class="text-cyan-300">faster</strong> (per continuity). By Bernoulli's equation, higher speed means lower pressure:
+              </p>
+              <div class="bg-slate-950/60 rounded-lg p-4 my-2 border border-slate-800">
+                $$P_{lower} - P_{upper} = \tfrac{1}{2}\rho (v_{upper}^2 - v_{lower}^2) > 0$$
+              </div>
+              <p class="text-sm text-slate-300 leading-relaxed mb-3">
+                This pressure difference, acting over the wing's area $A$, produces the upward <strong class="text-emerald-300">dynamic lift</strong>:
+              </p>
+              <div class="bg-slate-950/60 rounded-lg p-4 my-2 border border-slate-800">
+                $$F_{lift} = (P_{lower}-P_{upper})\, A$$
+              </div>
+              <p class="text-sm text-slate-300 leading-relaxed">
+                Increasing the angle of attack or airspeed both widen this pressure gap — and therefore the lift — up to the point of aerodynamic stall.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- TORRICELLI -->
+        <div id="subtab-torricelli" class="subtab-panel hidden">
+          <div class="grid split-grid gap-6" style="grid-template-columns: 1.5fr 1fr;">
+            <div class="space-y-4">
+              <div class="canvas-wrap glass" style="height:460px;">
+                <div id="m5b-canvas" class="w-full h-full"></div>
+                <div class="absolute top-3 left-3 grid grid-cols-2 gap-2 w-52">
+                  <div class="hud-chip rounded-lg px-2.5 py-1.5">
+                    <p class="hud-label">Depth h</p>
+                    <p class="hud-value text-cyan-300 text-sm" id="m5b-hud-h">0.00 m</p>
+                  </div>
+                  <div class="hud-chip rounded-lg px-2.5 py-1.5">
+                    <p class="hud-label">Efflux v</p>
+                    <p class="hud-value text-emerald-300 text-sm" id="m5b-hud-v">0.00 m/s</p>
+                  </div>
+                </div>
+              </div>
+              <div class="glass rounded-xl p-5 grid sm:grid-cols-2 gap-5">
+                <div>
+                  <div class="flex justify-between text-xs mb-1.5"><span class="text-slate-300">Water Height <span class="font-mono text-cyan-300" id="m5b-height-val">2.00 m</span></span></div>
+                  <input id="m5b-height" type="range" min="0.3" max="3.0" step="0.05" value="2.0" class="range-slider w-full">
+                </div>
+                <div>
+                  <div class="flex justify-between text-xs mb-1.5"><span class="text-slate-300">Orifice Depth h <span class="font-mono text-cyan-300" id="m5b-orifice-val">1.00 m</span></span></div>
+                  <input id="m5b-orifice" type="range" min="0.1" max="2.9" step="0.05" value="1.0" class="range-slider w-full">
+                </div>
+              </div>
+            </div>
+            <div class="glass rounded-xl p-6 theory-scroll">
+              <div class="flex items-center gap-2 mb-4">
+                <i data-lucide="droplets" class="w-4 h-4 text-cyan-400"></i>
+                <h3 class="font-display font-semibold text-white">Torricelli's Theorem</h3>
+              </div>
+              <p class="text-sm text-slate-300 leading-relaxed mb-3">
+                Apply Bernoulli's equation between the open top of the tank (atmospheric pressure, negligible speed) and the small orifice at depth $h$ below the surface (also at atmospheric pressure, once the jet leaves the tank):
+              </p>
+              <div class="bg-slate-950/60 rounded-lg p-4 my-2 border border-slate-800">
+                $$P_{atm} + \rho g h = P_{atm} + \tfrac{1}{2}\rho v^2$$
+              </div>
+              <p class="text-sm text-slate-300 leading-relaxed mb-3">Solving for the efflux speed gives Torricelli's Theorem:</p>
+              <div class="bg-slate-950/60 rounded-lg p-4 my-2 border border-slate-800">
+                $$v = \sqrt{2gh}$$
+              </div>
+              <p class="text-sm text-slate-300 leading-relaxed">
+                Remarkably, this is identical to the speed a body would reach after falling freely through the same height $h$ — the escaping water "falls" through the pressure head just as a solid object falls through gravity.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<script>
+/* =========================================================================
+   MODULE REGISTRY / NAVIGATION
+   ========================================================================= */
+const MODULES = [
+  { id: 'module-1', label: "Viscosity & Stokes' Law", icon: 'droplet' },
+  { id: 'module-2', label: 'Terminal Velocity Simulation', icon: 'activity' },
+  { id: 'module-3', label: 'Equation of Continuity', icon: 'git-branch' },
+  { id: 'module-4', label: "Bernoulli's Principle", icon: 'gauge' },
+  { id: 'module-5', label: 'Real-World Applications', icon: 'plane' },
+];
+
+function buildNav(containerId, mobile) {
+  const el = document.getElementById(containerId);
+  el.innerHTML = MODULES.map((m, i) => `
+    <button data-target="${m.id}" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-slate-400 ${mobile ? '' : ''}">
+      <span class="nav-dot"></span>
+      <i data-lucide="${m.icon}" class="w-4 h-4 shrink-0"></i>
+      <span class="text-left leading-tight">${m.label}</span>
+    </button>
+  `).join('');
+}
+buildNav('nav-list', false);
+buildNav('nav-list-mobile', true);
+
+function setActiveModule(id) {
+  document.querySelectorAll('.module-section').forEach(s => s.classList.toggle('active', s.id === id));
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.target === id));
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  ACTIVE_MODULE = id;
+  onModuleActivated(id);
+}
+
+document.querySelectorAll('#nav-list .nav-item, #nav-list-mobile .nav-item').forEach(btn => {
+  btn.addEventListener('click', () => {
+    setActiveModule(btn.dataset.target);
+    document.getElementById('nav-list-mobile').classList.add('hidden');
+  });
+});
+
+document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+  document.getElementById('nav-list-mobile').classList.toggle('hidden');
+  document.getElementById('nav-list-mobile').classList.toggle('flex');
+});
+
+// Sub-tabs for module 5
+document.querySelectorAll('[data-subtab]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-subtab]').forEach(b => { b.classList.remove('active','text-white'); b.classList.add('text-slate-400'); });
+    btn.classList.add('active','text-white'); btn.classList.remove('text-slate-400');
+    document.getElementById('subtab-aerofoil').classList.toggle('hidden', btn.dataset.subtab !== 'aerofoil');
+    document.getElementById('subtab-torricelli').classList.toggle('hidden', btn.dataset.subtab !== 'torricelli');
+    onModuleActivated('module-5');
+  });
+});
+
+let ACTIVE_MODULE = 'module-1';
+
+/* =========================================================================
+   SHARED THREE.JS HELPERS
+   ========================================================================= */
+const CLOCK = new THREE.Clock();
+
+function makeRenderer(container) {
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(container.clientWidth, container.clientHeight);
+  renderer.setClearColor(0x000000, 0);
+  container.appendChild(renderer.domElement);
+  return renderer;
+}
+
+function makeCamera(container, fov = 45) {
+  const cam = new THREE.PerspectiveCamera(fov, container.clientWidth / container.clientHeight, 0.05, 200);
+  return cam;
+}
+
+function addLights(scene) {
+  const amb = new THREE.AmbientLight(0x8899bb, 0.6);
+  scene.add(amb);
+  const key = new THREE.DirectionalLight(0x66d9ff, 1.1);
+  key.position.set(4, 6, 5);
+  scene.add(key);
+  const rim = new THREE.DirectionalLight(0x3b82f6, 0.6);
+  rim.position.set(-5, -3, -4);
+  scene.add(rim);
+}
+
+function fmt(n, d = 3) { return Number.isFinite(n) ? n.toFixed(d) : '0.000'; }
+
+/* =========================================================================
+   MODULE 1: VISCOSITY & STOKES' LAW
+   ========================================================================= */
+const FLUID_PRESETS = {
+  water:    { eta: 0.001,  rho: 1000, color: 0x2dd4ee, label: 'Water' },
+  oil:      { eta: 0.29,   rho: 900,  color: 0xf5b942, label: 'Engine Oil' },
+  glycerin: { eta: 1.0,    rho: 1260, color: 0xa7f3d0, label: 'Glycerin' },
+  honey:    { eta: 1.5,    rho: 1420, color: 0xf59e0b, label: 'Honey' },
+};
+
+const M1 = {};
+function initModule1() {
+  const container = document.getElementById('m1-canvas');
+  M1.renderer = makeRenderer(container);
+  M1.scene = new THREE.Scene();
+  M1.camera = makeCamera(container, 42);
+  M1.camera.position.set(4.2, 1.2, 4.2);
+  addLights(M1.scene);
+  M1.controls = new THREE.OrbitControls(M1.camera, M1.renderer.domElement);
+  M1.controls.enableDamping = true;
+  M1.controls.dampingFactor = 0.08;
+  M1.controls.minDistance = 3; M1.controls.maxDistance = 12;
+  M1.controls.target.set(0, 0, 0);
+
+  // Cylinder container (glass tube)
+  const cylH = 4.4, cylR = 1.15;
+  const glassGeo = new THREE.CylinderGeometry(cylR, cylR, cylH, 48, 1, true);
+  const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x9fd8e8, transparent: true, opacity: 0.12, roughness: 0.05, metalness: 0, side: THREE.DoubleSide, transmission: 0.6, thickness: 0.3 });
+  M1.glass = new THREE.Mesh(glassGeo, glassMat);
+  M1.scene.add(M1.glass);
+
+  // Fluid fill
+  const fluidGeo = new THREE.CylinderGeometry(cylR * 0.98, cylR * 0.98, cylH * 0.94, 48);
+  M1.fluidMat = new THREE.MeshPhysicalMaterial({ color: 0xa7f3d0, transparent: true, opacity: 0.35, roughness: 0.15, transmission: 0.35 });
+  M1.fluid = new THREE.Mesh(fluidGeo, M1.fluidMat);
+  M1.scene.add(M1.fluid);
+
+  // base ring
+  const ringGeo = new THREE.TorusGeometry(cylR, 0.03, 8, 48);
+  const ringMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6, roughness: 0.4 });
+  const ringTop = new THREE.Mesh(ringGeo, ringMat); ringTop.rotation.x = Math.PI/2; ringTop.position.y = cylH/2; M1.scene.add(ringTop);
+  const ringBot = new THREE.Mesh(ringGeo, ringMat); ringBot.rotation.x = Math.PI/2; ringBot.position.y = -cylH/2; M1.scene.add(ringBot);
+
+  // Sphere
+  M1.sphereMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.85, roughness: 0.25, emissive: 0x0a1020, emissiveIntensity: 0.4 });
+  M1.sphere = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 32), M1.sphereMat);
+  M1.scene.add(M1.sphere);
+
+  // Vectors
+  M1.arrowW = new THREE.ArrowHelper(new THREE.Vector3(0,-1,0), new THREE.Vector3(0,0,0), 1, 0xef4444, 0.2, 0.12);
+  M1.arrowFd = new THREE.ArrowHelper(new THREE.Vector3(0,1,0), new THREE.Vector3(0,0,0), 1, 0x22c55e, 0.2, 0.12);
+  M1.scene.add(M1.arrowW, M1.arrowFd);
+
+  // trail
+  M1.trailPts = [];
+  M1.trailGeo = new THREE.BufferGeometry();
+  M1.trailMat = new THREE.LineBasicMaterial({ color: 0x06b6d4, transparent: true, opacity: 0.5 });
+  M1.trail = new THREE.Line(M1.trailGeo, M1.trailMat);
+  M1.scene.add(M1.trail);
+
+  M1.cylH = cylH; M1.cylR = cylR;
+  M1.vectorsOn = true;
+  M1.fluidKey = 'glycerin';
+  resetModule1();
+
+  window.addEventListener('resize', () => resizeThree(container, M1.camera, M1.renderer));
+}
+
+function resetModule1() {
+  M1.v = 0;
+  M1.y = M1.cylH/2 - 0.5;
+  M1.trailPts = [];
+}
+
+function paramsModule1() {
+  const rmm = parseFloat(document.getElementById('m1-r').value);
+  const r = rmm / 1000; // m
+  const eta = parseFloat(document.getElementById('m1-eta').value);
+  const rhos = parseFloat(document.getElementById('m1-rhos').value);
+  const preset = FLUID_PRESETS[M1.fluidKey];
+  const rhof = preset.rho;
+  return { r, eta, rhos, rhof, rmm };
+}
+
+function updateModule1(dt) {
+  const { r, eta, rhos, rhof, rmm } = paramsModule1();
+  const g = 9.8;
+  const m = (4/3) * Math.PI * Math.pow(r, 3) * rhos;
+  const Fb = (4/3) * Math.PI * Math.pow(r, 3) * rhof * g;
+  const W = m * g;
+  const netStatic = W - Fb;
+  const Fd = 6 * Math.PI * eta * r * Math.abs(M1.v);
+
+  // Integrate (scaled time so the demo is visible; physical values still reported)
+  const simDt = dt * 1.0;
+  const a = (netStatic - Math.sign(M1.v || 1) * Fd) / m;
+  // clamp acceleration for numerical stability at tiny r/large eta
+  const aClamped = Math.max(-500, Math.min(500, a));
+  M1.v += aClamped * simDt * 0.02; // slow-motion factor for visual clarity
+  if (M1.v < 0) M1.v = 0;
+
+  // visual scale: map real displacement to scene units (arbitrary factor)
+  const visualSpeed = M1.v * 6.0;
+  M1.y -= visualSpeed * simDt;
+  const floor = -M1.cylH/2 + 0.5;
+  if (M1.y < floor) { M1.y = floor; M1.v *= 0; }
+
+  const sphereScale = Math.max(0.06, Math.min(0.35, r * 40));
+  M1.sphere.scale.setScalar(sphereScale);
+  M1.sphere.position.set(0, M1.y, 0);
+
+  // arrows
+  const arrowBase = sphereScale * 1.15;
+  M1.arrowW.setLength(arrowBase + Math.min(1.2, W*3), 0.15, 0.09);
+  M1.arrowFd.setLength(arrowBase + Math.min(1.2, Fd*3), 0.15, 0.09);
+  M1.arrowW.position.copy(M1.sphere.position);
+  M1.arrowFd.position.copy(M1.sphere.position);
+  M1.arrowW.visible = M1.vectorsOn;
+  M1.arrowFd.visible = M1.vectorsOn;
+
+  // trail
+  M1.trailPts.push(M1.sphere.position.clone());
+  if (M1.trailPts.length > 120) M1.trailPts.shift();
+  M1.trailGeo.setFromPoints(M1.trailPts);
+
+  // fluid color by preset
+  const preset = FLUID_PRESETS[M1.fluidKey];
+  M1.fluidMat.color.setHex(preset.color);
+
+  // HUD
+  const Re = (rhof * M1.v * (2*r)) / Math.max(eta, 1e-6);
+  document.getElementById('m1-hud-v').textContent = fmt(M1.v) + ' m/s';
+  document.getElementById('m1-hud-fd').textContent = fmt(Fd) + ' N';
+  document.getElementById('m1-hud-w').textContent = fmt(netStatic) + ' N';
+  document.getElementById('m1-hud-re').textContent = fmt(Re, 2);
+  const status = document.getElementById('m1-status');
+  if (Math.abs(netStatic - Fd) < netStatic * 0.03 + 1e-6) {
+    status.textContent = 'Terminal velocity reached';
+  } else if (Fd < netStatic) {
+    status.textContent = 'Accelerating · drag < weight';
+  } else {
+    status.textContent = 'Decelerating · drag > weight';
+  }
+
+  M1.controls.update();
+  M1.renderer.render(M1.scene, M1.camera);
+}
+
+// controls wiring — module 1
+document.getElementById('m1-r').addEventListener('input', e => { document.getElementById('m1-r-val').textContent = parseFloat(e.target.value).toFixed(2) + ' mm'; });
+document.getElementById('m1-eta').addEventListener('input', e => { document.getElementById('m1-eta-val').textContent = parseFloat(e.target.value).toFixed(3) + ' Pa·s'; });
+document.getElementById('m1-rhos').addEventListener('input', e => { document.getElementById('m1-rhos-val').textContent = Math.round(e.target.value) + ' kg/m³'; });
+document.getElementById('m1-toggle-vectors').addEventListener('click', (e) => {
+  M1.vectorsOn = !M1.vectorsOn;
+  e.currentTarget.classList.toggle('active-toggle', M1.vectorsOn);
+});
+document.getElementById('m1-reset').addEventListener('click', resetModule1);
+document.querySelectorAll('#m1-fluid-select [data-fluid]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#m1-fluid-select [data-fluid]').forEach(b => b.classList.remove('active-toggle'));
+    btn.classList.add('active-toggle');
+    M1.fluidKey = btn.dataset.fluid;
+    const preset = FLUID_PRESETS[M1.fluidKey];
+    document.getElementById('m1-eta').value = preset.eta;
+    document.getElementById('m1-eta-val').textContent = preset.eta.toFixed(3) + ' Pa·s';
+    document.getElementById('m1-rhof-val').textContent = preset.rho + ' kg/m³';
+    resetModule1();
+  });
+});
+
+/* =========================================================================
+   MODULE 2: TERMINAL VELOCITY LAB
+   ========================================================================= */
+const MEDIUM_PRESETS = {
+  air:   { eta: 1.8e-5, rho: 1.2,  label: 'Air' },
+  water: { eta: 0.001,  rho: 1000, label: 'Water' },
+  oil:   { eta: 0.8,    rho: 900,  label: 'Viscous Oil' },
+};
+
+const M2 = { playing: false, t: 0, v: 0 };
+function initModule2() {
+  const container = document.getElementById('m2-canvas');
+  M2.renderer = makeRenderer(container);
+  M2.scene = new THREE.Scene();
+  M2.camera = makeCamera(container, 45);
+  M2.camera.position.set(0, 0.4, 3.4);
+  addLights(M2.scene);
+  M2.controls = new THREE.OrbitControls(M2.camera, M2.renderer.domElement);
+  M2.controls.enableDamping = true; M2.controls.dampingFactor = 0.08;
+  M2.controls.enableZoom = true; M2.controls.minDistance = 2; M2.controls.maxDistance = 8;
+
+  const tubeH = 2.6;
+  const tubeGeo = new THREE.CylinderGeometry(0.55, 0.55, tubeH, 40, 1, true);
+  const tubeMat = new THREE.MeshPhysicalMaterial({ color: 0x9fd8e8, transparent: true, opacity: 0.14, side: THREE.DoubleSide, transmission: 0.5 });
+  M2.tube = new THREE.Mesh(tubeGeo, tubeMat);
+  M2.scene.add(M2.tube);
+
+  M2.sphere = new THREE.Mesh(new THREE.SphereGeometry(0.12, 24, 24), new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.7, roughness: 0.3, emissive: 0x2a1a00, emissiveIntensity: 0.5 }));
+  M2.scene.add(M2.sphere);
+
+  M2.trailPts = [];
+  M2.trailGeo = new THREE.BufferGeometry();
+  M2.trail = new THREE.Line(M2.trailGeo, new THREE.LineBasicMaterial({ color: 0x3b82f6, transparent: true, opacity: 0.6 }));
+  M2.scene.add(M2.trail);
+
+  M2.tubeH = tubeH;
+  M2.medium = 'water';
+
+  // Chart
+  const ctx = document.getElementById('m2-chart').getContext('2d');
+  M2.chart = new Chart(ctx, {
+    type: 'line',
+    data: { labels: [], datasets: [
+      { label: 'v(t)', data: [], borderColor: '#06b6d4', backgroundColor: 'rgba(6,182,212,0.12)', tension: 0.25, pointRadius: 0, borderWidth: 2, fill: true },
+      { label: 'v_t', data: [], borderColor: '#f59e0b', borderDash: [6,4], pointRadius: 0, borderWidth: 1.5 },
+    ]},
+    options: {
+      responsive: true, maintainAspectRatio: false, animation: false,
+      scales: {
+        x: { title: { display: true, text: 't (s)', color: '#64748b' }, ticks: { color: '#64748b', maxTicksLimit: 6 }, grid: { color: 'rgba(51,65,85,0.3)' } },
+        y: { title: { display: true, text: 'v (m/s)', color: '#64748b' }, ticks: { color: '#64748b' }, grid: { color: 'rgba(51,65,85,0.3)' } },
+      },
+      plugins: { legend: { labels: { color: '#94a3b8', boxWidth: 12, font: { size: 10 } } } }
+    }
+  });
+
+  resetModule2();
+  window.addEventListener('resize', () => resizeThree(container, M2.camera, M2.renderer));
+}
+
+function paramsModule2() {
+  const rmm = parseFloat(document.getElementById('m2-r').value);
+  const r = rmm/1000;
+  const preset = MEDIUM_PRESETS[M2.medium];
+  return { r, eta: preset.eta, rhof: preset.rho, rhos: 7800 };
+}
+
+function terminalVelocityM2() {
+  const { r, eta, rhof, rhos } = paramsModule2();
+  const g = 9.8;
+  return (2 * g * Math.pow(r,2) * (rhos - rhof)) / (9 * eta);
+}
+
+function resetModule2() {
+  M2.t = 0; M2.v = 0; M2.playing = false;
+  M2.trailPts = [];
+  M2.chart.data.labels = []; M2.chart.data.datasets[0].data = []; M2.chart.data.datasets[1].data = [];
+  M2.chart.update();
+  document.getElementById('m2-hud-t').textContent = '0.00 s';
+  document.getElementById('m2-hud-ratio').textContent = '0 %';
+  M2.sphere.position.set(0, M2.tubeH/2 - 0.15, 0);
+  updateVtDisplay();
+}
+
+function updateVtDisplay() {
+  const vt = terminalVelocityM2();
+  document.getElementById('m2-hud-vt').textContent = fmt(vt) + ' m/s';
+}
+
+function stepModule2(realDt) {
+  const { r, eta, rhof, rhos } = paramsModule2();
+  const g = 9.8;
+  const m = (4/3) * Math.PI * Math.pow(r,3) * rhos;
+  const Fb = (4/3) * Math.PI * Math.pow(r,3) * rhof * g;
+  const netStatic = m*g - Fb;
+  const vt = terminalVelocityM2();
+
+  // sub-step numeric integration for stability
+  const subSteps = 8;
+  const dtSub = realDt / subSteps;
+  for (let i=0;i<subSteps;i++) {
+    const Fd = 6 * Math.PI * eta * r * M2.v;
+    let a = (netStatic - Fd) / m;
+    a = Math.max(-2000, Math.min(2000, a));
+    M2.v += a * dtSub;
+    if (M2.v < 0) M2.v = 0;
+    M2.t += dtSub;
+  }
+
+  // visual position (loop sphere within tube for continuous demo)
+  const visualSpeed = (vt > 0 ? M2.v / vt : 0);
+  const floor = -M2.tubeH/2 + 0.15;
+  const top = M2.tubeH/2 - 0.15;
+  M2.sphere.position.y -= visualSpeed * 1.4 * realDt;
+  if (M2.sphere.position.y < floor) M2.sphere.position.y = top;
+
+  M2.trailPts.push(M2.sphere.position.clone());
+  if (M2.trailPts.length > 100) M2.trailPts.shift();
+  M2.trailGeo.setFromPoints(M2.trailPts);
+
+  // chart
+  if (M2.chart.data.labels.length > 400) { M2.chart.data.labels.shift(); M2.chart.data.datasets[0].data.shift(); M2.chart.data.datasets[1].data.shift(); }
+  M2.chart.data.labels.push(M2.t.toFixed(2));
+  M2.chart.data.datasets[0].data.push(M2.v);
+  M2.chart.data.datasets[1].data.push(vt);
+  M2.chart.update('none');
+
+  document.getElementById('m2-hud-t').textContent = fmt(M2.t, 2) + ' s';
+  document.getElementById('m2-hud-ratio').textContent = (vt>0 ? Math.min(100, (M2.v/vt*100)).toFixed(0) : 0) + ' %';
+}
+
+function updateModule2(dt) {
+  if (M2.playing) stepModule2(dt);
+  M2.controls.update();
+  M2.renderer.render(M2.scene, M2.camera);
+}
+
+document.getElementById('m2-r').addEventListener('input', e => { document.getElementById('m2-r-val').textContent = parseFloat(e.target.value).toFixed(2)+' mm'; updateVtDisplay(); });
+document.getElementById('m2-play').addEventListener('click', () => M2.playing = true);
+document.getElementById('m2-pause').addEventListener('click', () => M2.playing = false);
+document.getElementById('m2-step').addEventListener('click', () => stepModule2(1/30));
+document.getElementById('m2-reset').addEventListener('click', resetModule2);
+document.querySelectorAll('#module-2 [data-medium]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#module-2 [data-medium]').forEach(b => b.classList.remove('active-toggle'));
+    btn.classList.add('active-toggle');
+    M2.medium = btn.dataset.medium;
+    resetModule2();
+  });
+});
+
+/* =========================================================================
+   MODULE 3: EQUATION OF CONTINUITY
+   ========================================================================= */
+const M3 = { particles: [] };
+function initModule3() {
+  const container = document.getElementById('m3-canvas');
+  M3.renderer = makeRenderer(container);
+  M3.scene = new THREE.Scene();
+  M3.camera = makeCamera(container, 45);
+  M3.camera.position.set(0, 2.4, 5.2);
+  addLights(M3.scene);
+  M3.controls = new THREE.OrbitControls(M3.camera, M3.renderer.domElement);
+  M3.controls.enableDamping = true; M3.controls.dampingFactor = 0.08;
+  M3.controls.target.set(0,0,0);
+
+  M3.pipeGroup = new THREE.Group();
+  M3.scene.add(M3.pipeGroup);
+  buildPipeModule3();
+
+  // particle system
+  const N = 260;
+  M3.particleData = [];
+  const geo = new THREE.SphereGeometry(0.045, 8, 8);
+  const mat = new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x0891b2, emissiveIntensity: 0.7 });
+  M3.particleMesh = new THREE.InstancedMesh(geo, mat, N);
+  M3.scene.add(M3.particleMesh);
+  for (let i=0;i<N;i++) {
+    M3.particleData.push({ x: (Math.random()-0.5)*6, offR: Math.random(), offA: Math.random()*Math.PI*2 });
+  }
+
+  window.addEventListener('resize', () => resizeThree(container, M3.camera, M3.renderer));
+}
+
+function buildPipeModule3() {
+  while (M3.pipeGroup.children.length) M3.pipeGroup.remove(M3.pipeGroup.children[0]);
+  const R1 = parseFloat(document.getElementById('m3-r1').value);
+  const R2 = parseFloat(document.getElementById('m3-r2').value);
+  M3.R1 = R1; M3.R2 = R2;
+  M3.pipeLen = 6;
+
+  const pts = [];
+  const N = 40;
+  for (let i=0;i<=N;i++) {
+    const x = -M3.pipeLen/2 + (M3.pipeLen*i/N);
+    let r;
+    if (i < N*0.35) r = R1;
+    else if (i < N*0.55) {
+      const t = (i - N*0.35)/(N*0.2);
+      r = R1 + (R2-R1) * (0.5 - 0.5*Math.cos(Math.PI*t));
+    } else r = R2;
+    pts.push(new THREE.Vector2(r, x));
+  }
+  const latheGeo = new THREE.LatheGeometry(pts, 40);
+  latheGeo.rotateZ(Math.PI/2);
+  const mat = new THREE.MeshPhysicalMaterial({ color: 0x64748b, transparent: true, opacity: 0.18, side: THREE.DoubleSide, transmission: 0.5, roughness: 0.2 });
+  const mesh = new THREE.Mesh(latheGeo, mat);
+  M3.pipeGroup.add(mesh);
+
+  // cross-section disks
+  const diskMat1 = new THREE.MeshBasicMaterial({ color: 0x06b6d4, transparent: true, opacity: 0.25, side: THREE.DoubleSide });
+  const diskMat2 = new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.25, side: THREE.DoubleSide });
+  const d1 = new THREE.Mesh(new THREE.CircleGeometry(R1, 32), diskMat1);
+  d1.rotation.y = Math.PI/2; d1.position.x = -M3.pipeLen/2 + 0.6;
+  const d2 = new THREE.Mesh(new THREE.CircleGeometry(R2, 32), diskMat2);
+  d2.rotation.y = Math.PI/2; d2.position.x = M3.pipeLen/2 - 0.4;
+  M3.pipeGroup.add(d1, d2);
+}
+
+function radiusAtXModule3(x) {
+  const L = M3.pipeLen;
+  const t = (x + L/2) / L;
+  if (t < 0.35) return M3.R1;
+  if (t < 0.55) {
+    const tt = (t-0.35)/0.2;
+    return M3.R1 + (M3.R2-M3.R1) * (0.5 - 0.5*Math.cos(Math.PI*tt));
+  }
+  return M3.R2;
+}
+
+function updateModule3(dt) {
+  const v1 = parseFloat(document.getElementById('m3-v1').value);
+  const A1 = Math.PI * M3.R1 * M3.R1;
+  const A2 = Math.PI * M3.R2 * M3.R2;
+  const Q = A1 * v1;
+  const v2 = Q / A2;
+
+  document.getElementById('m3-hud-v1').textContent = fmt(v1,2) + ' m/s';
+  document.getElementById('m3-hud-v2').textContent = fmt(v2,2) + ' m/s';
+  document.getElementById('m3-hud-q').textContent = fmt(Q,3) + ' m³/s';
+
+  const dummy = new THREE.Object3D();
+  M3.particleData.forEach((p, i) => {
+    const r = radiusAtXModule3(p.x);
+    const localV = Q / (Math.PI * r * r);
+    p.x += localV * dt * 0.6;
+    if (p.x > M3.pipeLen/2) p.x = -M3.pipeLen/2;
+    const rad = r * 0.85 * p.offR;
+    const y = Math.sin(p.offA) * rad;
+    const z = Math.cos(p.offA) * rad;
+    dummy.position.set(p.x, y, z);
+    const s = 0.6 + Math.min(1.2, localV*0.15);
+    dummy.scale.setScalar(s);
+    dummy.updateMatrix();
+    M3.particleMesh.setMatrixAt(i, dummy.matrix);
+  });
+  M3.particleMesh.instanceMatrix.needsUpdate = true;
+
+  M3.controls.update();
+  M3.renderer.render(M3.scene, M3.camera);
+}
+
+['m3-r1','m3-r2'].forEach(id => {
+  document.getElementById(id).addEventListener('input', e => {
+    document.getElementById(id+'-val').textContent = parseFloat(e.target.value).toFixed(2) + ' m';
+    buildPipeModule3();
+  });
+});
+document.getElementById('m3-v1').addEventListener('input', e => { document.getElementById('m3-v1-val').textContent = parseFloat(e.target.value).toFixed(2) + ' m/s'; });
+
+/* =========================================================================
+   MODULE 4: BERNOULLI'S PRINCIPLE / VENTURI METER
+   ========================================================================= */
+const M4 = {};
+function initModule4() {
+  const container = document.getElementById('m4-canvas');
+  M4.renderer = makeRenderer(container);
+  M4.scene = new THREE.Scene();
+  M4.camera = makeCamera(container, 45);
+  M4.camera.position.set(0.5, 2.0, 5.5);
+  addLights(M4.scene);
+  M4.controls = new THREE.OrbitControls(M4.camera, M4.renderer.domElement);
+  M4.controls.enableDamping = true; M4.controls.dampingFactor = 0.08;
+
+  M4.group = new THREE.Group();
+  M4.scene.add(M4.group);
+
+  M4.pipeLen = 6;
+  buildPipeModule4();
+
+  // manometer tubes
+  const tubeMat = new THREE.MeshPhysicalMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.2, side: THREE.DoubleSide, transmission: 0.5 });
+  M4.manoR = 0.12;
+  M4.manoHeight = 2.2;
+  M4.mano1 = new THREE.Mesh(new THREE.CylinderGeometry(M4.manoR, M4.manoR, M4.manoHeight, 20, 1, true), tubeMat.clone());
+  M4.mano2 = new THREE.Mesh(new THREE.CylinderGeometry(M4.manoR, M4.manoR, M4.manoHeight, 20, 1, true), tubeMat.clone());
+  M4.mano1.position.set(-1.6, M4.manoHeight/2 + 0.35, 0);
+  M4.mano2.position.set(0, M4.manoHeight/2 + 0.35, 0);
+  M4.group.add(M4.mano1, M4.mano2);
+
+  const waterMat1 = new THREE.MeshPhysicalMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.6 });
+  const waterMat2 = new THREE.MeshPhysicalMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.6 });
+  M4.water1 = new THREE.Mesh(new THREE.CylinderGeometry(M4.manoR*0.9, M4.manoR*0.9, 1, 20), waterMat1);
+  M4.water2 = new THREE.Mesh(new THREE.CylinderGeometry(M4.manoR*0.9, M4.manoR*0.9, 1, 20), waterMat2);
+  M4.group.add(M4.water1, M4.water2);
+
+  // flow particles
+  const N = 180;
+  M4.particleData = [];
+  const geo = new THREE.SphereGeometry(0.045, 8, 8);
+  const mat = new THREE.MeshStandardMaterial({ color: 0xa5f3fc, emissive: 0x0891b2, emissiveIntensity: 0.6 });
+  M4.particleMesh = new THREE.InstancedMesh(geo, mat, N);
+  M4.scene.add(M4.particleMesh);
+  for (let i=0;i<N;i++) M4.particleData.push({ x: (Math.random()-0.5)*M4.pipeLen, offR: Math.random(), offA: Math.random()*Math.PI*2 });
+
+  window.addEventListener('resize', () => resizeThree(container, M4.camera, M4.renderer));
+}
+
+function buildPipeModule4() {
+  const old = M4.group.children.filter(c => c.userData.isPipe);
+  old.forEach(o => M4.group.remove(o));
+  const ratio = parseFloat(document.getElementById('m4-ratio').value);
+  M4.R1 = 0.7;
+  M4.R2 = M4.R1 * ratio;
+
+  const pts = []; const N = 40; const L = M4.pipeLen;
+  for (let i=0;i<=N;i++) {
+    const x = -L/2 + L*i/N;
+    let r;
+    if (i < N*0.4) r = M4.R1;
+    else if (i < N*0.5) { const t=(i-N*0.4)/(N*0.1); r = M4.R1 + (M4.R2-M4.R1)*(0.5-0.5*Math.cos(Math.PI*t)); }
+    else if (i < N*0.6) r = M4.R2;
+    else if (i < N*0.7) { const t=(i-N*0.6)/(N*0.1); r = M4.R2 + (M4.R1-M4.R2)*(0.5-0.5*Math.cos(Math.PI*t)); }
+    else r = M4.R1;
+    pts.push(new THREE.Vector2(r, x));
+  }
+  const geo = new THREE.LatheGeometry(pts, 36);
+  geo.rotateZ(Math.PI/2);
+  const mat = new THREE.MeshPhysicalMaterial({ color: 0x475569, transparent: true, opacity: 0.16, side: THREE.DoubleSide, transmission: 0.5 });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.userData.isPipe = true;
+  M4.group.add(mesh);
+}
+
+function radiusAtXModule4(x) {
+  const L = M4.pipeLen; const t = (x+L/2)/L;
+  if (t < 0.4) return M4.R1;
+  if (t < 0.5) { const tt=(t-0.4)/0.1; return M4.R1 + (M4.R2-M4.R1)*(0.5-0.5*Math.cos(Math.PI*tt)); }
+  if (t < 0.6) return M4.R2;
+  if (t < 0.7) { const tt=(t-0.6)/0.1; return M4.R2 + (M4.R1-M4.R2)*(0.5-0.5*Math.cos(Math.PI*tt)); }
+  return M4.R1;
+}
+
+function updateModule4(dt) {
+  const Q = parseFloat(document.getElementById('m4-q').value);
+  const rho = parseFloat(document.getElementById('m4-rho').value);
+  const A1 = Math.PI*M4.R1*M4.R1, A2 = Math.PI*M4.R2*M4.R2;
+  const v1 = Q/A1, v2 = Q/A2;
+  const dP = 0.5*rho*(v2*v2 - v1*v1); // P1 - P2
+  const P1 = 101325, P2 = P1 - dP;
+
+  document.getElementById('m4-hud-p1').textContent = Math.round(P1) + ' Pa';
+  document.getElementById('m4-hud-p2').textContent = Math.round(P2) + ' Pa';
+  document.getElementById('m4-hud-dp').textContent = Math.round(dP) + ' Pa';
+
+  // manometer heights: baseline + inverse of local pressure, clamped
+  const g = 9.8;
+  const baseH = 1.2;
+  const h1 = Math.max(0.15, Math.min(2.0, baseH));
+  const h2 = Math.max(0.15, Math.min(2.0, baseH - dP/(rho*g)*0.35));
+
+  M4.water1.scale.y = h1; M4.water1.position.set(M4.mano1.position.x, h1/2 + 0.35, 0);
+  M4.water2.scale.y = h2; M4.water2.position.set(M4.mano2.position.x, h2/2 + 0.35, 0);
+
+  const dummy = new THREE.Object3D();
+  M4.particleData.forEach((p,i) => {
+    const r = radiusAtXModule4(p.x);
+    const localV = Q/(Math.PI*r*r);
+    p.x += localV*dt*0.5;
+    if (p.x > M4.pipeLen/2) p.x = -M4.pipeLen/2;
+    const rad = r*0.8*p.offR;
+    dummy.position.set(p.x, Math.sin(p.offA)*rad, Math.cos(p.offA)*rad);
+    dummy.scale.setScalar(0.6 + Math.min(1.1, localV*0.1));
+    dummy.updateMatrix();
+    M4.particleMesh.setMatrixAt(i, dummy.matrix);
+  });
+  M4.particleMesh.instanceMatrix.needsUpdate = true;
+
+  M4.controls.update();
+  M4.renderer.render(M4.scene, M4.camera);
+}
+
+document.getElementById('m4-q').addEventListener('input', e => { document.getElementById('m4-q-val').textContent = parseFloat(e.target.value).toFixed(2)+' m³/s'; });
+document.getElementById('m4-rho').addEventListener('input', e => { document.getElementById('m4-rho-val').textContent = Math.round(e.target.value)+' kg/m³'; });
+document.getElementById('m4-ratio').addEventListener('input', e => { document.getElementById('m4-ratio-val').textContent = parseFloat(e.target.value).toFixed(2); buildPipeModule4(); });
+
+/* =========================================================================
+   MODULE 5a: AEROFOIL LIFT
+   ========================================================================= */
+const M5A = {};
+function initModule5a() {
+  const container = document.getElementById('m5a-canvas');
+  M5A.renderer = makeRenderer(container);
+  M5A.scene = new THREE.Scene();
+  M5A.camera = makeCamera(container, 45);
+  M5A.camera.position.set(0, 1.2, 4.6);
+  addLights(M5A.scene);
+  M5A.controls = new THREE.OrbitControls(M5A.camera, M5A.renderer.domElement);
+  M5A.controls.enableDamping = true; M5A.controls.dampingFactor = 0.08;
+
+  // aerofoil shape (NACA-like cambered profile), extruded
+  const shape = new THREE.Shape();
+  const nUp = 24, nLo = 24;
+  const camber = (x) => 0.09*Math.sin(Math.PI*x) ; // upper camber
+  const thickness = (x) => 0.14*(1-x)*Math.sqrt(Math.max(x,0.001));
+  shape.moveTo(0, 0);
+  for (let i=0;i<=nUp;i++){ const x=i/nUp; const yc=camber(x); const yt=thickness(x); shape.lineTo(x, yc+yt); }
+  for (let i=nLo;i>=0;i--){ const x=i/nLo; const yc=camber(x)*0.3; const yt=thickness(x); shape.lineTo(x, yc-yt); }
+  shape.closePath();
+
+  const extrudeSettings = { depth: 1.6, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 2, curveSegments: 24 };
+  const geo = new THREE.ExtrudeGeometry(shape, extrudeSettings);
+  geo.center();
+  geo.rotateY(Math.PI/2);
+  const mat = new THREE.MeshStandardMaterial({ color: 0x3b82f6, metalness: 0.4, roughness: 0.4, emissive: 0x0a1230, emissiveIntensity: 0.3 });
+  M5A.wing = new THREE.Mesh(geo, mat);
+  M5A.scene.add(M5A.wing);
+
+  M5A.arrow = new THREE.ArrowHelper(new THREE.Vector3(0,1,0), new THREE.Vector3(0,0.3,0), 1, 0x22c55e, 0.2, 0.12);
+  M5A.scene.add(M5A.arrow);
+
+  // streamlines: N particles above, N below
+  const N = 70;
+  M5A.upperData = []; M5A.lowerData = [];
+  for (let i=0;i<N;i++){ M5A.upperData.push({ x: -2 + Math.random()*4, z:(Math.random()-0.5)*1.4 }); M5A.lowerData.push({ x: -2 + Math.random()*4, z:(Math.random()-0.5)*1.4 }); }
+  const geoP = new THREE.SphereGeometry(0.03, 6, 6);
+  M5A.upperMesh = new THREE.InstancedMesh(geoP, new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x0891b2, emissiveIntensity: 0.8 }), N);
+  M5A.lowerMesh = new THREE.InstancedMesh(geoP, new THREE.MeshStandardMaterial({ color: 0x60a5fa, emissive: 0x1d4ed8, emissiveIntensity: 0.6 }), N);
+  M5A.scene.add(M5A.upperMesh, M5A.lowerMesh);
+
+  window.addEventListener('resize', () => resizeThree(container, M5A.camera, M5A.renderer));
+}
+
+function updateModule5a(dt) {
+  const aoa = parseFloat(document.getElementById('m5a-aoa').value);
+  const speedMul = parseFloat(document.getElementById('m5a-speed').value);
+  M5A.wing.rotation.z = -THREE.MathUtils.degToRad(aoa);
+
+  const vBase = 1.4 * speedMul;
+  const vUpper = vBase * (1 + 0.02*aoa + 0.15);
+  const vLower = vBase * (1 - 0.01*aoa);
+
+  document.getElementById('m5a-hud-vu').textContent = fmt(vUpper,2)+' m/s';
+  document.getElementById('m5a-hud-vl').textContent = fmt(vLower,2)+' m/s';
+  const rho = 1.2;
+  const lift = 0.5*rho*(vUpper*vUpper - vLower*vLower);
+  document.getElementById('m5a-hud-lift').textContent = fmt(lift,2);
+  M5A.arrow.setLength(0.4 + Math.min(2.2, lift*1.5), 0.18, 0.1);
+
+  const dummy = new THREE.Object3D();
+  M5A.upperData.forEach((p,i) => {
+    p.x += vUpper*dt*0.7; if (p.x>2.2) p.x=-2.2;
+    const yBase = 0.28 * Math.exp(-Math.pow((p.x)/1.1,2)) + 0.15;
+    dummy.position.set(p.x, yBase, p.z);
+    dummy.updateMatrix();
+    M5A.upperMesh.setMatrixAt(i, dummy.matrix);
+  });
+  M5A.upperMesh.instanceMatrix.needsUpdate = true;
+
+  M5A.lowerData.forEach((p,i) => {
+    p.x += vLower*dt*0.7; if (p.x>2.2) p.x=-2.2;
+    dummy.position.set(p.x, -0.18, p.z);
+    dummy.updateMatrix();
+    M5A.lowerMesh.setMatrixAt(i, dummy.matrix);
+  });
+  M5A.lowerMesh.instanceMatrix.needsUpdate = true;
+
+  M5A.controls.update();
+  M5A.renderer.render(M5A.scene, M5A.camera);
+}
+
+document.getElementById('m5a-aoa').addEventListener('input', e => { document.getElementById('m5a-aoa-val').textContent = e.target.value+'°'; });
+document.getElementById('m5a-speed').addEventListener('input', e => { document.getElementById('m5a-speed-val').textContent = parseFloat(e.target.value).toFixed(2)+'×'; });
+
+/* =========================================================================
+   MODULE 5b: TORRICELLI'S LAW
+   ========================================================================= */
+const M5B = { jetParticles: [] };
+function initModule5b() {
+  const container = document.getElementById('m5b-canvas');
+  M5B.renderer = makeRenderer(container);
+  M5B.scene = new THREE.Scene();
+  M5B.camera = makeCamera(container, 45);
+  M5B.camera.position.set(3.4, 1.6, 3.4);
+  addLights(M5B.scene);
+  M5B.controls = new THREE.OrbitControls(M5B.camera, M5B.renderer.domElement);
+  M5B.controls.enableDamping = true; M5B.controls.dampingFactor = 0.08;
+  M5B.controls.target.set(0.6, 0.8, 0);
+
+  // tank
+  const tankMat = new THREE.MeshPhysicalMaterial({ color: 0x9fd8e8, transparent: true, opacity: 0.14, side: THREE.DoubleSide, transmission: 0.55 });
+  M5B.tankH = 3.1; M5B.tankW = 1.6; M5B.tankD = 1.2;
+  const tankGeo = new THREE.BoxGeometry(M5B.tankW, M5B.tankH, M5B.tankD);
+  const edges = new THREE.EdgesGeometry(tankGeo);
+  M5B.tankEdges = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x475569 }));
+  M5B.tankEdges.position.y = M5B.tankH/2;
+  M5B.scene.add(M5B.tankEdges);
+  const tankMesh = new THREE.Mesh(tankGeo, tankMat);
+  tankMesh.position.y = M5B.tankH/2;
+  M5B.scene.add(tankMesh);
+
+  // water
+  M5B.waterMat = new THREE.MeshPhysicalMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.55, transmission: 0.2 });
+  M5B.water = new THREE.Mesh(new THREE.BoxGeometry(M5B.tankW*0.96, 1, M5B.tankD*0.96), M5B.waterMat);
+  M5B.scene.add(M5B.water);
+
+  // orifice marker
+  M5B.orificeMesh = new THREE.Mesh(new THREE.CircleGeometry(0.06, 16), new THREE.MeshBasicMaterial({ color: 0xf59e0b }));
+  M5B.orificeMesh.rotation.y = Math.PI/2;
+  M5B.scene.add(M5B.orificeMesh);
+
+  // jet particles
+  const N = 60;
+  M5B.jetData = [];
+  for (let i=0;i<N;i++) M5B.jetData.push({ life: Math.random() });
+  const geo = new THREE.SphereGeometry(0.035, 8, 8);
+  M5B.jetMesh = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color: 0x67e8f9, emissive: 0x0891b2, emissiveIntensity: 0.7 }), N);
+  M5B.scene.add(M5B.jetMesh);
+
+  // ground
+  const groundGeo = new THREE.PlaneGeometry(20, 20);
+  const groundMat = new THREE.MeshStandardMaterial({ color: 0x0b1220, roughness: 1 });
+  const ground = new THREE.Mesh(groundGeo, groundMat);
+  ground.rotation.x = -Math.PI/2;
+  ground.position.y = -0.02;
+  M5B.scene.add(ground);
+
+  window.addEventListener('resize', () => resizeThree(container, M5B.camera, M5B.renderer));
+}
+
+function updateModule5b(dt) {
+  const waterHeight = parseFloat(document.getElementById('m5b-height').value);
+  let orificeDepth = parseFloat(document.getElementById('m5b-orifice').value);
+  orificeDepth = Math.min(orificeDepth, waterHeight - 0.05);
+
+  M5B.water.scale.y = waterHeight;
+  M5B.water.position.set(0, waterHeight/2, 0);
+
+  const orificeY = waterHeight - orificeDepth;
+  const halfW = (M5B.tankW*0.96)/2;
+  M5B.orificeMesh.position.set(halfW, orificeY, 0);
+
+  const g = 9.8;
+  const v = Math.sqrt(2*g*orificeDepth);
+  document.getElementById('m5b-hud-h').textContent = fmt(orificeDepth,2)+' m';
+  document.getElementById('m5b-hud-v').textContent = fmt(v,2)+' m/s';
+
+  const dummy = new THREE.Object3D();
+  M5B.jetData.forEach((p,i) => {
+    p.life += dt * 1.1;
+    if (p.life > 1.4) p.life = 0;
+    const t = p.life;
+    const x = halfW + v*t*0.55;
+    const y = Math.max(0, orificeY - 0.5*g*t*t*0.4);
+    const z = 0;
+    dummy.position.set(x,y,z);
+    dummy.scale.setScalar(y>0.02 ? 1:0.001);
+    dummy.updateMatrix();
+    M5B.jetMesh.setMatrixAt(i, dummy.matrix);
+  });
+  M5B.jetMesh.instanceMatrix.needsUpdate = true;
+
+  M5B.controls.update();
+  M5B.renderer.render(M5B.scene, M5B.camera);
+}
+
+document.getElementById('m5b-height').addEventListener('input', e => {
+  document.getElementById('m5b-height-val').textContent = parseFloat(e.target.value).toFixed(2)+' m';
+  const orificeInput = document.getElementById('m5b-orifice');
+  if (parseFloat(orificeInput.value) > parseFloat(e.target.value) - 0.05) {
+    orificeInput.value = Math.max(0.1, parseFloat(e.target.value)-0.1);
+    document.getElementById('m5b-orifice-val').textContent = parseFloat(orificeInput.value).toFixed(2)+' m';
+  }
+});
+document.getElementById('m5b-orifice').addEventListener('input', e => { document.getElementById('m5b-orifice-val').textContent = parseFloat(e.target.value).toFixed(2)+' m'; });
+
+/* =========================================================================
+   RESIZE HELPER
+   ========================================================================= */
+function resizeThree(container, camera, renderer) {
+  const w = container.clientWidth, h = container.clientHeight;
+  if (!w || !h) return;
+  camera.aspect = w/h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+}
+
+/* =========================================================================
+   INIT ALL + ANIMATION LOOP (only active module renders/steps)
+   ========================================================================= */
+let INITIALIZED = { 1:false,2:false,3:false,4:false,'5a':false,'5b':false };
+
+function onModuleActivated(id) {
+  requestAnimationFrame(() => {
+    if (id === 'module-1' && !INITIALIZED[1]) { initModule1(); INITIALIZED[1]=true; }
+    if (id === 'module-2' && !INITIALIZED[2]) { initModule2(); INITIALIZED[2]=true; }
+    if (id === 'module-3' && !INITIALIZED[3]) { initModule3(); INITIALIZED[3]=true; }
+    if (id === 'module-4' && !INITIALIZED[4]) { initModule4(); INITIALIZED[4]=true; }
+    if (id === 'module-5') {
+      const aerofoilVisible = !document.getElementById('subtab-aerofoil').classList.contains('hidden');
+      if (aerofoilVisible && !INITIALIZED['5a']) { initModule5a(); INITIALIZED['5a']=true; }
+      if (!aerofoilVisible && !INITIALIZED['5b']) { initModule5b(); INITIALIZED['5b']=true; }
+    }
+    // trigger resize once containers have real size
+    setTimeout(() => {
+      if (M1.renderer) resizeThree(document.getElementById('m1-canvas'), M1.camera, M1.renderer);
+      if (M2.renderer) resizeThree(document.getElementById('m2-canvas'), M2.camera, M2.renderer);
+      if (M3.renderer) resizeThree(document.getElementById('m3-canvas'), M3.camera, M3.renderer);
+      if (M4.renderer) resizeThree(document.getElementById('m4-canvas'), M4.camera, M4.renderer);
+      if (M5A.renderer) resizeThree(document.getElementById('m5a-canvas'), M5A.camera, M5A.renderer);
+      if (M5B.renderer) resizeThree(document.getElementById('m5b-canvas'), M5B.camera, M5B.renderer);
+    }, 60);
+  });
+}
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, CLOCK.getDelta());
+
+  if (ACTIVE_MODULE === 'module-1' && M1.renderer) updateModule1(dt);
+  else if (ACTIVE_MODULE === 'module-2' && M2.renderer) updateModule2(dt);
+  else if (ACTIVE_MODULE === 'module-3' && M3.renderer) updateModule3(dt);
+  else if (ACTIVE_MODULE === 'module-4' && M4.renderer) updateModule4(dt);
+  else if (ACTIVE_MODULE === 'module-5') {
+    const aerofoilVisible = !document.getElementById('subtab-aerofoil').classList.contains('hidden');
+    if (aerofoilVisible && M5A.renderer) updateModule5a(dt);
+    else if (!aerofoilVisible && M5B.renderer) updateModule5b(dt);
+  }
+}
+
+/* =========================================================================
+   BOOTSTRAP
+   ========================================================================= */
+window.addEventListener('load', () => {
+  try {
+    if (typeof lucide !== 'undefined') lucide.createIcons();
+  } catch (e) { console.warn('Lucide icons failed to load:', e); }
+  renderMathInElement(document.body, {
+    delimiters: [
+      { left: '$$', right: '$$', display: true },
+      { left: '$', right: '$', display: false },
+    ],
+  });
+  setActiveModule('module-1');
+  animate();
+});
+</script>
+</body>
+</html>

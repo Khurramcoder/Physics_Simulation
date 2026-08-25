@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Complete 3D Stress & Strain Transformation Workbench</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Three.js & OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  
+  <!-- Chart.js for Mohr's Circle -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  
+  <!-- MathJax for Mathematical Formatting -->
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+  <style>
+    body { background-color: #0f172a; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; }
+    canvas { display: block; }
+    .glass-panel {
+      background: rgba(30, 41, 59, 0.75);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+  </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden">
+
+  <!-- Header -->
+  <header class="h-14 border-b border-slate-700/50 px-6 flex items-center justify-between glass-panel z-10 shrink-0">
+    <div class="flex items-center space-x-3">
+      <div class="w-3 h-3 rounded-full bg-blue-500 animate-pulse"></div>
+      <h1 class="text-base font-bold tracking-wide text-white">3D Stress & Strain Mechanics Workbench</h1>
+    </div>
+    <div class="text-xs text-slate-400">Interactive Visualizer & Mathematical Derivation Engine</div>
+  </header>
+
+  <!-- Main Grid Layout -->
+  <main class="flex-1 flex overflow-hidden">
+    
+    <!-- Left Controls Panel -->
+    <aside class="w-96 border-r border-slate-700/50 p-5 flex flex-col space-y-4 glass-panel overflow-y-auto z-10 shrink-0">
+      
+      <!-- Preset Selector -->
+      <div>
+        <label class="block text-xs font-semibold uppercase tracking-wider text-blue-400 mb-2">Document Example Presets</label>
+        <select id="presetSelect" class="w-full bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500">
+          <option value="custom">-- Custom Input --</option>
+          <option value="ex1">Ex 1: 45° CCW Plane Stress (16 ksi, 6 ksi, 4 ksi)</option>
+          <option value="ex2">Ex 2: 15° CW Plane Stress (-46 MPa, 12 MPa, -19 MPa)</option>
+          <option value="ex3">Ex 3: Weld Plane Stress (600 psi, -250 psi, 30.96°)</option>
+          <option value="ex4">Ex 4: Pressurized Cylinder Biaxial (90 MPa, 20 MPa, 30°)</option>
+          <option value="ex5">Ex 5: Plane Strain Transformation (340µ, 110µ, 180µ, 30°)</option>
+          <option value="ex6">Ex 6: Hooke's Law & Generator Shaft (-50 MPa, 10 MPa, -40 MPa)</option>
+          <option value="ex7">Ex 7: 3D Triaxial Stress & Eigenvalues (-56 MPa, -14 MPa, 11.2 MPa)</option>
+        </select>
+      </div>
+
+      <!-- Mode Selector -->
+      <div class="flex rounded border border-slate-700 bg-slate-900/80 p-1 text-xs">
+        <button id="btnStressMode" class="flex-1 py-1 rounded bg-blue-600 text-white font-bold transition">Stress Analysis</button>
+        <button id="btnStrainMode" class="flex-1 py-1 rounded text-slate-400 font-bold hover:text-white transition">Strain Analysis</button>
+      </div>
+
+      <!-- Input Stress/Strain Elements -->
+      <div>
+        <h2 id="inputGroupTitle" class="text-xs font-semibold uppercase tracking-wider text-blue-400 mb-2">3D Stress Tensor (MPa/psi)</h2>
+        
+        <div class="grid grid-cols-3 gap-2 text-xs">
+          <div>
+            <label class="block text-slate-400 mb-0.5"><span id="labelX">\sigma_x</span></label>
+            <input type="number" id="inputX" value="16000" class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white">
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-0.5"><span id="labelY">\sigma_y</span></label>
+            <input type="number" id="inputY" value="6000" class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white">
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-0.5"><span id="labelZ">\sigma_z</span></label>
+            <input type="number" id="inputZ" value="0" class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white">
+          </div>
+          <div class="col-span-3">
+            <label class="block text-slate-400 mb-0.5"><span id="labelXY">\tau_{xy} = \tau_{yx}</span></label>
+            <input type="number" id="inputXY" value="4000" class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white">
+          </div>
+        </div>
+      </div>
+
+      <!-- Material Elastic Properties -->
+      <div>
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-purple-400 mb-2">Material Properties</h2>
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <div>
+            <label class="block text-slate-400 mb-0.5">Young's Modulus E (GPa)</label>
+            <input type="number" id="propE" value="210" class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white">
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-0.5">Poisson's Ratio \nu</label>
+            <input type="number" id="propNu" value="0.3" step="0.01" class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white">
+          </div>
+        </div>
+      </div>
+
+      <!-- Angle Rotation Slider -->
+      <div>
+        <div class="flex justify-between text-xs mb-1">
+          <span class="text-slate-400">Rotation Angle (\theta)</span>
+          <span id="angleVal" class="font-mono text-blue-400 font-bold">45°</span>
+        </div>
+        <input type="range" id="angleSlider" min="-90" max="180" value="45" step="0.5" class="w-full accent-blue-500 cursor-pointer">
+      </div>
+
+      <hr class="border-slate-700/50">
+
+      <!-- Outputs Panel -->
+      <div class="space-y-2 text-xs font-mono">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-emerald-400">Transformed & Principal Values</h2>
+        
+        <div class="flex justify-between bg-slate-900/50 p-1.5 rounded">
+          <span class="text-slate-400"><span id="outLblX1">\sigma_{x1}</span>:</span>
+          <span id="outValX1" class="text-cyan-400 font-bold">0.00</span>
+        </div>
+        <div class="flex justify-between bg-slate-900/50 p-1.5 rounded">
+          <span class="text-slate-400"><span id="outLblY1">\sigma_{y1}</span>:</span>
+          <span id="outValY1" class="text-cyan-400 font-bold">0.00</span>
+        </div>
+        <div class="flex justify-between bg-slate-900/50 p-1.5 rounded">
+          <span class="text-slate-400"><span id="outLblXY1">\tau_{x1y1}</span>:</span>
+          <span id="outValXY1" class="text-amber-400 font-bold">0.00</span>
+        </div>
+        <div class="flex justify-between bg-slate-900/50 p-1.5 rounded border-l-2 border-emerald-500">
+          <span class="text-slate-400">\sigma_1 (Max Principal):</span>
+          <span id="outValP1" class="text-emerald-400 font-bold">0.00</span>
+        </div>
+        <div class="flex justify-between bg-slate-900/50 p-1.5 rounded border-l-2 border-emerald-500">
+          <span class="text-slate-400">\sigma_2 (Min Principal):</span>
+          <span id="outValP2" class="text-emerald-400 font-bold">0.00</span>
+        </div>
+        <div class="flex justify-between bg-slate-900/50 p-1.5 rounded border-l-2 border-amber-500">
+          <span class="text-slate-400">\tau_{max} (In-Plane Shear):</span>
+          <span id="outValTauMax" class="text-amber-400 font-bold">0.00</span>
+        </div>
+        <div class="flex justify-between bg-slate-900/50 p-1.5 rounded">
+          <span class="text-slate-400">Principal Angle (\theta_p):</span>
+          <span id="outValThetaP" class="text-white">0.00°</span>
+        </div>
+        <div class="flex justify-between bg-slate-900/50 p-1.5 rounded">
+          <span class="text-slate-400">Dilatation (e):</span>
+          <span id="outValDilatation" class="text-purple-300">0.00</span>
+        </div>
+        <div class="flex justify-between bg-slate-900/50 p-1.5 rounded">
+          <span class="text-slate-400">Strain Energy Density (u):</span>
+          <span id="outValEnergy" class="text-purple-300">0.00</span>
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- Center Viewports -->
+    <div class="flex-1 flex flex-col min-w-0">
+      
+      <!-- Top Half: 3D Visualization & Step-by-Step Derivation -->
+      <div class="flex-1 flex min-h-0 border-b border-slate-700/50">
+        
+        <!-- 3D Interactive Viewport -->
+        <div id="canvas-container" class="w-1/2 h-full relative">
+          <div class="absolute top-3 left-3 bg-slate-900/80 px-3 py-1.5 rounded border border-slate-700 text-xs text-slate-300 pointer-events-none z-10">
+            3D Deformable Element View (Drag to Rotate | Scroll to Zoom)
+          </div>
+        </div>
+
+        <!-- Math Derivation Viewport -->
+        <div class="w-1/2 h-full p-4 glass-panel overflow-y-auto text-xs space-y-3">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-blue-400 border-b border-slate-700/50 pb-2">Step-by-Step Mathematical Derivations</h2>
+          <div id="mathOutput" class="space-y-3 font-mono text-slate-300">
+            <!-- MathJax expressions dynamically generated here -->
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Bottom Half: Mohr's Circle Canvas Plot -->
+      <div class="h-64 p-4 glass-panel flex flex-col shrink-0">
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">3D & 2D Mohr's Circle Diagram</h3>
+        <div class="flex-1 relative">
+          <canvas id="mohrChart"></canvas>
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- Application Logic Script -->
+  <script>
+    // --- Application State ---
+    const state = {
+      mode: 'stress', // 'stress' or 'strain'
+      inputX: 16000,
+      inputY: 6000,
+      inputZ: 0,
+      inputXY: 4000,
+      propE: 210, // GPa
+      propNu: 0.3,
+      theta: 45
+    };
+
+    // --- Document Presets Data ---
+    const presets = {
+      ex1: { mode: 'stress', inputX: 16000, inputY: 6000, inputZ: 0, inputXY: 4000, theta: 45 },
+      ex2: { mode: 'stress', inputX: -46, inputY: 12, inputZ: 0, inputXY: -19, theta: -15 },
+      ex3: { mode: 'stress', inputX: 600, inputY: -250, inputZ: 0, inputXY: 0, theta: 30.96 },
+      ex4: { mode: 'stress', inputX: 90, inputY: 20, inputZ: 0, inputXY: 0, theta: 30 },
+      ex5: { mode: 'strain', inputX: 340, inputY: 110, inputZ: 0, inputXY: 180, theta: 30 },
+      ex6: { mode: 'stress', inputX: -50, inputY: 10, inputZ: 0, inputXY: -40, theta: 45, propE: 210, propNu: 0.3 },
+      ex7: { mode: 'stress', inputX: -56, inputY: -14, inputZ: 0, inputXY: 11.2, theta: -14.035, propE: 210, propNu: 0.3 }
+    };
+
+    // --- Core Analytical Computations ---
+    function computeTransformations() {
+      const { inputX, inputY, inputZ, inputXY, theta, propE, propNu, mode } = state;
+      const rad = (theta * Math.PI) / 180;
+
+      // Plane Transformation Equations
+      const avg = (inputX + inputY) / 2;
+      const R = Math.sqrt(Math.pow((inputX - inputY) / 2, 2) + Math.pow(mode === 'strain' ? inputXY / 2 : inputXY, 2));
+
+      const val1 = avg + R;
+      const val2 = avg - R;
+      const val3 = inputZ; // 3D component
+
+      const maxShearInPlane = R;
+      const thetaP = (Math.atan2(mode === 'strain' ? inputXY : 2 * inputXY, inputX - inputY) * 180 / Math.PI) / 2;
+
+      // Rotated Components
+      let outX1, outY1, outXY1;
+      if (mode === 'stress') {
+        outX1 = avg + ((inputX - inputY) / 2) * Math.cos(2 * rad) + inputXY * Math.sin(2 * rad);
+        outY1 = avg - ((inputX - inputY) / 2) * Math.cos(2 * rad) - inputXY * Math.sin(2 * rad);
+        outXY1 = -((inputX - inputY) / 2) * Math.sin(2 * rad) + inputXY * Math.cos(2 * rad);
+      } else {
+        // Strain transformation
+        outX1 = avg + ((inputX - inputY) / 2) * Math.cos(2 * rad) + (inputXY / 2) * Math.sin(2 * rad);
+        outY1 = avg - ((inputX - inputY) / 2) * Math.cos(2 * rad) - (inputXY / 2) * Math.sin(2 * rad);
+        const halfGamma = -((inputX - inputY) / 2) * Math.sin(2 * rad) + (inputXY / 2) * Math.cos(2 * rad);
+        outXY1 = 2 * halfGamma; // total engineering shear strain
+      }
+
+      // Material Constitutive Hooke's Law Calculations
+      const E_MPa = propE * 1000;
+      const G_MPa = E_MPa / (2 * (1 + propNu));
+      const K_MPa = E_MPa / (3 * (1 - 2 * propNu));
+
+      let e_dilatation = 0;
+      let u_energy = 0;
+
+      if (mode === 'stress') {
+        const epsX = (inputX - propNu * (inputY + inputZ)) / E_MPa;
+        const epsY = (inputY - propNu * (inputX + inputZ)) / E_MPa;
+        const epsZ = (inputZ - propNu * (inputX + inputY)) / E_MPa;
+        const gammaXY = inputXY / G_MPa;
+
+        e_dilatation = epsX + epsY + epsZ;
+        u_energy = 0.5 * (inputX * epsX + inputY * epsY + inputZ * epsZ + inputXY * gammaXY);
+      } else {
+        e_dilatation = (inputX + inputY + inputZ) * 1e-6; // micro-strains
+        u_energy = 0;
+      }
+
+      // 3D Mohr Circle Ordering
+      const principals = [val1, val2, val3].sort((a, b) => b - a);
+      const absMaxShear = (principals[0] - principals[2]) / 2;
+
+      return {
+        avg, R, val1, val2, val3, maxShearInPlane, thetaP,
+        outX1, outY1, outXY1, principals, absMaxShear,
+        e_dilatation, u_energy, G_MPa, K_MPa
+      };
+    }
+
+    // --- Dynamic Mathematical Derivations Output ---
+    function updateMathDerivations(res) {
+      const container = document.getElementById('mathOutput');
+      const { inputX, inputY, inputXY, theta, mode } = state;
+
+      const isStress = mode === 'stress';
+      const xSymbol = isStress ? '\\sigma_x' : '\\epsilon_x';
+      const ySymbol = isStress ? '\\sigma_y' : '\\epsilon_y';
+      const xySymbol = isStress ? '\\tau_{xy}' : '\\gamma_{xy}';
+
+      container.innerHTML = `
+        <div class="bg-slate-900/60 p-2.5 rounded border border-slate-700/50">
+          <div class="text-blue-400 font-bold mb-1">1. Transformation Equations (\\(\\theta = ${theta}^\\circ\\))</div>
+          $$${isStress ? '\\sigma_{x1}' : '\\epsilon_{x1}'} = \\frac{${xSymbol} + ${ySymbol}}{2} + \\frac{${xSymbol} - ${ySymbol}}{2}\\cos(2\\theta) + ${isStress ? xySymbol : '\\frac{' + xySymbol + '}{2}'}\\sin(2\\theta) = ${res.outX1.toFixed(2)}$$
+          $$${isStress ? '\\sigma_{y1}' : '\\epsilon_{y1}'} = \\frac{${xSymbol} + ${ySymbol}}{2} - \\frac{${xSymbol} - ${ySymbol}}{2}\\cos(2\\theta) - ${isStress ? xySymbol : '\\frac{' + xySymbol + '}{2}'}\\sin(2\\theta) = ${res.outY1.toFixed(2)}$$
+          $$${isStress ? '\\tau_{x1y1}' : '\\frac{\\gamma_{x1y1}}{2}'} = -\\frac{${xSymbol} - ${ySymbol}}{2}\\sin(2\\theta) + ${isStress ? xySymbol : '\\frac{' + xySymbol + '}{2}'}\\cos(2\\theta) = ${(isStress ? res.outXY1 : res.outXY1 / 2).toFixed(2)}$$
+        </div>
+
+        <div class="bg-slate-900/60 p-2.5 rounded border border-slate-700/50">
+          <div class="text-emerald-400 font-bold mb-1">2. Principal Values & Angles</div>
+          $$\\tan(2\\theta_p) = \\frac{${isStress ? '2' + xySymbol : xySymbol}}{${xSymbol} - ${ySymbol}} \\implies \\theta_p = ${res.thetaP.toFixed(2)}^\\circ$$
+          $$${isStress ? '\\sigma_{1,2}' : '\\epsilon_{1,2}'} = \\frac{${xSymbol} + ${ySymbol}}{2} \\pm \\sqrt{\\left(\\frac{${xSymbol} - ${ySymbol}}{2}\\right)^2 + ${isStress ? xySymbol + '^2' : '\\left(\\frac{' + xySymbol + '}{2}\\right)^2'}}$$
+          $$Val_1 = ${res.val1.toFixed(2)}, \\quad Val_2 = ${res.val2.toFixed(2)}$$
+        </div>
+
+        <div class="bg-slate-900/60 p-2.5 rounded border border-slate-700/50">
+          <div class="text-amber-400 font-bold mb-1">3. Maximum Shear & Invariants</div>
+          $$\\tau_{in\\text{-}plane\\text{ }max} = R = ${res.maxShearInPlane.toFixed(2)}$$
+          $$\\tau_{abs\\text{ }max} = \\frac{\\sigma_{max} - \\sigma_{min}}{2} = ${res.absMaxShear.toFixed(2)}$$
+          $$\\text{Invariant: } ${xSymbol} + ${ySymbol} = ${(inputX + inputY).toFixed(2)} = ${res.outX1.toFixed(2)} + ${res.outY1.toFixed(2)}$$
+        </div>
+
+        <div class="bg-slate-900/60 p-2.5 rounded border border-slate-700/50">
+          <div class="text-purple-400 font-bold mb-1">4. Generalized Hooke's Law & Dilatation</div>
+          $$e = \\frac{\\Delta V}{V_0} = \\epsilon_x + \\epsilon_y + \\epsilon_z = ${res.e_dilatation.toExponential(3)}$$
+          $$K = \\frac{E}{3(1-2\\nu)} = ${(res.K_MPa / 1000).toFixed(2)} \\text{ GPa}, \\quad G = \\frac{E}{2(1+\\nu)} = ${(res.G_MPa / 1000).toFixed(2)} \\text{ GPa}$$
+        </div>
+      `;
+
+      if (window.MathJax) {
+        MathJax.typesetPromise([container]);
+      }
+    }
+
+    // --- Update UI Interface ---
+    function updateUI() {
+      const res = computeTransformations();
+
+      document.getElementById('outValX1').innerText = res.outX1.toFixed(2);
+      document.getElementById('outValY1').innerText = res.outY1.toFixed(2);
+      document.getElementById('outValXY1').innerText = res.outXY1.toFixed(2);
+      document.getElementById('outValP1').innerText = res.val1.toFixed(2);
+      document.getElementById('outValP2').innerText = res.val2.toFixed(2);
+      document.getElementById('outValTauMax').innerText = res.maxShearInPlane.toFixed(2);
+      document.getElementById('outValThetaP').innerText = `${res.thetaP.toFixed(2)}°`;
+      document.getElementById('outValDilatation').innerText = res.e_dilatation.toExponential(3);
+      document.getElementById('outValEnergy').innerText = res.u_energy.toExponential(3);
+
+      update3DCube(res);
+      updateMohrChart(res);
+      updateMathDerivations(res);
+    }
+
+    // --- 3D Visualization Engine (Three.js) ---
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
+    camera.position.set(4, 3, 5);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    container.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+
+    // Lights
+    scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+    dirLight.position.set(5, 10, 7);
+    scene.add(dirLight);
+
+    // 3D Elements Group
+    const cubeGroup = new THREE.Group();
+    scene.add(cubeGroup);
+
+    const geometry = new THREE.BoxGeometry(2, 2, 2);
+    const material = new THREE.MeshPhongMaterial({
+      color: 0x3b82f6,
+      transparent: true,
+      opacity: 0.65,
+      shininess: 90
+    });
+    const cubeMesh = new THREE.Mesh(geometry, material);
+    cubeGroup.add(cubeMesh);
+
+    const wireframe = new THREE.LineSegments(
+      new THREE.EdgesGeometry(geometry),
+      new THREE.LineBasicMaterial({ color: 0x60a5fa, linewidth: 2 })
+    );
+    cubeGroup.add(wireframe);
+
+    scene.add(new THREE.AxesHelper(2.5));
+
+    function update3DCube(res) {
+      cubeGroup.rotation.z = (state.theta * Math.PI) / 180;
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = container.clientWidth / container.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(container.clientWidth, container.clientHeight);
+    });
+
+    // --- 3D/2D Mohr's Circle Plotter (Chart.js) ---
+    const ctx = document.getElementById('mohrChart').getContext('2d');
+
+    function generateCirclePoints(center, radius) {
+      const points = [];
+      for (let i = 0; i <= 360; i += 2) {
+        const rad = (i * Math.PI) / 180;
+        points.push({
+          x: center + radius * Math.cos(rad),
+          y: radius * Math.sin(rad)
+        });
+      }
+      return points;
+    }
+
+    let mohrChart = new Chart(ctx, {
+      type: 'scatter',
+      data: {
+        datasets: [
+          {
+            label: "Mohr's Circle 1 (Plane)",
+            data: [],
+            showLine: true,
+            borderColor: '#3b82f6',
+            borderWidth: 2,
+            pointRadius: 0,
+            fill: false
+          },
+          {
+            label: "Mohr's Circle 2 (3D)",
+            data: [],
+            showLine: true,
+            borderColor: '#a855f7',
+            borderWidth: 1.5,
+            borderDash: [4, 4],
+            pointRadius: 0,
+            fill: false
+          },
+          {
+            label: "Mohr's Circle 3 (3D Outer)",
+            data: [],
+            showLine: true,
+            borderColor: '#ec4899',
+            borderWidth: 1.5,
+            borderDash: [4, 4],
+            pointRadius: 0,
+            fill: false
+          },
+          {
+            label: 'Rotated Stress Axis Pair',
+            data: [],
+            borderColor: '#f59e0b',
+            backgroundColor: '#f59e0b',
+            pointRadius: 5,
+            showLine: true,
+            borderWidth: 2
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          x: {
+            type: 'linear',
+            position: 'center',
+            title: { display: true, text: 'Normal Stress σ / Strain ε', color: '#94a3b8' },
+            grid: { color: 'rgba(255, 255, 255, 0.1)' },
+            ticks: { color: '#94a3b8' }
+          },
+          y: {
+            type: 'linear',
+            position: 'center',
+            title: { display: true, text: 'Shear Stress τ / Shear Strain (γ/2)', color: '#94a3b8' },
+            grid: { color: 'rgba(255, 255, 255, 0.1)' },
+            ticks: { color: '#94a3b8' }
+          }
+        },
+        plugins: {
+          legend: { labels: { color: '#f8fafc', font: { size: 10 } } }
+        }
+      }
+    });
+
+    function updateMohrChart(res) {
+      // Circle 1: Plane Stress Circle
+      const circle1 = generateCirclePoints(res.avg, res.R);
+
+      // Circles 2 & 3: 3D Triaxial Mohr Circles
+      const [p1, p2, p3] = res.principals;
+      const circle2 = generateCirclePoints((p2 + p3) / 2, Math.abs(p2 - p3) / 2);
+      const circle3 = generateCirclePoints((p1 + p3) / 2, Math.abs(p1 - p3) / 2);
+
+      const rotatedPoints = [
+        { x: res.outX1, y: state.mode === 'stress' ? res.outXY1 : res.outXY1 / 2 },
+        { x: res.outY1, y: state.mode === 'stress' ? -res.outXY1 : -res.outXY1 / 2 }
+      ];
+
+      mohrChart.data.datasets[0].data = circle1;
+      mohrChart.data.datasets[1].data = circle2;
+      mohrChart.data.datasets[2].data = circle3;
+      mohrChart.data.datasets[3].data = rotatedPoints;
+      mohrChart.update();
+    }
+
+    // --- User Input Event Listeners ---
+    ['inputX', 'inputY', 'inputZ', 'inputXY', 'propE', 'propNu'].forEach(id => {
+      document.getElementById(id).addEventListener('input', (e) => {
+        state[id] = parseFloat(e.target.value) || 0;
+        document.getElementById('presetSelect').value = 'custom';
+        updateUI();
+      });
+    });
+
+    document.getElementById('angleSlider').addEventListener('input', (e) => {
+      state.theta = parseFloat(e.target.value);
+      document.getElementById('angleVal').innerText = `${state.theta}°`;
+      updateUI();
+    });
+
+    document.getElementById('btnStressMode').addEventListener('click', () => {
+      state.mode = 'stress';
+      document.getElementById('btnStressMode').className = "flex-1 py-1 rounded bg-blue-600 text-white font-bold transition";
+      document.getElementById('btnStrainMode').className = "flex-1 py-1 rounded text-slate-400 font-bold hover:text-white transition";
+      document.getElementById('inputGroupTitle').innerText = "3D Stress Tensor (MPa/psi)";
+      updateUI();
+    });
+
+    document.getElementById('btnStrainMode').addEventListener('click', () => {
+      state.mode = 'strain';
+      document.getElementById('btnStrainMode').className = "flex-1 py-1 rounded bg-blue-600 text-white font-bold transition";
+      document.getElementById('btnStressMode').className = "flex-1 py-1 rounded text-slate-400 font-bold hover:text-white transition";
+      document.getElementById('inputGroupTitle').innerText = "Plane Strain Tensor (Micro-strains μ)";
+      updateUI();
+    });
+
+    document.getElementById('presetSelect').addEventListener('change', (e) => {
+      const key = e.target.value;
+      if (presets[key]) {
+        Object.assign(state, presets[key]);
+        document.getElementById('inputX').value = state.inputX;
+        document.getElementById('inputY').value = state.inputY;
+        document.getElementById('inputZ').value = state.inputZ;
+        document.getElementById('inputXY').value = state.inputXY;
+        document.getElementById('angleSlider').value = state.theta;
+        document.getElementById('angleVal').innerText = `${state.theta}°`;
+        if (state.propE) document.getElementById('propE').value = state.propE;
+        if (state.propNu) document.getElementById('propNu').value = state.propNu;
+
+        if (state.mode === 'stress') {
+          document.getElementById('btnStressMode').click();
+        } else {
+          document.getElementById('btnStrainMode').click();
+        }
+      }
+    });
+
+    // Initialize Application
+    updateUI();
+  </script>
+</body>
+</html>

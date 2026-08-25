@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Nuclear Reactor Simulator | FSc & BSc Physics</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://unpkg.com/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  html, body { height: 100%; margin: 0; background: #020617; color: #e2e8f0; font-family: 'Segoe UI', system-ui, sans-serif; overflow: hidden; }
+  #canvas-container { position: relative; width: 100%; height: 100%; }
+  canvas { display: block; }
+  .glow-text { text-shadow: 0 0 8px currentColor; }
+  .slider-track::-webkit-slider-runnable-track { background: linear-gradient(90deg,#0891b2,#22d3ee); height: 4px; border-radius: 2px; }
+  .slider-track::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #22d3ee; box-shadow: 0 0 8px #22d3ee; cursor: pointer; margin-top: -5px; }
+  .slider-track { -webkit-appearance: none; appearance: none; background: transparent; width: 100%; height: 4px; }
+  .badge { padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.5px; }
+  .badge-normal { background: rgba(34,197,94,0.2); color: #4ade80; border: 1px solid #22c55e; }
+  .badge-warning { background: rgba(234,179,8,0.2); color: #facc15; border: 1px solid #eab308; }
+  .badge-critical { background: rgba(239,68,68,0.25); color: #f87171; border: 1px solid #ef4444; animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.55; } }
+  .tooltip-term { cursor: help; border-bottom: 1px dotted #22d3ee; color: #67e8f9; }
+  .tooltip-term:hover .tt-box { display: block; }
+  .tt-box { display: none; position: absolute; z-index: 50; bottom: 125%; left: 50%; transform: translateX(-50%); min-width: 220px; padding: 8px 10px; background: #0f172a; border: 1px solid #22d3ee; border-radius: 6px; font-size: 11px; color: #cbd5e1; line-height: 1.4; box-shadow: 0 0 12px rgba(34,211,238,0.3); }
+  .mode-btn { transition: all 0.2s; }
+  .mode-btn.active { background: linear-gradient(135deg,#0891b2,#0e7490); color: white; box-shadow: 0 0 14px rgba(34,211,238,0.5); }
+  .mode-btn:hover:not(.active) { background: #1e293b; }
+  .panel { background: linear-gradient(180deg, rgba(15,23,42,0.95), rgba(2,6,23,0.98)); border: 1px solid rgba(34,211,238,0.2); backdrop-filter: blur(6px); }
+  .readout { font-family: 'Consolas', monospace; }
+  .scroll-thin::-webkit-scrollbar { width: 6px; }
+  .scroll-thin::-webkit-scrollbar-thumb { background: #0e7490; border-radius: 3px; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .explanation-card { background: linear-gradient(135deg, rgba(15,23,42,0.95), rgba(8,145,178,0.15)); border: 1px solid rgba(34,211,238,0.3); }
+</style>
+</head>
+<body class="flex flex-col h-screen">
+
+<!-- TOP NAV: MODES -->
+<header class="flex items-center justify-between px-4 py-2 border-b border-cyan-900/50 bg-slate-950/80">
+  <div class="flex items-center gap-2">
+    <div class="w-8 h-8 rounded bg-gradient-to-br from-cyan-400 to-emerald-500 flex items-center justify-center text-slate-900 font-black">⚛</div>
+    <div>
+      <h1 class="text-sm font-bold text-cyan-300 glow-text">NUCLEAR REACTOR SIMULATOR</h1>
+      <p class="text-[10px] text-slate-400">FSc / BSc Physics · Pressurized Water Reactor (PWR)</p>
+    </div>
+  </div>
+  <nav class="flex gap-1 flex-wrap" id="modeNav">
+    <button data-mode="0" class="mode-btn active text-xs px-3 py-1.5 rounded border border-cyan-700/40">1. Fission & E=mc²</button>
+    <button data-mode="1" class="mode-btn text-xs px-3 py-1.5 rounded border border-cyan-700/40">2. Moderation</button>
+    <button data-mode="2" class="mode-btn text-xs px-3 py-1.5 rounded border border-cyan-700/40">3. Chain Reaction (k)</button>
+    <button data-mode="3" class="mode-btn text-xs px-3 py-1.5 rounded border border-cyan-700/40">4. Control Rods</button>
+    <button data-mode="4" class="mode-btn text-xs px-3 py-1.5 rounded border border-cyan-700/40">5. Heat → Electricity</button>
+  </nav>
+  <div class="flex items-center gap-2">
+    <button id="playBtn" class="text-xs px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-semibold">▶ PLAY</button>
+    <button id="resetBtn" class="text-xs px-3 py-1.5 rounded bg-slate-700 hover:bg-slate-600 text-white">⟲ RESET</button>
+    <select id="speedSel" class="text-xs px-2 py-1.5 rounded bg-slate-800 border border-cyan-800/50 text-cyan-200">
+      <option value="1">1× Speed</option>
+      <option value="2">2× Speed</option>
+      <option value="5">5× Speed</option>
+    </select>
+  </div>
+</header>
+
+<!-- MAIN LAYOUT -->
+<main class="flex flex-1 min-h-0">
+
+  <!-- LEFT: 3D VIEWPORT -->
+  <section class="relative flex-[7] min-w-0">
+    <div id="canvas-container"></div>
+
+    <!-- Floating Legend -->
+    <div class="absolute top-3 left-3 panel rounded-lg px-3 py-2 text-[11px] space-y-1">
+      <div class="text-cyan-300 font-bold mb-1">PARTICLE LEGEND</div>
+      <div><span class="legend-dot" style="background:#fde047;box-shadow:0 0 6px #fde047"></span> Fast Neutron (~2 MeV)</div>
+      <div><span class="legend-dot" style="background:#60a5fa;box-shadow:0 0 6px #60a5fa"></span> Thermal Neutron (~0.025 eV)</div>
+      <div><span class="legend-dot" style="background:#f87171;box-shadow:0 0 6px #f87171"></span> Fission Fragments</div>
+      <div><span class="legend-dot" style="background:#c084fc;box-shadow:0 0 6px #c084fc"></span> Gamma Ray (γ)</div>
+      <div><span class="legend-dot" style="background:#22d3ee;box-shadow:0 0 6px #22d3ee"></span> Cherenkov Radiation</div>
+    </div>
+
+    <!-- Mode info overlay -->
+    <div class="absolute top-3 right-3 panel rounded-lg px-3 py-2 text-[11px] max-w-xs">
+      <div class="text-cyan-300 font-bold mb-1">CAMERA MODE</div>
+      <div id="modeLabel" class="text-slate-300">Free Orbit · Drag to rotate</div>
+    </div>
+
+    <!-- Explanation Card (bottom) -->
+    <div id="explanationCard" class="absolute bottom-3 left-3 right-3 explanation-card rounded-lg p-3 text-xs scroll-thin max-h-40 overflow-y-auto">
+      <div class="flex items-center gap-2 mb-1">
+        <span class="text-cyan-300 font-bold">STEP 1:</span>
+        <span class="text-white font-semibold">Fission & Mass-Energy Equivalence (E = mc²)</span>
+      </div>
+      <p id="explanationText" class="text-slate-300 leading-relaxed">
+        A slow (<span class="tooltip-term">thermal neutron<span class="tt-box">A neutron in thermal equilibrium with the moderator, kinetic energy ~0.025 eV at room temperature, speed ~2.2 km/s.</span></span>) strikes a <b>Uranium-235</b> nucleus, forming the excited compound nucleus <b>U-236*</b>, which promptly splits into two <span class="tooltip-term">fission fragments<span class="tt-box">Medium-mass nuclei like Ba-141 and Kr-92, highly radioactive, carrying most of the kinetic energy (~170 MeV).</span></span> plus 2–3 fast neutrons and gamma rays. The combined mass of products is slightly less than the reactants — this <b>mass defect Δm</b> is converted into energy via <b>E = Δm·c²</b>, releasing ~<b>200 MeV per fission</b>.
+      </p>
+    </div>
+  </section>
+
+  <!-- RIGHT: CONTROL ROOM -->
+  <aside class="flex-[3] min-w-[320px] max-w-[420px] border-l border-cyan-900/50 bg-slate-950/90 overflow-y-auto scroll-thin p-3 space-y-3">
+
+    <!-- SLIDERS -->
+    <div class="panel rounded-lg p-3">
+      <h2 class="text-cyan-300 font-bold text-sm mb-3 flex items-center gap-2">
+        <span>⚙</span> REACTOR CONTROLS
+      </h2>
+
+      <div class="mb-3">
+        <div class="flex justify-between text-xs mb-1">
+          <label class="text-slate-300">Control Rod Insertion</label>
+          <span class="readout text-cyan-300"><span id="rodVal">50</span>%</span>
+        </div>
+        <input id="rodSlider" type="range" min="0" max="100" value="50" class="slider-track">
+        <p class="text-[10px] text-slate-500 mt-0.5">Boron/Cadmium absorbers · higher = more absorption</p>
+      </div>
+
+      <div class="mb-3">
+        <div class="flex justify-between text-xs mb-1">
+          <label class="text-slate-300">Primary Coolant Flow</label>
+          <span class="readout text-cyan-300"><span id="flowVal">70</span>%</span>
+        </div>
+        <input id="flowSlider" type="range" min="10" max="100" value="70" class="slider-track">
+        <p class="text-[10px] text-slate-500 mt-0.5">Pressurized water · removes heat from core</p>
+      </div>
+
+      <div class="mb-1">
+        <div class="flex justify-between text-xs mb-1">
+          <label class="text-slate-300">
+            <span class="tooltip-term" style="position:relative">Boron Concentration
+              <span class="tt-box">Soluble boron (H₃BO₃) dissolved in coolant acts as a uniform neutron absorber — "chemical shim" for slow reactivity control over the fuel cycle.</span>
+            </span>
+          </label>
+          <span class="readout text-cyan-300"><span id="boronVal">30</span> ppm</span>
+        </div>
+        <input id="boronSlider" type="range" min="0" max="100" value="30" class="slider-track">
+      </div>
+    </div>
+
+    <!-- READOUTS -->
+    <div class="panel rounded-lg p-3">
+      <h2 class="text-cyan-300 font-bold text-sm mb-3 flex items-center gap-2">
+        <span>📊</span> CORE TELEMETRY
+      </h2>
+
+      <div class="grid grid-cols-2 gap-2 mb-3">
+        <div class="bg-slate-900/70 rounded p-2 border border-cyan-900/30">
+          <div class="text-[10px] text-slate-400 uppercase">Power Level</div>
+          <div class="readout text-xl text-emerald-400 font-bold"><span id="powerPct">50.0</span>%</div>
+          <div class="readout text-[11px] text-emerald-300"><span id="powerMW">1500</span> MWt</div>
+        </div>
+        <div class="bg-slate-900/70 rounded p-2 border border-cyan-900/30">
+          <div class="text-[10px] text-slate-400 uppercase">Core Temp</div>
+          <div class="readout text-xl font-bold"><span id="tempVal">300</span> °C</div>
+          <div id="tempBadge" class="badge badge-normal mt-1 inline-block">NORMAL</div>
+        </div>
+      </div>
+
+      <div class="bg-slate-900/70 rounded p-2 border border-cyan-900/30 mb-2">
+        <div class="flex justify-between items-center">
+          <div>
+            <div class="text-[10px] text-slate-400 uppercase">Multiplication Factor</div>
+            <div class="readout text-2xl font-bold"><span class="tooltip-term" style="position:relative">k<sub>eff</sub> = <span id="keffVal">1.000</span>
+              <span class="tt-box">Ratio of neutrons in one generation to the previous. k&lt;1 subcritical (dying), k=1 critical (steady), k&gt;1 supercritical (growing). Governed by the six-factor formula: k = η·ε·p·f·P<sub>FNL</sub>·P<sub>TNL</sub>.</span>
+            </span></div>
+          </div>
+          <div id="keffBadge" class="badge badge-normal">CRITICAL</div>
+        </div>
+        <div class="text-[10px] text-slate-400 mt-1">Reactivity ρ = <span id="rhoVal" class="text-cyan-300">0.0</span> ¢</div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <div class="bg-slate-900/70 rounded p-2 border border-cyan-900/30">
+          <div class="text-[10px] text-slate-400 uppercase">Neutron Flux</div>
+          <div class="readout text-sm text-cyan-300"><span id="fluxVal">2.5e13</span> n/cm²·s</div>
+        </div>
+        <div class="bg-slate-900/70 rounded p-2 border border-cyan-900/30">
+          <div class="text-[10px] text-slate-400 uppercase">Turbine RPM</div>
+          <div class="readout text-sm text-yellow-300"><span id="rpmVal">1500</span> rpm</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHART -->
+    <div class="panel rounded-lg p-3">
+      <h2 class="text-cyan-300 font-bold text-sm mb-2 flex items-center gap-2">
+        <span>📈</span> LIVE TELEMETRY
+      </h2>
+      <div style="height: 180px; position: relative;">
+        <canvas id="telemetryChart"></canvas>
+      </div>
+    </div>
+
+    <!-- FOOTER -->
+    <div class="text-[10px] text-slate-500 text-center pt-2 border-t border-cyan-900/30">
+      Educational model · Simplified point-kinetics · Not for engineering use
+    </div>
+  </aside>
+</main>
+
+<script>
+/* =========================================================
+   THREE.JS SCENE SETUP
+   ========================================================= */
+const container = document.getElementById('canvas-container');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x020617);
+scene.fog = new THREE.Fog(0x020617, 40, 120);
+
+const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 500);
+camera.position.set(18, 14, 22);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+container.appendChild(renderer.domElement);
+
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.minDistance = 6;
+controls.maxDistance = 60;
+controls.target.set(0, 2, 0);
+
+function resize() {
+  const w = container.clientWidth, h = container.clientHeight;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+}
+window.addEventListener('resize', resize);
+
+/* ---------- LIGHTING ---------- */
+scene.add(new THREE.AmbientLight(0x404868, 0.6));
+const keyLight = new THREE.DirectionalLight(0xffffff, 0.8);
+keyLight.position.set(20, 30, 15);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.set(1024, 1024);
+keyLight.shadow.camera.left = -25; keyLight.shadow.camera.right = 25;
+keyLight.shadow.camera.top = 25; keyLight.shadow.camera.bottom = -25;
+scene.add(keyLight);
+
+const rimLight = new THREE.DirectionalLight(0x22d3ee, 0.4);
+rimLight.position.set(-15, 10, -10);
+scene.add(rimLight);
+
+const coreLight = new THREE.PointLight(0x22d3ee, 1.2, 20, 2);
+coreLight.position.set(0, 3, 0);
+scene.add(coreLight);
+
+/* ---------- GROUND / ENVIRONMENT ---------- */
+const floorGeo = new THREE.PlaneGeometry(200, 200);
+const floorMat = new THREE.MeshStandardMaterial({ color: 0x0a1020, roughness: 0.9, metalness: 0.1 });
+const floor = new THREE.Mesh(floorGeo, floorMat);
+floor.rotation.x = -Math.PI / 2;
+floor.position.y = -0.01;
+floor.receiveShadow = true;
+scene.add(floor);
+
+const grid = new THREE.GridHelper(80, 40, 0x0e7490, 0x0c4a6e);
+grid.material.opacity = 0.25;
+grid.material.transparent = true;
+scene.add(grid);
+
+/* =========================================================
+   REACTOR CORE ASSEMBLY
+   ========================================================= */
+const reactorGroup = new THREE.Group();
+scene.add(reactorGroup);
+
+// Pressure Vessel (transparent cylinder)
+const vesselGeo = new THREE.CylinderGeometry(5.2, 5.2, 11, 48, 1, true);
+const vesselMat = new THREE.MeshPhysicalMaterial({
+  color: 0x64748b, metalness: 0.8, roughness: 0.25,
+  transparent: true, opacity: 0.22, side: THREE.DoubleSide,
+  clearcoat: 0.5, clearcoatRoughness: 0.3
+});
+const vessel = new THREE.Mesh(vesselGeo, vesselMat);
+vessel.position.y = 5.5;
+reactorGroup.add(vessel);
+
+// Vessel caps (top & bottom rings)
+const capGeo = new THREE.RingGeometry(4.5, 5.3, 48);
+const capMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.9, roughness: 0.3, side: THREE.DoubleSide });
+const topCap = new THREE.Mesh(capGeo, capMat);
+topCap.rotation.x = -Math.PI / 2; topCap.position.y = 11;
+reactorGroup.add(topCap);
+const botCap = new THREE.Mesh(capGeo, capMat);
+botCap.rotation.x = -Math.PI / 2; botCap.position.y = 0;
+reactorGroup.add(botCap);
+
+// Vessel top dome (head)
+const domeGeo = new THREE.SphereGeometry(5.2, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2);
+const dome = new THREE.Mesh(domeGeo, vesselMat.clone());
+dome.material.opacity = 0.3;
+dome.position.y = 11;
+reactorGroup.add(dome);
+
+// Fuel Rods (7x7 lattice, ~49 rods)
+const fuelRods = [];
+const fuelRodGroup = new THREE.Group();
+reactorGroup.add(fuelRodGroup);
+const rodMat = new THREE.MeshStandardMaterial({
+  color: 0x78350f, metalness: 0.4, roughness: 0.5,
+  emissive: 0x000000, emissiveIntensity: 0
+});
+const fuelGeo = new THREE.CylinderGeometry(0.18, 0.18, 8, 12);
+const GRID = 7, SPACING = 1.1;
+for (let i = 0; i < GRID; i++) {
+  for (let j = 0; j < GRID; j++) {
+    // skip corners for more realistic shape
+    const cx = (i - GRID/2 + 0.5) * SPACING;
+    const cz = (j - GRID/2 + 0.5) * SPACING;
+    if (Math.abs(cx) > 3.6 && Math.abs(cz) > 3.6) continue;
+    const rod = new THREE.Mesh(fuelGeo, rodMat.clone());
+    rod.position.set(cx, 5, cz);
+    rod.castShadow = true;
+    fuelRodGroup.add(rod);
+    fuelRods.push(rod);
+  }
+}
+
+// Control Rods (interspersed - 8 rods)
+const controlRods = [];
+const controlRodGroup = new THREE.Group();
+reactorGroup.add(controlRodGroup);
+const crMat = new THREE.MeshStandardMaterial({ color: 0xb8b8c8, metalness: 0.95, roughness: 0.15 });
+const crGeo = new THREE.CylinderGeometry(0.22, 0.22, 9, 12);
+const crPositions = [
+  [-2.2, -2.2], [2.2, -2.2], [-2.2, 2.2], [2.2, 2.2],
+  [0, -3.3], [0, 3.3], [-3.3, 0], [3.3, 0]
+];
+crPositions.forEach(([x, z]) => {
+  const cr = new THREE.Mesh(crGeo, crMat);
+  cr.position.set(x, 9.5, z); // starts inserted (high = out)
+  cr.castShadow = true;
+  controlRodGroup.add(cr);
+  controlRods.push(cr);
+});
+
+// Cherenkov glow (blue aura in core)
+const cherenkovGeo = new THREE.SphereGeometry(4.5, 32, 32);
+const cherenkovMat = new THREE.MeshBasicMaterial({
+  color: 0x22d3ee, transparent: true, opacity: 0.0,
+  blending: THREE.AdditiveBlending, depthWrite: false
+});
+const cherenkov = new THREE.Mesh(cherenkovGeo, cherenkovMat);
+cherenkov.position.y = 5;
+reactorGroup.add(cherenkov);
+
+// Inner water volume (subtle blue)
+const waterGeo = new THREE.CylinderGeometry(4.8, 4.8, 10.5, 48);
+const waterMat = new THREE.MeshPhysicalMaterial({
+  color: 0x0ea5e9, transparent: true, opacity: 0.08,
+  roughness: 0.1, metalness: 0, transmission: 0.3
+});
+const water = new THREE.Mesh(waterGeo, waterMat);
+water.position.y = 5.5;
+reactorGroup.add(water);
+
+/* =========================================================
+   PRIMARY LOOP: Core -> Steam Generator
+   ========================================================= */
+const steamGenGroup = new THREE.Group();
+steamGenGroup.position.set(14, 0, 0);
+scene.add(steamGenGroup);
+
+// Steam Generator cylinder
+const sgGeo = new THREE.CylinderGeometry(2.2, 2.2, 9, 32);
+const sgMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.85, roughness: 0.3 });
+const sg = new THREE.Mesh(sgGeo, sgMat);
+sg.position.y = 4.5;
+sg.castShadow = true;
+steamGenGroup.add(sg);
+// SG dome
+const sgDome = new THREE.Mesh(new THREE.SphereGeometry(2.2, 32, 16, 0, Math.PI*2, 0, Math.PI/2), sgMat);
+sgDome.position.y = 9;
+steamGenGroup.add(sgDome);
+
+// Hot leg (core -> SG) - upper pipe
+function makePipe(points, color) {
+  const curve = new THREE.CatmullRomCurve3(points);
+  const geo = new THREE.TubeGeometry(curve, 40, 0.35, 12, false);
+  const mat = new THREE.MeshStandardMaterial({ color, metalness: 0.7, roughness: 0.35, emissive: color, emissiveIntensity: 0.15 });
+  return new THREE.Mesh(geo, mat);
+}
+// Hot leg: up from core top, over, into SG top
+const hotLeg = makePipe([
+  new THREE.Vector3(0, 11, 0),
+  new THREE.Vector3(0, 13, 0),
+  new THREE.Vector3(7, 13, 0),
+  new THREE.Vector3(14, 10, 0)
+], 0xef4444);
+scene.add(hotLeg);
+// Cold leg: SG bottom back to core bottom
+const coldLeg = makePipe([
+  new THREE.Vector3(14, 1, 0),
+  new THREE.Vector3(7, 0, 0),
+  new THREE.Vector3(0, 0, 0)
+], 0x3b82f6);
+scene.add(coldLeg);
+
+/* =========================================================
+   SECONDARY LOOP: SG -> Turbine -> Condenser
+   ========================================================= */
+// Steam line to turbine
+const steamLine = makePipe([
+  new THREE.Vector3(14, 9, 0),
+  new THREE.Vector3(14, 11, 0),
+  new THREE.Vector3(22, 11, 0),
+  new THREE.Vector3(24, 6, 0)
+], 0xf1f5f9);
+scene.add(steamLine);
+
+// Turbine (cylinder with blades)
+const turbineGroup = new THREE.Group();
+turbineGroup.position.set(26, 4, 0);
+scene.add(turbineGroup);
+
+const turbineBody = new THREE.Mesh(
+  new THREE.CylinderGeometry(1.5, 1.5, 4, 24),
+  new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.9, roughness: 0.2 })
+);
+turbineBody.rotation.z = Math.PI / 2;
+turbineGroup.add(turbineBody);
+
+// Turbine blades
+const bladeGroup = new THREE.Group();
+turbineGroup.add(bladeGroup);
+for (let i = 0; i < 8; i++) {
+  const blade = new THREE.Mesh(
+    new THREE.BoxGeometry(3.6, 0.08, 0.4),
+    new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.8, roughness: 0.3 })
+  );
+  blade.rotation.x = (i / 8) * Math.PI;
+  bladeGroup.add(blade);
+}
+
+// Generator (connected to turbine)
+const generator = new THREE.Mesh(
+  new THREE.CylinderGeometry(1.2, 1.2, 2.5, 20),
+  new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.7, roughness: 0.4, emissive: 0x78350f, emissiveIntensity: 0.3 })
+);
+generator.rotation.z = Math.PI / 2;
+generator.position.x = 3.5;
+turbineGroup.add(generator);
+
+// Condenser (after turbine)
+const condenser = new THREE.Mesh(
+  new THREE.CylinderGeometry(1.3, 1.3, 3, 20),
+  new THREE.MeshStandardMaterial({ color: 0x1e40af, metalness: 0.6, roughness: 0.4, emissive: 0x1e3a8a, emissiveIntensity: 0.2 })
+);
+condenser.position.set(26, 0.5, 4);
+scene.add(condenser);
+
+// Feedwater return line
+const feedLine = makePipe([
+  new THREE.Vector3(26, 0.5, 4),
+  new THREE.Vector3(20, 0.5, 4),
+  new THREE.Vector3(14, 0.5, 2)
+], 0x60a5fa);
+scene.add(feedLine);
+
+/* =========================================================
+   NEUTRON PARTICLE SYSTEM
+   ========================================================= */
+const MAX_NEUTRONS = 120;
+const neutrons = [];
+const neutronGeo = new THREE.SphereGeometry(0.12, 8, 8);
+
+function createNeutron(fast = true) {
+  const mat = new THREE.MeshBasicMaterial({
+    color: fast ? 0xfde047 : 0x60a5fa,
+    transparent: true, opacity: 0.95
+  });
+  const mesh = new THREE.Mesh(neutronGeo, mat);
+  // random position in core
+  const r = Math.random() * 3.5;
+  const th = Math.random() * Math.PI * 2;
+  mesh.position.set(Math.cos(th) * r, 2 + Math.random() * 6, Math.sin(th) * r);
+  scene.add(mesh);
+  const speed = fast ? 0.08 : 0.025;
+  const dir = new THREE.Vector3(Math.random()-0.5, (Math.random()-0.5)*0.3, Math.random()-0.5).normalize();
+  return {
+    mesh, dir, speed, fast,
+    life: 0, maxLife: fast ? 180 : 300,
+    alive: true
+  };
+}
+
+for (let i = 0; i < MAX_NEUTRONS; i++) neutrons.push(createNeutron(Math.random() > 0.4));
+
+// Fission flash pool
+const flashes = [];
+const flashGeo = new THREE.SphereGeometry(0.3, 12, 12);
+function spawnFission(pos) {
+  const mat = new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 1, blending: THREE.AdditiveBlending });
+  const mesh = new THREE.Mesh(flashGeo, mat);
+  mesh.position.copy(pos);
+  scene.add(mesh);
+  flashes.push({ mesh, life: 0, maxLife: 30 });
+  // spawn 2-3 secondary neutrons
+  const n = 2 + Math.floor(Math.random() * 2);
+  for (let i = 0; i < n; i++) {
+    const dead = neutrons.find(x => !x.alive);
+    if (dead) {
+      dead.mesh.position.copy(pos);
+      dead.mesh.material.color.setHex(0xfde047);
+      dead.fast = true; dead.speed = 0.08;
+      dead.dir = new THREE.Vector3(Math.random()-0.5, (Math.random()-0.5)*0.3, Math.random()-0.5).normalize();
+      dead.life = 0; dead.alive = true;
+      dead.mesh.visible = true;
+    }
+  }
+}
+
+// Primary coolant flow particles (in pipes)
+const FLOW_PARTS = 80;
+const flowParticles = [];
+const flowGeo = new THREE.SphereGeometry(0.15, 6, 6);
+for (let i = 0; i < FLOW_PARTS; i++) {
+  const hot = i < FLOW_PARTS / 2;
+  const mat = new THREE.MeshBasicMaterial({ color: hot ? 0xef4444 : 0x3b82f6, transparent: true, opacity: 0.9 });
+  const m = new THREE.Mesh(flowGeo, mat);
+  scene.add(m);
+  flowParticles.push({ mesh: m, t: Math.random(), hot, speed: 0.003 });
+}
+
+// Steam particles (secondary loop)
+const steamParts = [];
+const steamGeo = new THREE.SphereGeometry(0.18, 6, 6);
+for (let i = 0; i < 30; i++) {
+  const mat = new THREE.MeshBasicMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.7 });
+  const m = new THREE.Mesh(steamGeo, mat);
+  scene.add(m);
+  steamParts.push({ mesh: m, t: Math.random(), speed: 0.004 });
+}
+
+/* =========================================================
+   PHYSICS SIMULATION (Point Kinetics - simplified)
+   ========================================================= */
+const state = {
+  power: 0.5,        // fraction of rated (0..~2)
+  temperature: 300,  // °C
+  keff: 1.0,
+  flow: 0.7,
+  rod: 0.5,
+  boron: 0.3,
+  running: true,
+  speed: 1,
+  time: 0
+};
+
+const RATED_POWER_MW = 3000; // MWt
+
+function computeKeff() {
+  // Base keff without control = 1.35 (excess reactivity)
+  // Control rods reduce it; boron reduces it; moderator density (flow) has small effect
+  const rodWorth = 0.55;             // max negative reactivity from rods
+  const boronWorth = 0.25;
+  const rodEffect = -rodWorth * state.rod;
+  const boronEffect = -boronWorth * state.boron;
+  // Doppler feedback (negative): higher T reduces keff
+  const doppler = -0.0003 * (state.temperature - 300);
+  // Void / moderator density: higher flow -> better moderation -> slight positive
+  const modEffect = 0.05 * (state.flow - 0.5);
+  let k = 1.35 + rodEffect + boronEffect + doppler + modEffect;
+  // clamp
+  k = Math.max(0.3, Math.min(1.6, k));
+  return k;
+}
+
+function physicsStep(dt) {
+  state.keff = computeKeff();
+  const rho = (state.keff - 1) / state.keff; // reactivity
+  // Point kinetics (one-group, no delayed for simplicity, but with effective generation time)
+  const lambda = 1e-6; // effective neutron generation time (s)
+  const dP = (rho / lambda) * state.power * dt;
+  state.power += dP;
+  state.power = Math.max(0.001, Math.min(2.5, state.power));
+
+  // Temperature: heat from power, removed by coolant flow
+  const heatIn = state.power * RATED_POWER_MW * 0.3; // scaled
+  const heatOut = state.flow * (state.temperature - 50) * 2.0;
+  state.temperature += (heatIn - heatOut) * dt * 0.05;
+  state.temperature = Math.max(50, Math.min(800, state.temperature));
+}
+
+/* =========================================================
+   UI BINDINGS
+   ========================================================= */
+const rodSlider = document.getElementById('rodSlider');
+const flowSlider = document.getElementById('flowSlider');
+const boronSlider = document.getElementById('boronSlider');
+const rodVal = document.getElementById('rodVal');
+const flowVal = document.getElementById('flowVal');
+const boronVal = document.getElementById('boronVal');
+
+rodSlider.addEventListener('input', e => { state.rod = e.target.value / 100; rodVal.textContent = e.target.value; });
+flowSlider.addEventListener('input', e => { state.flow = e.target.value / 100; flowVal.textContent = e.target.value; });
+boronSlider.addEventListener('input', e => { state.boron = e.target.value / 100; boronVal.textContent = e.target.value; });
+
+document.getElementById('playBtn').addEventListener('click', e => {
+  state.running = !state.running;
+  e.target.textContent = state.running ? '❚❚ PAUSE' : '▶ PLAY';
+  e.target.className = state.running
+    ? 'text-xs px-3 py-1.5 rounded bg-amber-600 hover:bg-amber-500 text-white font-semibold'
+    : 'text-xs px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-semibold';
+});
+document.getElementById('resetBtn').addEventListener('click', () => {
+  state.power = 0.5; state.temperature = 300;
+  rodSlider.value = 50; flowSlider.value = 70; boronSlider.value = 30;
+  state.rod = 0.5; state.flow = 0.7; state.boron = 0.3;
+  rodVal.textContent = 50; flowVal.textContent = 70; boronVal.textContent = 30;
+});
+document.getElementById('speedSel').addEventListener('change', e => { state.speed = parseFloat(e.target.value); });
+
+/* =========================================================
+   CHART.JS SETUP
+   ========================================================= */
+const ctx = document.getElementById('telemetryChart').getContext('2d');
+const chartData = { power: [], temp: [] };
+const MAX_POINTS = 60;
+const telemetryChart = new Chart(ctx, {
+  type: 'line',
+  data: {
+    labels: [],
+    datasets: [
+      { label: 'Power %', data: chartData.power, borderColor: '#34d399', backgroundColor: 'rgba(52,211,153,0.1)', tension: 0.3, yAxisID: 'y', pointRadius: 0, borderWidth: 2 },
+      { label: 'Temp °C', data: chartData.temp, borderColor: '#f87171', backgroundColor: 'rgba(248,113,113,0.1)', tension: 0.3, yAxisID: 'y1', pointRadius: 0, borderWidth: 2 }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    animation: { duration: 0 },
+    plugins: { legend: { labels: { color: '#94a3b8', font: { size: 10 } } } },
+    scales: {
+      x: { display: false },
+      y: { position: 'left', min: 0, max: 150, ticks: { color: '#34d399', font: { size: 9 } }, grid: { color: 'rgba(148,163,184,0.08)' } },
+      y1: { position: 'right', min: 0, max: 700, ticks: { color: '#f87171', font: { size: 9 } }, grid: { display: false } }
+    }
+  }
+});
+
+let chartTick = 0;
+function updateChart() {
+  chartTick++;
+  if (chartTick % 6 !== 0) return; // update ~every 0.5s
+  chartData.power.push(state.power * 100);
+  chartData.temp.push(state.temperature);
+  telemetryChart.data.labels.push('');
+  if (chartData.power.length > MAX_POINTS) {
+    chartData.power.shift(); chartData.temp.shift();
+    telemetryChart.data.labels.shift();
+  }
+  telemetryChart.update('none');
+}
+
+/* =========================================================
+   EDUCATIONAL MODES
+   ========================================================= */
+const modeData = [
+  {
+    title: 'STEP 1: Fission & Mass-Energy Equivalence (E = mc²)',
+    cam: { pos: [3, 5, 6], target: [0.5, 5, 0] },
+    text: `A slow <b>thermal neutron</b> (~0.025 eV) is absorbed by a <b>U-235</b> nucleus forming the excited compound nucleus <b>U-236*</b>, which promptly splits into two <b>fission fragments</b> (e.g. Ba-141 + Kr-92) plus 2–3 fast neutrons and γ-rays. The products have slightly less total mass than the reactants — this <b>mass defect Δm</b> is converted into energy via <b>E = Δm·c²</b>. Each fission releases ~<b>200 MeV</b> (≈ 3.2 × 10⁻¹¹ J). In 1 gram of U-235 fully fissioned, this equals ~<b>1 MW·day</b> of thermal energy — millions of times more than chemical combustion.`
+  },
+  {
+    title: 'STEP 2: Neutron Moderation & Kinetic Thermalization',
+    cam: { pos: [2, 5, 3], target: [0, 5, 0.5] },
+    text: `Fast fission neutrons (~2 MeV) are too energetic to efficiently cause further U-235 fission. They must be <b>moderated</b> — slowed by elastic collisions with light nuclei, typically <b>hydrogen in H₂O</b>. Because the proton and neutron have nearly equal mass, each head-on collision transfers a large fraction of the neutron's kinetic energy (average logarithmic energy decrement ξ ≈ 1 for H). After ~<b>18 collisions</b> in water, a 2 MeV neutron thermalizes to ~0.025 eV. At thermal energies, the U-235 fission <b>cross-section σ<sub>f</sub></b> rises to ~580 barns (vs ~1 barn for fast neutrons), making sustained chain reaction possible.`
+  },
+  {
+    title: 'STEP 3: Chain Reaction & Criticality (k_eff)',
+    cam: { pos: [0, 22, 14], target: [0, 5, 0] },
+    text: `The <b>effective multiplication factor k<sub>eff</sub></b> is the ratio of neutrons in one generation to the previous. <b>k &lt; 1</b> → subcritical (population dies); <b>k = 1</b> → critical (steady power); <b>k &gt; 1</b> → supercritical (power rises). It is given by the <b>six-factor formula</b>: k = η·ε·p·f·P<sub>FNL</sub>·P<sub>TNL</sub> (reproduction, fast fission, resonance escape, thermal utilization, fast & thermal non-leakage). <b>Delayed neutrons</b> (~0.65% for U-235, emitted seconds after fission by precursor decay) enlarge the effective generation time from microseconds to ~0.1 s, making mechanical control of the reactor possible.`
+  },
+  {
+    title: 'STEP 4: Control Rod Absorption & Reactivity Control',
+    cam: { pos: [0, 15, 8], target: [0, 9, 0] },
+    text: `<b>Control rods</b> made of strong neutron absorbers (B-10, Cd-113, Ag-In-Cd, Hf) are inserted into the core to capture thermal neutrons without producing secondaries — inserting negative <b>reactivity ρ = (k−1)/k</b>. Rod <b>worth</b> is measured in pcm or dollars (1$ = β, the delayed-neutron fraction). The <b>reactor period T</b> (time for power to change by factor e) follows the <b>inhour equation</b>; with only prompt neutrons, even tiny ρ would cause dangerous prompt excursions. Rods plus soluble boron ("chemical shim") allow stable operation across the fuel cycle as fissile content decreases.`
+  },
+  {
+    title: 'STEP 5: Heat Transfer & Electricity Generation',
+    cam: { pos: [22, 14, 22], target: [14, 5, 0] },
+    text: `Fission energy heats the <b>primary coolant</b> (pressurized water, ~155 bar, 300→325 °C) which transfers heat across the <b>steam generator</b> tubes to the <b>secondary loop</b>, producing saturated/superheated steam. The steam expands through the <b>turbine</b> (Rankine cycle), converting thermal → mechanical → electrical energy via the <b>generator</b>. Exhaust steam is condensed back to water in the <b>condenser</b> (cooled by a tertiary loop / cooling tower) and pumped back. Typical PWR <b>thermal efficiency</b> is ~33% — limited by the cold-sink temperature (Carnot: η ≤ 1 − T<sub>C</sub>/T<sub>H</sub>). The three physically separated loops prevent radioactive contamination of the turbine.`
+  }
+];
+
+let currentMode = 0;
+let cameraGoal = null;
+function setMode(idx) {
+  currentMode = idx;
+  document.querySelectorAll('.mode-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+  const m = modeData[idx];
+  document.getElementById('modeLabel').textContent = m.title;
+  document.getElementById('explanationCard').querySelector('.text-cyan-300 + .text-white').textContent = m.title.replace(/^STEP \d: /, '');
+  document.getElementById('explanationText').innerHTML = m.text;
+  cameraGoal = {
+    pos: new THREE.Vector3(...m.cam.pos),
+    target: new THREE.Vector3(...m.cam.target),
+    progress: 0
+  };
+}
+document.getElementById('modeNav').addEventListener('click', e => {
+  const btn = e.target.closest('.mode-btn');
+  if (!btn) return;
+  setMode(parseInt(btn.dataset.mode));
+});
+
+/* =========================================================
+   ANIMATION LOOP
+   ========================================================= */
+const clock = new THREE.Clock();
+let lastChartUpdate = 0;
+
+function updateReadouts() {
+  const pPct = state.power * 100;
+  document.getElementById('powerPct').textContent = pPct.toFixed(1);
+  document.getElementById('powerMW').textContent = Math.round(state.power * RATED_POWER_MW);
+  document.getElementById('tempVal').textContent = Math.round(state.temperature);
+  document.getElementById('keffVal').textContent = state.keff.toFixed(3);
+  const rho = (state.keff - 1) / state.keff;
+  document.getElementById('rhoVal').textContent = (rho * 10000).toFixed(1); // pcm-like
+  document.getElementById('fluxVal').textContent = (2.5e13 * state.power).toExponential(2);
+  document.getElementById('rpmVal').textContent = Math.round(1500 * Math.min(1.2, state.power));
+
+  // Temperature badge
+  const tb = document.getElementById('tempBadge');
+  const T = state.temperature;
+  if (T < 350) { tb.className = 'badge badge-normal'; tb.textContent = 'NORMAL'; }
+  else if (T < 500) { tb.className = 'badge badge-warning'; tb.textContent = 'WARNING'; }
+  else { tb.className = 'badge badge-critical'; tb.textContent = 'CRITICAL'; }
+
+  // keff badge
+  const kb = document.getElementById('keffBadge');
+  const k = state.keff;
+  if (Math.abs(k - 1) < 0.005) { kb.className = 'badge badge-normal'; kb.textContent = 'CRITICAL'; }
+  else if (k < 1) { kb.className = 'badge badge-warning'; kb.textContent = 'SUBCRITICAL'; }
+  else { kb.className = 'badge badge-critical'; kb.textContent = 'SUPERCRITICAL'; }
+}
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+
+  if (state.running) {
+    const simDt = dt * state.speed * 2;
+    state.time += simDt;
+    physicsStep(simDt);
+  }
+
+  // ---- Control rod animation ----
+  // rod slider 0% = fully withdrawn (high Y), 100% = fully inserted (low Y)
+  const targetY = 10 - state.rod * 8; // 10 (out) to 2 (in)
+  controlRods.forEach(cr => {
+    cr.position.y += (targetY - cr.position.y) * 0.08;
+  });
+
+  // ---- Fuel rod glow (heat emission) ----
+  const heatFactor = Math.min(1, state.power);
+  fuelRods.forEach(rod => {
+    const emissiveIntensity = heatFactor * 1.5;
+    rod.material.emissive.setRGB(1.0, 0.3 + 0.3 * (1 - heatFactor), 0.1);
+    rod.material.emissiveIntensity = emissiveIntensity;
+  });
+
+  // ---- Cherenkov glow ----
+  cherenkovMat.opacity = Math.min(0.55, state.power * 0.5);
+  coreLight.intensity = 0.5 + state.power * 3;
+  coreLight.color.setHSL(0.52, 0.9, 0.5 + state.power * 0.2);
+
+  // ---- Neutron particles ----
+  neutrons.forEach(n => {
+    if (!n.alive) { n.mesh.visible = false; return; }
+    n.mesh.visible = true;
+    n.mesh.position.addScaledVector(n.dir, n.speed * state.speed);
+    n.life++;
+
+    const p = n.mesh.position;
+    const inCore = Math.hypot(p.x, p.z) < 4 && p.y > 1 && p.y < 10;
+
+    // Thermalization: fast -> thermal when in moderator (water)
+    if (n.fast && inCore && Math.random() < 0.015) {
+      n.fast = false;
+      n.speed = 0.025;
+      n.mesh.material.color.setHex(0x60a5fa);
+    }
+
+    // Fission: thermal neutron hitting fuel rod
+    if (!n.fast && inCore) {
+      for (const rod of fuelRods) {
+        if (p.distanceTo(rod.position) < 0.4 && Math.random() < 0.02 * state.power) {
+          spawnFission(p.clone());
+          n.alive = false;
+          break;
+        }
+      }
+    }
+
+    // Absorption by control rod
+    for (const cr of controlRods) {
+      if (p.distanceTo(cr.position) < 0.5) {
+        n.alive = false;
+        break;
+      }
+    }
+
+    // Boundary / life
+    if (!inCore || n.life > n.maxLife) {
+      // respawn
+      const r = Math.random() * 3;
+      const th = Math.random() * Math.PI * 2;
+      p.set(Math.cos(th) * r, 2 + Math.random() * 6, Math.sin(th) * r);
+      n.dir.set(Math.random()-0.5, (Math.random()-0.5)*0.3, Math.random()-0.5).normalize();
+      n.fast = Math.random() > 0.4;
+      n.speed = n.fast ? 0.08 : 0.025;
+      n.mesh.material.color.setHex(n.fast ? 0xfde047 : 0x60a5fa);
+      n.life = 0;
+      n.alive = true;
+    }
+  });
+
+  // ---- Fission flashes ----
+  for (let i = flashes.length - 1; i >= 0; i--) {
+    const f = flashes[i];
+    f.life++;
+    const t = f.life / f.maxLife;
+    f.mesh.scale.setScalar(1 + t * 3);
+    f.mesh.material.opacity = 1 - t;
+    if (f.life >= f.maxLife) {
+      scene.remove(f.mesh);
+      f.mesh.geometry.dispose(); f.mesh.material.dispose();
+      flashes.splice(i, 1);
+    }
+  }
+
+  // ---- Primary coolant flow particles ----
+  flowParticles.forEach(fp => {
+    fp.t += fp.speed * state.flow * state.speed;
+    if (fp.t > 1) fp.t -= 1;
+    // hot leg path
+    if (fp.hot) {
+      const t = fp.t;
+      if (t < 0.25) { // up from core
+        fp.mesh.position.set(0, 11 + t * 4 * 2, 0);
+      } else if (t < 0.75) { // across to SG
+        const u = (t - 0.25) / 0.5;
+        fp.mesh.position.set(u * 14, 13 - u * 3, 0);
+      } else { // into SG
+        const u = (t - 0.75) / 0.25;
+        fp.mesh.position.set(14, 10 - u * 9, 0);
+      }
+    } else {
+      // cold leg: SG bottom -> core bottom
+      const t = fp.t;
+      fp.mesh.position.set(14 * (1 - t), 1 - t * 1, 0);
+    }
+  });
+
+  // ---- Steam particles ----
+  steamParts.forEach(sp => {
+    sp.t += sp.speed * state.speed * Math.min(1.2, state.power);
+    if (sp.t > 1) sp.t -= 1;
+    const t = sp.t;
+    if (t < 0.5) {
+      const u = t / 0.5;
+      sp.mesh.position.set(14 + u * 10, 9 + Math.sin(u * Math.PI) * 2, 0);
+    } else {
+      const u = (t - 0.5) / 0.5;
+      sp.mesh.position.set(24 + u * 2, 6 - u * 5, u * 4);
+    }
+    sp.mesh.material.opacity = 0.5 + 0.3 * Math.sin(sp.t * 10);
+  });
+
+  // ---- Turbine rotation ----
+  bladeGroup.rotation.x += 0.05 * state.speed * Math.min(1.5, state.power) * state.flow;
+
+  // ---- Camera transitions ----
+  if (cameraGoal) {
+    cameraGoal.progress += 0.02;
+    const t = Math.min(1, cameraGoal.progress);
+    const ease = t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t+2, 2)/2;
+    camera.position.lerp(cameraGoal.pos, ease * 0.08 + 0.02);
+    controls.target.lerp(cameraGoal.target, ease * 0.08 + 0.02);
+    if (t >= 1) cameraGoal = null;
+  }
+
+  controls.update();
+  updateReadouts();
+  updateChart();
+  renderer.render(scene, camera);
+}
+
+resize();
+setMode(0);
+animate();
+</script>
+</body>
+</html>

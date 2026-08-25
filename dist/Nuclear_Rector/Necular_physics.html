@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nuclear Physics · Complete Chapter in 3D</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+      background-color: #0a0a1a;
+      color: #f0f4ff;
+    }
+    #ui-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 20;
+    }
+    #header {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      background: rgba(8, 8, 28, 0.75);
+      backdrop-filter: blur(10px);
+      padding: 14px 28px 14px 22px;
+      border-radius: 0 28px 28px 0;
+      border-left: 6px solid #ffaa44;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.7);
+      pointer-events: auto;
+    }
+    #header h1 {
+      margin: 0;
+      font-weight: 300;
+      font-size: 1.9rem;
+      letter-spacing: 2px;
+    }
+    #header h1 span {
+      font-weight: 600;
+      color: #ffaa44;
+    }
+    #header .sub {
+      margin: 4px 0 0;
+      opacity: 0.7;
+      font-size: 0.85rem;
+      letter-spacing: 1px;
+    }
+    #topic-indicator {
+      position: absolute;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0, 0, 20, 0.7);
+      backdrop-filter: blur(8px);
+      padding: 8px 28px;
+      border-radius: 60px;
+      border: 1px solid rgba(255, 200, 100, 0.2);
+      font-size: 0.9rem;
+      letter-spacing: 1px;
+      pointer-events: none;
+      white-space: nowrap;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+    }
+    #legend {
+      position: absolute;
+      bottom: 30px;
+      right: 30px;
+      background: rgba(8, 8, 28, 0.75);
+      backdrop-filter: blur(10px);
+      padding: 16px 22px;
+      border-radius: 18px;
+      border: 1px solid rgba(255,215,100,0.12);
+      font-size: 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      color: #ccd9ff;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.6);
+      pointer-events: none;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .dot.p { background: #ff6b6b; box-shadow: 0 0 14px #ff6b6baa; }
+    .dot.n { background: #4dabf7; box-shadow: 0 0 14px #4dabf7aa; }
+    .dot.e { background: #fcc419; box-shadow: 0 0 14px #fcc419aa; }
+    .dot.g { background: #cc88ff; box-shadow: 0 0 14px #cc88ffaa; }
+    .dot.alpha { background: #ff922b; box-shadow: 0 0 14px #ff922baa; }
+    #controls-hint {
+      position: absolute;
+      bottom: 90px;
+      left: 30px;
+      color: #8899bb;
+      font-size: 0.7rem;
+      background: rgba(0,0,0,0.3);
+      padding: 6px 16px;
+      border-radius: 30px;
+      backdrop-filter: blur(4px);
+      border: 1px solid rgba(255,255,255,0.05);
+      pointer-events: none;
+    }
+    @media (max-width: 700px) {
+      #header { top: 12px; left: 12px; padding: 10px 16px; }
+      #header h1 { font-size: 1.3rem; }
+      #legend { bottom: 15px; right: 10px; padding: 10px 14px; font-size: 0.6rem; }
+      #topic-indicator { font-size: 0.7rem; padding: 6px 16px; bottom: 80px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="ui-overlay">
+    <div id="header">
+      <h1>⚛️ <span>NUCLEAR PHYSICS</span> · complete</h1>
+      <div class="sub">Rutherford · isotopes · decay · fission · fusion · reactors</div>
+    </div>
+    <div id="topic-indicator">🔬 exploring: nucleus · isotopes · decay · fission · fusion</div>
+    <div id="legend">
+      <div class="legend-item"><span class="dot p"></span> proton</div>
+      <div class="legend-item"><span class="dot n"></span> neutron</div>
+      <div class="legend-item"><span class="dot e"></span> β⁻ electron</div>
+      <div class="legend-item"><span class="dot g"></span> γ photon</div>
+      <div class="legend-item"><span class="dot alpha"></span> α particle</div>
+      <div style="margin-top:6px; border-top:1px solid #334; padding-top:6px; font-size:0.65rem; color:#8899bb;">drag · zoom · auto-rotate</div>
+    </div>
+    <div id="controls-hint">🖱️ orbit · scroll · click to pause auto-rotate</div>
+  </div>
+
+  <!-- Three.js imports -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.128.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.128.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+    // --- scene setup ---
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0a0a1a);
+
+    // --- camera ---
+    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(10, 5, 14);
+    camera.lookAt(0, 0, 0);
+
+    // --- renderers ---
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = false;
+    document.body.appendChild(renderer.domElement);
+
+    const labelRenderer = new CSS2DRenderer();
+    labelRenderer.setSize(window.innerWidth, window.innerHeight);
+    labelRenderer.domElement.style.position = 'absolute';
+    labelRenderer.domElement.style.top = '0px';
+    labelRenderer.domElement.style.left = '0px';
+    labelRenderer.domElement.style.pointerEvents = 'none';
+    document.body.appendChild(labelRenderer.domElement);
+
+    // --- controls ---
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 0.7;
+    controls.target.set(0, 0.5, 0);
+    controls.maxPolarAngle = Math.PI / 2.1;
+    controls.minDistance = 4;
+    controls.maxDistance = 25;
+
+    // --- lights ---
+    const ambient = new THREE.AmbientLight(0x303060, 0.7);
+    scene.add(ambient);
+    const sun = new THREE.DirectionalLight(0xffeedd, 1.2);
+    sun.position.set(6, 12, 8);
+    scene.add(sun);
+    const back = new THREE.DirectionalLight(0x4488ff, 0.5);
+    back.position.set(-6, 2, -8);
+    scene.add(back);
+    const fill = new THREE.PointLight(0x4466ff, 0.3);
+    fill.position.set(-4, 3, 5);
+    scene.add(fill);
+
+    // --- stars ---
+    const starsGeo = new THREE.BufferGeometry();
+    const starCount = 3000;
+    const starPos = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount * 3; i += 3) {
+      starPos[i] = (Math.random() - 0.5) * 300;
+      starPos[i+1] = (Math.random() - 0.5) * 200;
+      starPos[i+2] = (Math.random() - 0.5) * 300 - 50;
+    }
+    starsGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+    const starMat = new THREE.PointsMaterial({ color: 0x88aaff, size: 0.18, transparent: true, opacity: 0.5 });
+    const stars = new THREE.Points(starsGeo, starMat);
+    scene.add(stars);
+
+    // --- helper: create nucleus ---
+    function createNucleus(protons, neutrons, radius = 1.6, pos = new THREE.Vector3(0,0,0), colorOffset = 0) {
+      const group = new THREE.Group();
+      group.position.copy(pos);
+      const glow = new THREE.Mesh(
+        new THREE.SphereGeometry(radius * 1.15, 32, 32),
+        new THREE.MeshStandardMaterial({ color: 0x224477, emissive: 0x112244, transparent: true, opacity: 0.2 })
+      );
+      group.add(glow);
+
+      const total = protons + neutrons;
+      const positions = [];
+      const phi = Math.PI * (3 - Math.sqrt(5));
+      for (let i = 0; i < total; i++) {
+        const y = 1 - (i / (total - 1)) * 2;
+        const r = Math.sqrt(1 - y*y) * radius * 0.82;
+        const theta = phi * i;
+        positions.push(new THREE.Vector3(Math.cos(theta)*r, y*radius*0.82, Math.sin(theta)*r));
+      }
+      // shuffle
+      for (let i = positions.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [positions[i], positions[j]] = [positions[j], positions[i]];
+      }
+
+      for (let i = 0; i < total; i++) {
+        const isProton = i < protons;
+        const color = isProton ? 0xff6b6b : 0x4dabf7;
+        const emissive = isProton ? 0x662222 : 0x224466;
+        const size = 0.26 + Math.random() * 0.1;
+        const sphere = new THREE.Mesh(
+          new THREE.SphereGeometry(size, 20, 20),
+          new THREE.MeshStandardMaterial({ color, emissive, emissiveIntensity: 0.3, roughness: 0.3, metalness: 0.1 })
+        );
+        sphere.position.copy(positions[i]);
+        group.add(sphere);
+        // tiny glow
+        const gl = new THREE.Mesh(
+          new THREE.SphereGeometry(size * 1.9, 10, 10),
+          new THREE.MeshBasicMaterial({ color: isProton ? 0xff8888 : 0x88ccff, transparent: true, opacity: 0.12 })
+        );
+        gl.position.copy(positions[i]);
+        group.add(gl);
+      }
+      return group;
+    }
+
+    // ========== BUILD SCENE: TOPICS ==========
+
+    // 1. CENTRAL NUCLEUS (U-235) + fission fragments
+    const mainNucleus = createNucleus(92, 143, 2.0, new THREE.Vector3(0, 0.8, 0));
+    scene.add(mainNucleus);
+
+    // fission fragments: Ba (56,85) and Kr (36,56)
+    const frag1 = createNucleus(56, 85, 1.4, new THREE.Vector3(3.8, 1.6, 1.8));
+    const frag2 = createNucleus(36, 56, 1.2, new THREE.Vector3(-3.6, -0.2, -2.2));
+    scene.add(frag1);
+    scene.add(frag2);
+
+    // 2. FUSION: two deuterons → helium (with extra glow)
+    const fusionGroup = new THREE.Group();
+    fusionGroup.position.set(-5.0, 3.4, 0.2);
+    const d1 = createNucleus(1, 1, 0.7, new THREE.Vector3(-0.8, 0, 0));
+    const d2 = createNucleus(1, 1, 0.7, new THREE.Vector3(0.8, 0, 0));
+    const he = createNucleus(2, 2, 0.9, new THREE.Vector3(0, 0, 0));
+    fusionGroup.add(d1);
+    fusionGroup.add(d2);
+    fusionGroup.add(he);
+    scene.add(fusionGroup);
+
+    // 3. DECAY: alpha + beta + gamma
+    const decayGroup = new THREE.Group();
+    decayGroup.position.set(4.6, -1.6, 2.4);
+    const alphaNucleus = createNucleus(2, 2, 0.7, new THREE.Vector3(-1.4, 0.6, 0));
+    decayGroup.add(alphaNucleus);
+    // beta electron
+    const betaMat = new THREE.MeshStandardMaterial({ color: 0xfcc419, emissive: 0xff8800, emissiveIntensity: 0.9 });
+    const beta = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 14), betaMat);
+    beta.position.set(1.6, -0.3, 0.4);
+    decayGroup.add(beta);
+    // gamma photon (ring)
+    const gammaMat = new THREE.MeshStandardMaterial({ color: 0xcc88ff, emissive: 0x8844cc, emissiveIntensity: 0.7 });
+    const gamma = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.06, 10, 18), gammaMat);
+    gamma.position.set(2.0, 0.9, -0.4);
+    gamma.rotation.x = 0.8;
+    gamma.rotation.y = 0.5;
+    decayGroup.add(gamma);
+    scene.add(decayGroup);
+
+    // 4. ORBITING ELECTRONS (symbolic)
+    function createOrbit(center, radius, count, tilt = 0) {
+      const g = new THREE.Group();
+      g.position.copy(center);
+      for (let i = 0; i < count; i++) {
+        const angle = (i / count) * Math.PI * 2;
+        const el = new THREE.Mesh(
+          new THREE.SphereGeometry(0.12, 8, 8),
+          new THREE.MeshStandardMaterial({ color: 0xfcc419, emissive: 0xff8800, emissiveIntensity: 0.2 })
+        );
+        el.position.set(Math.cos(angle)*radius, Math.sin(angle)*radius*0.6, 0);
+        g.add(el);
+      }
+      return g;
+    }
+    const orbit1 = createOrbit(new THREE.Vector3(0, 0.8, 0), 2.8, 8);
+    const orbit2 = createOrbit(new THREE.Vector3(0, 0.8, 0), 3.6, 10);
+    scene.add(orbit1);
+    scene.add(orbit2);
+
+    // 5. Additional: mass spectrograph hint (simple bars)
+    const barGroup = new THREE.Group();
+    barGroup.position.set(-2.0, -2.2, 4.0);
+    for (let i = 0; i < 3; i++) {
+      const h = 0.3 + i * 0.25;
+      const bar = new THREE.Mesh(
+        new THREE.BoxGeometry(0.15, h, 0.15),
+        new THREE.MeshStandardMaterial({ color: 0x66aaff, emissive: 0x224466, transparent: true, opacity: 0.6 })
+      );
+      bar.position.set(i * 0.5 - 0.5, h/2 - 0.2, 0);
+      barGroup.add(bar);
+    }
+    scene.add(barGroup);
+
+    // ========== LABELS ==========
+    function makeLabel(text, pos, color = '#ffcc88', size = '0.9rem') {
+      const div = document.createElement('div');
+      div.textContent = text;
+      div.style.color = color;
+      div.style.fontSize = size;
+      div.style.fontWeight = '400';
+      div.style.textShadow = '0 0 30px #000, 0 0 12px #000';
+      div.style.background = 'rgba(6,6,24,0.7)';
+      div.style.backdropFilter = 'blur(6px)';
+      div.style.padding = '4px 16px';
+      div.style.borderRadius = '30px';
+      div.style.border = '1px solid rgba(255,200,100,0.15)';
+      div.style.letterSpacing = '0.5px';
+      const label = new CSS2DObject(div);
+      label.position.copy(pos);
+      return label;
+    }
+
+    scene.add(makeLabel('²³⁵U · fission', new THREE.Vector3(0, 3.2, 0), '#ffaa44', '1.1rem'));
+    scene.add(makeLabel('fission fragments', new THREE.Vector3(3.8, 3.0, 2.0), '#88ddff', '0.8rem'));
+    scene.add(makeLabel('fusion → ⁴He', new THREE.Vector3(-5.0, 4.8, 0.2), '#ffaa66', '0.9rem'));
+    scene.add(makeLabel('α decay', new THREE.Vector3(4.6, -0.2, 3.4), '#ff8866', '0.9rem'));
+    scene.add(makeLabel('β⁻', new THREE.Vector3(2.0, -0.8, 0.8), '#fcc419', '0.9rem'));
+    scene.add(makeLabel('γ', new THREE.Vector3(2.8, 1.4, -0.2), '#cc88ff', '0.9rem'));
+    scene.add(makeLabel('isotopes · mass spec', new THREE.Vector3(-2.0, -1.2, 5.0), '#88bbff', '0.8rem'));
+    scene.add(makeLabel('neutron', new THREE.Vector3(3.2, -0.4, -0.8), '#88ccff', '0.8rem'));
+    scene.add(makeLabel('proton', new THREE.Vector3(0.5, 0.2, 2.2), '#ff8888', '0.8rem'));
+
+    // dashed lines
+    function dashLine(from, to, color = 0x66aaff) {
+      const pts = [from, to];
+      const geo = new THREE.BufferGeometry().setFromPoints(pts);
+      const mat = new THREE.LineDashedMaterial({ color, dashSize: 0.12, gapSize: 0.12, transparent: true, opacity: 0.25 });
+      const line = new THREE.Line(geo, mat);
+      line.computeLineDistances();
+      return line;
+    }
+    scene.add(dashLine(new THREE.Vector3(0,0.8,0), new THREE.Vector3(3.8,1.6,1.8)));
+    scene.add(dashLine(new THREE.Vector3(0,0.8,0), new THREE.Vector3(-3.6,-0.2,-2.2)));
+    scene.add(dashLine(new THREE.Vector3(-0.8,3.4,0.2), new THREE.Vector3(0,3.4,0.2)));
+    scene.add(dashLine(new THREE.Vector3(0.8,3.4,0.2), new THREE.Vector3(0,3.4,0.2)));
+
+    // ========== ANIMATION LOOP ==========
+    let clock = new THREE.Clock();
+
+    function animate() {
+      const delta = clock.getDelta();
+      const elapsed = performance.now() / 1000;
+
+      controls.update();
+
+      // subtle rotations
+      mainNucleus.rotation.y += 0.001;
+      frag1.rotation.x += 0.004;
+      frag1.rotation.z += 0.003;
+      frag2.rotation.y += 0.005;
+      frag2.rotation.x += 0.002;
+      fusionGroup.rotation.z += 0.003;
+      fusionGroup.rotation.x += 0.001;
+      decayGroup.rotation.y += 0.004;
+      decayGroup.rotation.x += 0.002;
+      orbit1.rotation.z += 0.02;
+      orbit2.rotation.z -= 0.018;
+      stars.rotation.y += 0.0001;
+
+      // beta flicker
+      if (beta.material) {
+        const intensity = 0.7 + Math.sin(elapsed * 10) * 0.3;
+        beta.material.emissiveIntensity = intensity;
+      }
+
+      renderer.render(scene, camera);
+      labelRenderer.render(scene, camera);
+      requestAnimationFrame(animate);
+    }
+    animate();
+
+    // --- resize ---
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      labelRenderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // pause auto-rotate on interaction
+    renderer.domElement.addEventListener('mousedown', () => { controls.autoRotate = false; });
+    renderer.domElement.addEventListener('mouseup', () => { setTimeout(() => { controls.autoRotate = true; }, 4000); });
+    renderer.domElement.addEventListener('touchstart', () => { controls.autoRotate = false; });
+    renderer.domElement.addEventListener('touchend', () => { setTimeout(() => { controls.autoRotate = true; }, 4000); });
+
+    console.log('⚛️ Nuclear Physics complete chapter 3D');
+  </script>
+</body>
+</html>

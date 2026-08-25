@@ -1,0 +1,2677 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chapter 29: Gauss's Law & Electrostatic Applications | Interactive Physics Studio</title>
+  <meta name="description" content="Comprehensive interactive 3D physics simulator and lecture companion for Chapter 29: Gauss's Law, Electric Flux, and Electrostatic Applications." />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            physics: {
+              bg: '#080c16',
+              surface: '#0f172a',
+              card: '#131f37',
+              border: '#1e293b',
+              accent: '#00f2fe',
+              field: '#00f2fe',
+              pos: '#f59e0b',
+              neg: '#f43f5e',
+              gaussian: '#a855f7',
+              area: '#10b981',
+              highlight: '#38bdf8'
+            }
+          },
+          fontFamily: {
+            sans: ['Outfit', 'Inter', 'system-ui', 'sans-serif'],
+            mono: ['Fira Code', 'JetBrains Mono', 'monospace']
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Three.js & OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- MathJax for LaTeX typesetting -->
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']]
+      },
+      svg: {
+        fontCache: 'global'
+      }
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+  <style>
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #080c16;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #00f2fe88;
+    }
+
+    /* Glow utilities */
+    .glow-cyan {
+      box-shadow: 0 0 20px -5px rgba(0, 242, 254, 0.4);
+    }
+    .glow-purple {
+      box-shadow: 0 0 20px -5px rgba(168, 85, 247, 0.4);
+    }
+    .glow-amber {
+      box-shadow: 0 0 20px -5px rgba(245, 158, 11, 0.4);
+    }
+    .glow-rose {
+      box-shadow: 0 0 20px -5px rgba(244, 63, 94, 0.4);
+    }
+    .text-glow-cyan {
+      text-shadow: 0 0 10px rgba(0, 242, 254, 0.6);
+    }
+    
+    /* Range Slider Styling */
+    input[type=range] {
+      -webkit-appearance: none;
+      background: #1e293b;
+      border-radius: 8px;
+      height: 6px;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      height: 18px;
+      width: 18px;
+      border-radius: 50%;
+      background: #00f2fe;
+      cursor: pointer;
+      box-shadow: 0 0 10px #00f2fe;
+      transition: transform 0.1s ease, background 0.2s;
+    }
+    input[type=range]::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+      background: #38bdf8;
+    }
+
+    /* Glassmorphism */
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.75);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .glass-card {
+      background: rgba(19, 31, 55, 0.6);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(56, 189, 248, 0.12);
+      transition: all 0.25s ease;
+    }
+    .glass-card:hover {
+      border-color: rgba(0, 242, 254, 0.4);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px -5px rgba(0, 242, 254, 0.15);
+    }
+
+    /* Pulse animation */
+    @keyframes pulse-slow {
+      0%, 100% { opacity: 0.8; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.03); }
+    }
+    .animate-pulse-slow {
+      animation: pulse-slow 3s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="bg-physics-bg text-slate-200 min-h-screen flex flex-col font-sans selection:bg-cyan-500/30 selection:text-cyan-200">
+
+  <!-- TOP APP HEADER -->
+  <header class="sticky top-0 z-50 glass-panel border-b border-slate-800/80 px-4 lg:px-8 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 to-purple-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+        <i data-lucide="orbit" class="w-6 h-6 text-white animate-spin" style="animation-duration: 16s;"></i>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-mono font-semibold px-2 py-0.5 rounded bg-cyan-950/80 text-cyan-400 border border-cyan-800/50">B.Sc. Physics (H.R.K)</span>
+          <span class="text-xs font-mono px-2 py-0.5 rounded bg-purple-950/80 text-purple-400 border border-purple-800/50">Chapter 29</span>
+        </div>
+        <h1 class="text-lg lg:text-xl font-bold bg-gradient-to-r from-white via-slate-200 to-cyan-400 bg-clip-text text-transparent">
+          Gauss's Law & Electrostatic Applications
+        </h1>
+      </div>
+    </div>
+
+    <!-- Quick Constants & Controls -->
+    <div class="hidden md:flex items-center gap-4">
+      <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900/90 border border-slate-800 text-xs font-mono">
+        <span class="text-slate-400">$\epsilon_0$:</span>
+        <span class="text-cyan-400 font-semibold">$8.854 \times 10^{-12} \text{ C}^2/\text{N}\cdot\text{m}^2$</span>
+      </div>
+      <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900/90 border border-slate-800 text-xs font-mono">
+        <span class="text-slate-400">$k = \frac{1}{4\pi\epsilon_0}$:</span>
+        <span class="text-amber-400 font-semibold">$8.99 \times 10^9 \text{ N}\cdot\text{m}^2/\text{C}^2$</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN APPLICATION LAYOUT -->
+  <div class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+
+    <!-- SIDEBAR NAVIGATION -->
+    <nav class="w-full lg:w-64 glass-panel border-r border-slate-800/80 flex flex-row lg:flex-col p-2 lg:p-4 gap-1.5 overflow-x-auto lg:overflow-y-auto shrink-0 z-40">
+      <button onclick="switchTab('concepts')" id="nav-concepts" class="nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-cyan-400 bg-cyan-950/40 border border-cyan-500/30">
+        <i data-lucide="book-open" class="w-4 h-4 shrink-0"></i>
+        <span class="whitespace-nowrap">Core Concepts</span>
+      </button>
+
+      <button onclick="switchTab('studio')" id="nav-studio" class="nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-slate-400 hover:text-slate-200 hover:bg-slate-800/50">
+        <i data-lucide="box" class="w-4 h-4 shrink-0"></i>
+        <span class="whitespace-nowrap">3D Physics Studio</span>
+      </button>
+
+      <button onclick="switchTab('derivations')" id="nav-derivations" class="nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-slate-400 hover:text-slate-200 hover:bg-slate-800/50">
+        <i data-lucide="sigma" class="w-4 h-4 shrink-0"></i>
+        <span class="whitespace-nowrap">Derivations & Proofs</span>
+      </button>
+
+      <button onclick="switchTab('calculator')" id="nav-calculator" class="nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-slate-400 hover:text-slate-200 hover:bg-slate-800/50">
+        <i data-lucide="calculator" class="w-4 h-4 shrink-0"></i>
+        <span class="whitespace-nowrap">Field Calculator & Plot</span>
+      </button>
+
+      <button onclick="switchTab('quiz')" id="nav-quiz" class="nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-slate-400 hover:text-slate-200 hover:bg-slate-800/50">
+        <i data-lucide="award" class="w-4 h-4 shrink-0"></i>
+        <span class="whitespace-nowrap">Concept Mastery Quiz</span>
+      </button>
+
+      <!-- Sidebar Footer Info -->
+      <div class="mt-auto hidden lg:block pt-4 border-t border-slate-800/60 text-xs text-slate-500">
+        <p class="font-semibold text-slate-400">Gauss's Law Laboratory</p>
+        <p class="mt-1">HRK Physics Vol 2. Interactive visual simulator with WebGL & analytical solvers.</p>
+      </div>
+    </nav>
+
+    <!-- CONTENT VIEWPORTS -->
+    <main class="flex-1 overflow-y-auto p-4 lg:p-6 bg-gradient-to-b from-physics-bg via-slate-950 to-physics-bg">
+
+      <!-- ========================================== -->
+      <!-- SECTION 1: CORE CONCEPTS & OVERVIEW       -->
+      <!-- ========================================== -->
+      <section id="sec-concepts" class="tab-content space-y-6 max-w-6xl mx-auto">
+        <!-- Hero Banner -->
+        <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-slate-900 via-cyan-950/40 to-purple-950/40 border border-slate-800 p-6 lg:p-8">
+          <div class="relative z-10 max-w-3xl">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-medium bg-cyan-500/10 text-cyan-400 border border-cyan-500/30 mb-3">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Fundamental Law of Electromagnetism
+            </span>
+            <h2 class="text-2xl lg:text-3xl font-extrabold text-white tracking-tight">
+              Electric Flux & Gauss's Theorem
+            </h2>
+            <p class="mt-2 text-slate-300 text-sm lg:text-base leading-relaxed">
+              Gauss's Law provides an elegant, symmetric formulation of electrostatics relating the net electric flux traversing any arbitrary closed hypothetical boundary (a <span class="text-purple-400 font-semibold">Gaussian surface</span>) to the total electric charge enclosed within it.
+            </p>
+          </div>
+        </div>
+
+        <!-- 4 Core Concept Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <!-- Card 1: Electric Flux -->
+          <div class="glass-card rounded-xl p-5 flex flex-col justify-between">
+            <div>
+              <div class="w-10 h-10 rounded-lg bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 flex items-center justify-center mb-3">
+                <i data-lucide="layers" class="w-5 h-5"></i>
+              </div>
+              <h3 class="font-bold text-white text-base">1. Electric Flux ($\Phi_e$)</h3>
+              <p class="text-xs text-slate-400 mt-1">The dot product measure of electric field lines threading through a given vector area $d\vec{A}$.</p>
+              <div class="my-3 p-2.5 rounded-lg bg-slate-950/80 border border-slate-800 text-xs font-mono text-cyan-300 text-center">
+                $$\Phi_e = \oint \vec{E}\cdot d\vec{A} = \int E\, dA \cos\theta$$
+              </div>
+            </div>
+            <p class="text-[11px] text-slate-500">Unit: $\text{N}\cdot\text{m}^2/\text{C} = \text{V}\cdot\text{m}$. Sign: Outward is (+), Inward is (-).</p>
+          </div>
+
+          <!-- Card 2: Gauss's Law -->
+          <div class="glass-card rounded-xl p-5 flex flex-col justify-between">
+            <div>
+              <div class="w-10 h-10 rounded-lg bg-purple-500/10 text-purple-400 border border-purple-500/20 flex items-center justify-center mb-3">
+                <i data-lucide="disc" class="w-5 h-5"></i>
+              </div>
+              <h3 class="font-bold text-white text-base">2. Gauss's Law</h3>
+              <p class="text-xs text-slate-400 mt-1">Total flux through ANY closed surface equals $\frac{1}{\epsilon_0}$ times the total net enclosed charge $q$.</p>
+              <div class="my-3 p-2.5 rounded-lg bg-slate-950/80 border border-slate-800 text-xs font-mono text-purple-300 text-center">
+                $$\oint \vec{E}\cdot d\vec{A} = \frac{q_{\text{enc}}}{\epsilon_0}$$
+              </div>
+            </div>
+            <p class="text-[11px] text-slate-500">Independent of surface geometry or position of internal charges.</p>
+          </div>
+
+          <!-- Card 3: Conductor Principle -->
+          <div class="glass-card rounded-xl p-5 flex flex-col justify-between">
+            <div>
+              <div class="w-10 h-10 rounded-lg bg-amber-500/10 text-amber-400 border border-amber-500/20 flex items-center justify-center mb-3">
+                <i data-lucide="shield" class="w-5 h-5"></i>
+              </div>
+              <h3 class="font-bold text-white text-base">3. Conductor Surface Rule</h3>
+              <p class="text-xs text-slate-400 mt-1">Inside an isolated conductor in equilibrium, $\vec{E} = 0$. All excess charges reside entirely on the outer surface.</p>
+              <div class="my-3 p-2.5 rounded-lg bg-slate-950/80 border border-slate-800 text-xs font-mono text-amber-300 text-center">
+                $$E_{\text{interior}} = 0, \quad q_{\text{bulk}} = 0$$
+              </div>
+            </div>
+            <p class="text-[11px] text-slate-500">Cavities inside conductors are completely shielded electrostatically.</p>
+          </div>
+
+          <!-- Card 4: Conductor vs Insulator Sheet -->
+          <div class="glass-card rounded-xl p-5 flex flex-col justify-between">
+            <div>
+              <div class="w-10 h-10 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center mb-3">
+                <i data-lucide="split" class="w-5 h-5"></i>
+              </div>
+              <h3 class="font-bold text-white text-base">4. Sheet Field Comparison</h3>
+              <p class="text-xs text-slate-400 mt-1">Outside conducting sheet, field is doubled due to superposition of left and right surface charge layers.</p>
+              <div class="my-3 p-2.5 rounded-lg bg-slate-950/80 border border-slate-800 text-xs font-mono text-emerald-300 text-center">
+                $$E_{\text{conductor}} = \frac{\sigma}{\epsilon_0} = 2 E_{\text{insulator}}$$
+              </div>
+            </div>
+            <p class="text-[11px] text-slate-500">Insulating single sheet has $E = \frac{\sigma}{2\epsilon_0}$ on both sides.</p>
+          </div>
+        </div>
+
+        <!-- Interactive 2D Vector Flux Visualizer -->
+        <div class="glass-panel rounded-2xl p-6 border border-slate-800">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-800">
+            <div>
+              <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                <i data-lucide="compass" class="w-5 h-5 text-cyan-400"></i>
+                Interactive Flux Dot-Product Explorer: $\Phi = E \cdot A \cos\theta$
+              </h3>
+              <p class="text-xs text-slate-400">Rotate the surface area normal $\hat{n} (d\vec{A})$ relative to the electric field $\vec{E}$ to observe how flux changes sign and magnitude.</p>
+            </div>
+            <!-- Live Calculated Value Badge -->
+            <div class="flex items-center gap-4 bg-slate-900/90 px-4 py-2 rounded-xl border border-cyan-500/30">
+              <div class="text-right">
+                <span class="text-[10px] uppercase tracking-wider text-slate-400 block font-mono">Calculated Flux $\Phi_e$</span>
+                <span id="flux-live-val" class="text-xl font-bold font-mono text-cyan-400 text-glow-cyan">+100.0 N·m²/C</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-6 items-center">
+            <!-- Canvas Area -->
+            <div class="lg:col-span-2 relative h-72 rounded-xl bg-slate-950/90 border border-slate-800 flex items-center justify-center overflow-hidden">
+              <canvas id="flux-2d-canvas" class="w-full h-full"></canvas>
+              <!-- Legend Overlay -->
+              <div class="absolute bottom-3 left-3 flex items-center gap-3 bg-slate-900/90 px-3 py-1.5 rounded-lg border border-slate-800 text-xs font-mono">
+                <div class="flex items-center gap-1.5">
+                  <div class="w-3 h-0.5 bg-cyan-400"></div>
+                  <span class="text-cyan-400">$\vec{E}$ Field</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <div class="w-3 h-0.5 bg-emerald-400"></div>
+                  <span class="text-emerald-400">Area Vector $\vec{A}$</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <div class="w-2.5 h-2.5 rounded-full bg-purple-500/40 border border-purple-400"></div>
+                  <span class="text-purple-300">Surface $S$</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Controls Column -->
+            <div class="space-y-4 bg-slate-900/60 p-4 rounded-xl border border-slate-800">
+              <div>
+                <div class="flex justify-between text-xs font-mono mb-1">
+                  <span class="text-slate-300">Orientation Angle $\theta$</span>
+                  <span id="angle-val" class="text-cyan-400 font-bold">0° (Parallel, Max Positive)</span>
+                </div>
+                <input type="range" id="flux-theta-slider" min="0" max="180" value="0" step="1" class="w-full" />
+                <div class="flex justify-between text-[10px] font-mono text-slate-500 mt-1">
+                  <span>0° ($\cos\theta=1$)</span>
+                  <span>90° ($\cos\theta=0$)</span>
+                  <span>180° ($\cos\theta=-1$)</span>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs font-mono mb-1">
+                  <span class="text-slate-300">Electric Field Magnitude ($E$)</span>
+                  <span id="flux-e-val" class="text-cyan-400 font-bold">100 N/C</span>
+                </div>
+                <input type="range" id="flux-e-slider" min="10" max="250" value="100" step="5" class="w-full" />
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs font-mono mb-1">
+                  <span class="text-slate-300">Plate Area ($A$)</span>
+                  <span id="flux-a-val" class="text-cyan-400 font-bold">1.0 m²</span>
+                </div>
+                <input type="range" id="flux-a-slider" min="0.2" max="3.0" value="1.0" step="0.1" class="w-full" />
+              </div>
+
+              <div id="flux-status-box" class="p-3 rounded-lg bg-cyan-950/40 border border-cyan-500/30 text-xs">
+                <div class="flex items-center gap-2 text-cyan-300 font-semibold mb-1">
+                  <i data-lucide="check-circle" class="w-4 h-4"></i>
+                  <span id="flux-status-title">Maximum Outward Flux</span>
+                </div>
+                <p id="flux-status-desc" class="text-slate-300 text-[11px] leading-relaxed">
+                  Electric field vectors are perpendicular to the plane and parallel to the area vector normal ($\theta = 0^\circ, \cos\theta = +1$). All lines pass outwards.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================== -->
+      <!-- SECTION 2: 3D PHYSICS STUDIO (THREE.JS)   -->
+      <!-- ========================================== -->
+      <section id="sec-studio" class="tab-content hidden space-y-4 max-w-7xl mx-auto">
+        <!-- Simulation Selection Tabs Header -->
+        <div class="flex flex-wrap items-center justify-between gap-3 glass-panel p-2 rounded-2xl border border-slate-800">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button onclick="switchSim('sim-a')" id="sim-btn-a" class="sim-tab-btn px-4 py-2 rounded-xl text-xs font-medium transition-all bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 flex items-center gap-2">
+              <i data-lucide="shapes" class="w-4 h-4"></i>
+              <span>Sim A: Arbitrary Closed Surface</span>
+            </button>
+            <button onclick="switchSim('sim-b')" id="sim-btn-b" class="sim-tab-btn px-4 py-2 rounded-xl text-xs font-medium transition-all text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 flex items-center gap-2">
+              <i data-lucide="cylinder" class="w-4 h-4"></i>
+              <span>Sim B: Line of Charge (Cylinder)</span>
+            </button>
+            <button onclick="switchSim('sim-c')" id="sim-btn-c" class="sim-tab-btn px-4 py-2 rounded-xl text-xs font-medium transition-all text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 flex items-center gap-2">
+              <i data-lucide="globe" class="w-4 h-4"></i>
+              <span>Sim C: Spherical Charge (Shell vs Solid)</span>
+            </button>
+            <button onclick="switchSim('sim-d')" id="sim-btn-d" class="sim-tab-btn px-4 py-2 rounded-xl text-xs font-medium transition-all text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 flex items-center gap-2">
+              <i data-lucide="columns-2" class="w-4 h-4"></i>
+              <span>Sim D: Conducting vs Insulating Sheet</span>
+            </button>
+          </div>
+
+          <!-- Quick Camera Presets -->
+          <div class="flex items-center gap-1 bg-slate-900/80 px-2 py-1 rounded-xl border border-slate-800 text-xs">
+            <span class="text-slate-500 text-[11px] font-mono mr-1">Camera:</span>
+            <button onclick="resetCamera('iso')" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px]">Iso</button>
+            <button onclick="resetCamera('front')" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px]">Front</button>
+            <button onclick="resetCamera('top')" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px]">Top</button>
+            <button onclick="toggleWireframe()" id="wireframe-btn" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] flex items-center gap-1">
+              <i data-lucide="grid" class="w-3 h-3"></i> Wire
+            </button>
+            <button onclick="toggleAutoRotate()" id="rotate-btn" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] flex items-center gap-1">
+              <i data-lucide="rotate-cw" class="w-3 h-3"></i> Spin
+            </button>
+          </div>
+        </div>
+
+        <!-- 3D VIEWPORT & CONTROL WORKSPACE -->
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-4">
+          <!-- 3D Canvas Viewport (Col 3) -->
+          <div class="lg:col-span-3 relative h-[540px] lg:h-[620px] rounded-2xl overflow-hidden glass-panel border border-slate-800 bg-physics-bg">
+            <div id="threejs-container" class="w-full h-full"></div>
+
+            <!-- On-Screen Telemetry HUD -->
+            <div class="absolute top-4 left-4 pointer-events-none flex flex-col gap-2 max-w-sm">
+              <div class="glass-panel px-3.5 py-2.5 rounded-xl border border-cyan-500/30 text-xs font-mono">
+                <div class="text-cyan-400 font-bold flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+                  <span id="hud-title">Simulation A: Arbitrary Closed Surface</span>
+                </div>
+                <div id="hud-stats" class="mt-1.5 space-y-0.5 text-[11px] text-slate-300">
+                  <!-- Dynamic stats populated per simulation -->
+                </div>
+              </div>
+            </div>
+
+            <!-- Floating 3D Instructions / Controls tip -->
+            <div class="absolute bottom-3 left-4 pointer-events-none text-[11px] font-mono text-slate-500 bg-slate-950/80 px-2.5 py-1 rounded border border-slate-800">
+              <i data-lucide="mouse-pointer" class="w-3 h-3 inline mr-1 text-cyan-400"></i> Left Drag: Orbit | Right Drag: Pan | Scroll: Zoom
+            </div>
+
+            <!-- Live Color Code Legend in 3D scene -->
+            <div id="scene-legend" class="absolute bottom-3 right-4 bg-slate-900/90 px-3 py-2 rounded-xl border border-slate-800 text-[11px] font-mono flex flex-wrap gap-3">
+              <!-- Dynamically populated legend per sim -->
+            </div>
+          </div>
+
+          <!-- SIMULATION SPECIFIC CONTROLS (Col 1) -->
+          <div class="lg:col-span-1 space-y-4">
+
+            <!-- CONTROLS FOR SIM A -->
+            <div id="controls-sim-a" class="sim-ctrl-panel glass-panel p-4 rounded-2xl border border-slate-800 space-y-4">
+              <h4 class="text-sm font-bold text-white flex items-center gap-2 border-b border-slate-800 pb-2">
+                <i data-lucide="sliders" class="w-4 h-4 text-cyan-400"></i>
+                Surface & Field Controls
+              </h4>
+
+              <div>
+                <label class="text-xs font-mono text-slate-300 block mb-1">Field Configuration</label>
+                <div class="grid grid-cols-2 gap-2">
+                  <button onclick="setSimAField('charge')" id="btn-sima-charge" class="px-2.5 py-2 rounded-lg text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">
+                    Point Charge ($+q$)
+                  </button>
+                  <button onclick="setSimAField('uniform')" id="btn-sima-uniform" class="px-2.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 text-slate-400 border border-slate-700">
+                    Uniform Field ($\vec{E}_0$)
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs font-mono mb-1">
+                  <span class="text-slate-300">Enclosed Charge ($q$)</span>
+                  <span id="sima-q-val" class="text-amber-400 font-bold">+5.0 nC</span>
+                </div>
+                <input type="range" id="sima-q-slider" min="-10" max="10" value="5" step="0.5" class="w-full" />
+                <div class="flex justify-between text-[10px] font-mono text-slate-500 mt-1">
+                  <span class="text-rose-400">-10 nC</span>
+                  <span>0 (No Charge)</span>
+                  <span class="text-amber-400">+10 nC</span>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs font-mono mb-1">
+                  <span class="text-slate-300">Surface Rotation ($\theta_y$)</span>
+                  <span id="sima-rot-val" class="text-cyan-400 font-bold">0°</span>
+                </div>
+                <input type="range" id="sima-rot-slider" min="0" max="360" value="0" step="5" class="w-full" />
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs font-mono mb-1">
+                  <span class="text-slate-300">Vector Arrow Density</span>
+                  <span id="sima-density-val" class="text-cyan-400 font-bold">Medium</span>
+                </div>
+                <input type="range" id="sima-density-slider" min="16" max="48" value="28" step="4" class="w-full" />
+              </div>
+
+              <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 text-xs space-y-2">
+                <span class="text-[10px] uppercase font-mono text-slate-500 font-bold block">Flux Key Principle</span>
+                <p class="text-[11px] text-slate-300 leading-relaxed">
+                  For uniform field with $q_{enc} = 0$, every field line entering the surface must exit ($\Phi_{in} + \Phi_{out} = 0$). For point charge, $\Phi = q/\epsilon_0$ strictly!
+                </p>
+              </div>
+            </div>
+
+            <!-- CONTROLS FOR SIM B -->
+            <div id="controls-sim-b" class="sim-ctrl-panel hidden glass-panel p-4 rounded-2xl border border-slate-800 space-y-4">
+              <h4 class="text-sm font-bold text-white flex items-center gap-2 border-b border-slate-800 pb-2">
+                <i data-lucide="sliders" class="w-4 h-4 text-cyan-400"></i>
+                Line & Cylinder Parameters
+              </h4>
+
+              <div>
+                <div class="flex justify-between text-xs font-mono mb-1">
+                  <span class="text-slate-300">Linear Density ($\lambda$)</span>
+                  <span id="simb-lambda-val" class="text-amber-400 font-bold">+2.0 nC/m</span>
+                </div>
+                <input type="range" id="simb-lambda-slider" min="0.5" max="5.0" value="2.0" step="0.1" class="w-full" />
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs font-mono mb-1">
+                  <span class="text-slate-300">Cylinder Radius ($r$)</span>
+                  <span id="simb-r-val" class="text-cyan-400 font-bold">1.50 m</span>
+                </div>
+                <input type="range" id="simb-r-slider" min="0.5" max="3.5" value="1.5" step="0.1" class="w-full" />
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs font-mono mb-1">
+                  <span class="text-slate-300">Cylinder Length ($h$)</span>
+                  <span id="simb-h-val" class="text-purple-400 font-bold">3.00 m</span>
+                </div>
+                <input type="range" id="simb-h-slider" min="1.0" max="5.0" value="3.0" step="0.2" class="w-full" />
+              </div>
+
+              <!-- Surface Flux Breakdown Table -->
+              <div class="p-3 rounded-xl bg-slate-950/80 border border-slate-800 text-xs space-y-2 font-mono">
+                <span class="text-[10px] uppercase text-slate-500 font-bold block">Flux per Surface Element</span>
+                <div class="flex justify-between text-[11px]">
+                  <span class="text-slate-400">Top Cap $S_1$ ($\theta=90^\circ$):</span>
+                  <span class="text-slate-300 font-bold">0.00 N·m²/C</span>
+                </div>
+                <div class="flex justify-between text-[11px]">
+                  <span class="text-slate-400">Bottom Cap $S_2$ ($\theta=90^\circ$):</span>
+                  <span class="text-slate-300 font-bold">0.00 N·m²/C</span>
+                </div>
+                <div class="flex justify-between text-[11px] border-t border-slate-800 pt-1">
+                  <span class="text-cyan-400">Curved Wall $S_3$ ($\theta=0^\circ$):</span>
+                  <span id="simb-s3-flux" class="text-cyan-300 font-bold">677.7 N·m²/C</span>
+                </div>
+              </div>
+
+              <div class="p-2.5 rounded-lg bg-cyan-950/30 border border-cyan-800/40 text-[11px] text-cyan-200">
+                Formula: $E = \frac{\lambda}{2\pi \epsilon_0 r} \propto \frac{1}{r}$
+              </div>
+            </div>
+
+            <!-- CONTROLS FOR SIM C -->
+            <div id="controls-sim-c" class="sim-ctrl-panel hidden glass-panel p-4 rounded-2xl border border-slate-800 space-y-4">
+              <h4 class="text-sm font-bold text-white flex items-center gap-2 border-b border-slate-800 pb-2">
+                <i data-lucide="sliders" class="w-4 h-4 text-cyan-400"></i>
+                Spherical Distribution
+              </h4>
+
+              <div>
+                <label class="text-xs font-mono text-slate-300 block mb-1">Sphere Geometry Model</label>
+                <div class="grid grid-cols-2 gap-2">
+                  <button onclick="setSimCSphereType('solid')" id="btn-simc-solid" class="px-2 py-2 rounded-lg text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">
+                    Solid Sphere
+                  </button>
+                  <button onclick="setSimCSphereType('shell')" id="btn-simc-shell" class="px-2 py-2 rounded-lg text-xs font-semibold bg-slate-800 text-slate-400 border border-slate-700">
+                    Thin Shell
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs font-mono mb-1">
+                  <span class="text-slate-300">Gaussian Probe Radius ($r$)</span>
+                  <span id="simc-r-val" class="text-purple-400 font-bold">1.20 m ($r < R$)</span>
+                </div>
+                <input type="range" id="simc-r-slider" min="0.2" max="3.8" value="1.2" step="0.05" class="w-full" />
+                <div class="flex justify-between text-[10px] font-mono text-slate-500 mt-1">
+                  <span>$0$ (Center)</span>
+                  <span class="text-amber-400 font-bold">$R = 2.0\text{m}$</span>
+                  <span>$4.0\text{m}$ (Far)</span>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs font-mono mb-1">
+                  <span class="text-slate-300">Total Sphere Charge ($q$)</span>
+                  <span id="simc-q-val" class="text-amber-400 font-bold">+5.0 nC</span>
+                </div>
+                <input type="range" id="simc-q-slider" min="1" max="10" value="5" step="0.5" class="w-full" />
+              </div>
+
+              <div id="simc-regime-box" class="p-3 rounded-xl bg-purple-950/40 border border-purple-500/30 text-xs space-y-1">
+                <div class="text-purple-300 font-bold flex items-center gap-1.5" id="simc-regime-title">
+                  <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i> Inside Solid Sphere ($r < R$)
+                </div>
+                <p id="simc-regime-desc" class="text-[11px] text-slate-300 leading-relaxed">
+                  Enclosed charge grows as $q' = q\frac{r^3}{R^3}$. Electric field increases linearly: $E \propto r$.
+                </p>
+              </div>
+            </div>
+
+            <!-- CONTROLS FOR SIM D -->
+            <div id="controls-sim-d" class="sim-ctrl-panel hidden glass-panel p-4 rounded-2xl border border-slate-800 space-y-4">
+              <h4 class="text-sm font-bold text-white flex items-center gap-2 border-b border-slate-800 pb-2">
+                <i data-lucide="sliders" class="w-4 h-4 text-cyan-400"></i>
+                Sheet Model & Superposition
+              </h4>
+
+              <div>
+                <label class="text-xs font-mono text-slate-300 block mb-1">Material Type</label>
+                <div class="grid grid-cols-2 gap-2">
+                  <button onclick="setSimDMode('conductor')" id="btn-simd-conductor" class="px-2 py-2 rounded-lg text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">
+                    Conducting Slab
+                  </button>
+                  <button onclick="setSimDMode('insulator')" id="btn-simd-insulator" class="px-2 py-2 rounded-lg text-xs font-semibold bg-slate-800 text-slate-400 border border-slate-700">
+                    Insulating Sheet
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs font-mono mb-1">
+                  <span class="text-slate-300">Surface Density ($\sigma$)</span>
+                  <span id="simd-sigma-val" class="text-amber-400 font-bold">10.0 nC/m²</span>
+                </div>
+                <input type="range" id="simd-sigma-slider" min="1" max="25" value="10" step="1" class="w-full" />
+              </div>
+
+              <!-- Region Breakdown -->
+              <div class="p-3 rounded-xl bg-slate-950/80 border border-slate-800 text-xs space-y-2 font-mono">
+                <span class="text-[10px] uppercase text-slate-500 font-bold block">Region Field Vectors</span>
+                <div class="flex justify-between text-[11px]">
+                  <span class="text-slate-400">Region A (Left):</span>
+                  <span id="simd-field-a" class="text-cyan-300 font-bold">E = σ/ε₀ (Left)</span>
+                </div>
+                <div class="flex justify-between text-[11px]">
+                  <span class="text-amber-400">Region B (Interior):</span>
+                  <span id="simd-field-b" class="text-emerald-400 font-bold">E = 0 (Canceled)</span>
+                </div>
+                <div class="flex justify-between text-[11px]">
+                  <span class="text-slate-400">Region C (Right):</span>
+                  <span id="simd-field-c" class="text-cyan-300 font-bold">E = σ/ε₀ (Right)</span>
+                </div>
+              </div>
+
+              <div class="p-2.5 rounded-lg bg-amber-950/30 border border-amber-800/40 text-[11px] text-amber-200">
+                Superposition: $E_L = \frac{\sigma}{2\epsilon_0}$ and $E_R = \frac{\sigma}{2\epsilon_0}$. They cancel inside ($E=0$) and double outside ($E = \frac{\sigma}{\epsilon_0}$).
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================== -->
+      <!-- SECTION 3: MATHEMATICAL DERIVATIONS & PROOFS -->
+      <!-- ========================================== -->
+      <section id="sec-derivations" class="tab-content hidden space-y-4 max-w-5xl mx-auto">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-800">
+          <div>
+            <h2 class="text-2xl font-bold text-white flex items-center gap-2">
+              <i data-lucide="sigma" class="w-6 h-6 text-purple-400"></i>
+              Chapter 29: Mathematical Proofs & Derivations
+            </h2>
+            <p class="text-xs text-slate-400 mt-1">Rigorous step-by-step solutions based on B.Sc. Physics (H.R.K) textbook syllabus.</p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="expandAllAccordions(true)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-mono text-slate-300">Expand All</button>
+            <button onclick="expandAllAccordions(false)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-mono text-slate-300">Collapse All</button>
+          </div>
+        </div>
+
+        <!-- ACCORDIONS LIST -->
+        <div class="space-y-3" id="derivations-list">
+
+          <!-- 1. Differential Form via Divergence Theorem -->
+          <div class="accordion-item glass-panel rounded-xl border border-slate-800 overflow-hidden">
+            <button onclick="toggleAccordion(this)" class="w-full p-4 flex items-center justify-between text-left hover:bg-slate-800/40 transition-colors">
+              <div class="flex items-center gap-3">
+                <span class="w-7 h-7 rounded-lg bg-purple-500/20 text-purple-400 font-mono text-xs font-bold flex items-center justify-center">29.3</span>
+                <span class="font-bold text-white text-sm lg:text-base">Differential Form of Gauss's Law ($\nabla \cdot \vec{E} = \frac{\rho}{\epsilon_0}$)</span>
+              </div>
+              <i data-lucide="chevron-down" class="w-5 h-5 text-slate-400 transform transition-transform duration-200"></i>
+            </button>
+            <div class="accordion-content hidden p-5 pt-0 border-t border-slate-800/60 space-y-3 text-sm text-slate-300">
+              <p>Consider a continuous volume charge distribution with uniform volume charge density $\rho$. The net enclosed charge in volume $V$ is:</p>
+              <div class="p-3 bg-slate-950 rounded-lg font-mono text-cyan-300 text-center">
+                $$q = \int_V \rho \, dv$$
+              </div>
+              <p>According to the integral form of Gauss's law:</p>
+              <div class="p-3 bg-slate-950 rounded-lg font-mono text-cyan-300 text-center">
+                $$\oint_S \vec{E}\cdot d\vec{A} = \frac{1}{\epsilon_0}\int_V \rho \, dv \quad \text{--- (1)}$$
+              </div>
+              <p>Applying the <strong>Gauss Divergence Theorem</strong> to convert the closed surface integral into a volume integral:</p>
+              <div class="p-3 bg-slate-950 rounded-lg font-mono text-purple-300 text-center">
+                $$\oint_S \vec{E}\cdot d\vec{A} = \int_V (\text{div } \vec{E}) \, dv = \int_V (\nabla \cdot \vec{E}) \, dv \quad \text{--- (2)}$$
+              </div>
+              <p>Equating equations (1) and (2):</p>
+              <div class="p-3 bg-slate-950 rounded-lg font-mono text-amber-300 text-center">
+                $$\int_V \left( \nabla \cdot \vec{E} - \frac{\rho}{\epsilon_0} \right) dv = 0$$
+              </div>
+              <p>Since the volume $V$ is arbitrary and non-zero ($dv \ne 0$), the integrand must vanish identically everywhere:</p>
+              <div class="p-4 bg-purple-950/40 rounded-xl border border-purple-500/40 font-mono text-purple-200 text-center font-bold text-base">
+                $$\nabla \cdot \vec{E} = \frac{\rho}{\epsilon_0} \quad \text{(Differential Form / Maxwell's 1st Equation)}$$
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. Electric Field Due to Infinite Line of Charge -->
+          <div class="accordion-item glass-panel rounded-xl border border-slate-800 overflow-hidden">
+            <button onclick="toggleAccordion(this)" class="w-full p-4 flex items-center justify-between text-left hover:bg-slate-800/40 transition-colors">
+              <div class="flex items-center gap-3">
+                <span class="w-7 h-7 rounded-lg bg-cyan-500/20 text-cyan-400 font-mono text-xs font-bold flex items-center justify-center">29.5.1</span>
+                <span class="font-bold text-white text-sm lg:text-base">Field Due to Infinite Line of Charge ($E = \frac{\lambda}{2\pi \epsilon_0 r}$)</span>
+              </div>
+              <i data-lucide="chevron-down" class="w-5 h-5 text-slate-400 transform transition-transform duration-200"></i>
+            </button>
+            <div class="accordion-content hidden p-5 pt-0 border-t border-slate-800/60 space-y-3 text-sm text-slate-300">
+              <p>Consider an infinitely long straight wire carrying uniform linear charge density $\lambda = \frac{q}{h}$. We construct a coaxial cylindrical Gaussian surface of radius $r$ and length $h$.</p>
+              <p>The total closed surface consists of three distinct parts:</p>
+              <ul class="list-disc list-inside space-y-1 pl-2 text-xs">
+                <li>$S_1$: Top flat circular cap (Area normal $\hat{n} \perp \vec{E} \implies \theta = 90^\circ \implies \vec{E}\cdot d\vec{A} = 0$)</li>
+                <li>$S_2$: Bottom flat circular cap (Area normal $\hat{n} \perp \vec{E} \implies \theta = 90^\circ \implies \vec{E}\cdot d\vec{A} = 0$)</li>
+                <li>$S_3$: Curved cylindrical surface (Area normal $\hat{n} \parallel \vec{E} \implies \theta = 0^\circ \implies \vec{E}\cdot d\vec{A} = E\, dA$)</li>
+              </ul>
+              <div class="p-3 bg-slate-950 rounded-lg font-mono text-cyan-300 text-center">
+                $$\Phi_e = \int_{S_1} \vec{E}\cdot d\vec{A} + \int_{S_2} \vec{E}\cdot d\vec{A} + \int_{S_3} \vec{E}\cdot d\vec{A} = 0 + 0 + E \int_{S_3} dA = E(2\pi r h)$$
+              </div>
+              <p>Applying Gauss's law ($\Phi_e = \frac{q_{\text{enc}}}{\epsilon_0}$ where $q_{\text{enc}} = \lambda h$):</p>
+              <div class="p-3 bg-slate-950 rounded-lg font-mono text-amber-300 text-center">
+                $$E(2\pi r h) = \frac{\lambda h}{\epsilon_0}$$
+              </div>
+              <div class="p-4 bg-cyan-950/40 rounded-xl border border-cyan-500/40 font-mono text-cyan-200 text-center font-bold text-base">
+                $$\vec{E} = \frac{\lambda}{2\pi \epsilon_0 r} \hat{r}$$
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. Electric Field Due to Infinite Sheet of Charge -->
+          <div class="accordion-item glass-panel rounded-xl border border-slate-800 overflow-hidden">
+            <button onclick="toggleAccordion(this)" class="w-full p-4 flex items-center justify-between text-left hover:bg-slate-800/40 transition-colors">
+              <div class="flex items-center gap-3">
+                <span class="w-7 h-7 rounded-lg bg-emerald-500/20 text-emerald-400 font-mono text-xs font-bold flex items-center justify-center">29.5.2</span>
+                <span class="font-bold text-white text-sm lg:text-base">Field Due to Infinite Non-Conducting Sheet ($E = \frac{\sigma}{2\epsilon_0}$)</span>
+              </div>
+              <i data-lucide="chevron-down" class="w-5 h-5 text-slate-400 transform transition-transform duration-200"></i>
+            </button>
+            <div class="accordion-content hidden p-5 pt-0 border-t border-slate-800/60 space-y-3 text-sm text-slate-300">
+              <p>Consider an infinite thin planar sheet with uniform surface charge density $\sigma$. Construct a cylindrical pillbox perpendicular to the sheet with cross-sectional area $A$.</p>
+              <p>Electric field lines emerge symmetrically perpendicular to both planar faces:</p>
+              <ul class="list-disc list-inside space-y-1 pl-2 text-xs">
+                <li>Curved cylindrical side walls: $\vec{E} \perp d\vec{A} \implies \Phi = 0$</li>
+                <li>Left and Right endcaps: $\vec{E} \parallel d\vec{A} \implies \Phi = E A + E A = 2EA$</li>
+              </ul>
+              <div class="p-3 bg-slate-950 rounded-lg font-mono text-cyan-300 text-center">
+                $$\Phi_e = 2EA$$
+              </div>
+              <p>By Gauss's law, enclosed charge is $q_{\text{enc}} = \sigma A$:</p>
+              <div class="p-3 bg-slate-950 rounded-lg font-mono text-amber-300 text-center">
+                $$2EA = \frac{\sigma A}{\epsilon_0}$$
+              </div>
+              <div class="p-4 bg-emerald-950/40 rounded-xl border border-emerald-500/40 font-mono text-emerald-200 text-center font-bold text-base">
+                $$\vec{E} = \frac{\sigma}{2\epsilon_0} \hat{n}$$
+              </div>
+              <p class="text-xs text-slate-400 italic">Note: The electric field is completely independent of the distance $r$ from the infinite sheet.</p>
+            </div>
+          </div>
+
+          <!-- 4. Spherical Shell of Charge Theorems -->
+          <div class="accordion-item glass-panel rounded-xl border border-slate-800 overflow-hidden">
+            <button onclick="toggleAccordion(this)" class="w-full p-4 flex items-center justify-between text-left hover:bg-slate-800/40 transition-colors">
+              <div class="flex items-center gap-3">
+                <span class="w-7 h-7 rounded-lg bg-amber-500/20 text-amber-400 font-mono text-xs font-bold flex items-center justify-center">29.5.3</span>
+                <span class="font-bold text-white text-sm lg:text-base">Spherical Shell Theorems (Inside $E=0$ & Outside Point-Charge Equivalence)</span>
+              </div>
+              <i data-lucide="chevron-down" class="w-5 h-5 text-slate-400 transform transition-transform duration-200"></i>
+            </button>
+            <div class="accordion-content hidden p-5 pt-0 border-t border-slate-800/60 space-y-3 text-sm text-slate-300">
+              <div class="space-y-2">
+                <h5 class="font-bold text-amber-400 text-xs uppercase tracking-wider">Theorem 1: External Region ($r > R$)</h5>
+                <p>Construct a concentric spherical Gaussian surface of radius $r > R$:</p>
+                <div class="p-3 bg-slate-950 rounded-lg font-mono text-cyan-300 text-center">
+                  $$\oint \vec{E}\cdot d\vec{A} = E \oint dA = E(4\pi r^2) = \frac{q}{\epsilon_0} \implies E = \frac{1}{4\pi\epsilon_0} \frac{q}{r^2}$$
+                </div>
+                <p class="text-xs text-slate-400">A uniform spherical shell behaves for all external points as if all its charge were concentrated as a point charge at its center.</p>
+              </div>
+
+              <div class="space-y-2 pt-3 border-t border-slate-800">
+                <h5 class="font-bold text-amber-400 text-xs uppercase tracking-wider">Theorem 2: Internal Region ($r < R$)</h5>
+                <p>Construct a concentric spherical Gaussian surface of radius $r < R$. Since all charge is distributed on the shell surface at radius $R$, the enclosed charge is zero ($q_{\text{enc}} = 0$):</p>
+                <div class="p-3 bg-slate-950 rounded-lg font-mono text-rose-300 text-center">
+                  $$\oint \vec{E}\cdot d\vec{A} = E(4\pi r^2) = \frac{0}{\epsilon_0} \implies E = 0$$
+                </div>
+                <p class="text-xs text-slate-400">A uniform spherical shell of charge exerts no electrostatic force on any charged particle placed inside it.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 5. Uniform Solid Sphere of Charge -->
+          <div class="accordion-item glass-panel rounded-xl border border-slate-800 overflow-hidden">
+            <button onclick="toggleAccordion(this)" class="w-full p-4 flex items-center justify-between text-left hover:bg-slate-800/40 transition-colors">
+              <div class="flex items-center gap-3">
+                <span class="w-7 h-7 rounded-lg bg-rose-500/20 text-rose-400 font-mono text-xs font-bold flex items-center justify-center">29.5.4</span>
+                <span class="font-bold text-white text-sm lg:text-base">Uniform Solid Sphere of Charge (Linear Internal Rise $E \propto r$)</span>
+              </div>
+              <i data-lucide="chevron-down" class="w-5 h-5 text-slate-400 transform transition-transform duration-200"></i>
+            </button>
+            <div class="accordion-content hidden p-5 pt-0 border-t border-slate-800/60 space-y-3 text-sm text-slate-300">
+              <p>Consider a non-conducting dielectric sphere of radius $R$ carrying total uniform charge $q$. Uniform volume charge density:</p>
+              <div class="p-3 bg-slate-950 rounded-lg font-mono text-cyan-300 text-center">
+                $$\rho = \frac{q}{V} = \frac{q}{\frac{4}{3}\pi R^3}$$
+              </div>
+
+              <h5 class="font-bold text-rose-400 text-xs uppercase tracking-wider mt-2">Inside the Sphere ($r < R$):</h5>
+              <p>A spherical Gaussian surface of radius $r < R$ encloses only a fraction $q'$ of the total charge:</p>
+              <div class="p-3 bg-slate-950 rounded-lg font-mono text-amber-300 text-center">
+                $$q' = \rho V' = \left(\frac{q}{\frac{4}{3}\pi R^3}\right) \left(\frac{4}{3}\pi r^3\right) = q \left(\frac{r^3}{R^3}\right)$$
+              </div>
+              <p>Applying Gauss's Law:</p>
+              <div class="p-3 bg-slate-950 rounded-lg font-mono text-cyan-300 text-center">
+                $$\oint \vec{E}\cdot d\vec{A} = E(4\pi r^2) = \frac{q'}{\epsilon_0} = \frac{q r^3}{\epsilon_0 R^3}$$
+              </div>
+              <div class="p-4 bg-rose-950/40 rounded-xl border border-rose-500/40 font-mono text-rose-200 text-center font-bold text-base">
+                $$E = \frac{1}{4\pi\epsilon_0} \frac{q r}{R^3} = \frac{\rho r}{3\epsilon_0} \quad (\text{Linear growth } E \propto r)$$
+              </div>
+
+              <h5 class="font-bold text-rose-400 text-xs uppercase tracking-wider mt-2">Outside the Sphere ($r \ge R$):</h5>
+              <p>All charge $q$ is enclosed ($q_{\text{enc}} = q$):</p>
+              <div class="p-3 bg-slate-950 rounded-lg font-mono text-cyan-300 text-center">
+                $$E = \frac{1}{4\pi\epsilon_0} \frac{q}{r^2} \quad (\text{Inverse square drop } E \propto \frac{1}{r^2})$$
+              </div>
+            </div>
+          </div>
+
+          <!-- 6. Deduction of Coulomb's Law from Gauss's Law -->
+          <div class="accordion-item glass-panel rounded-xl border border-slate-800 overflow-hidden">
+            <button onclick="toggleAccordion(this)" class="w-full p-4 flex items-center justify-between text-left hover:bg-slate-800/40 transition-colors">
+              <div class="flex items-center gap-3">
+                <span class="w-7 h-7 rounded-lg bg-blue-500/20 text-blue-400 font-mono text-xs font-bold flex items-center justify-center">29.6</span>
+                <span class="font-bold text-white text-sm lg:text-base">Deduction of Coulomb's Law from Gauss's Law</span>
+              </div>
+              <i data-lucide="chevron-down" class="w-5 h-5 text-slate-400 transform transition-transform duration-200"></i>
+            </button>
+            <div class="accordion-content hidden p-5 pt-0 border-t border-slate-800/60 space-y-3 text-sm text-slate-300">
+              <p>Consider an isolated point charge $+q$. Surround it with a concentric spherical Gaussian surface of radius $r$. Due to spherical symmetry, $\vec{E}$ is radial and constant in magnitude over the sphere:</p>
+              <div class="p-3 bg-slate-950 rounded-lg font-mono text-cyan-300 text-center">
+                $$\oint \vec{E}\cdot d\vec{A} = E \oint dA = E(4\pi r^2) = \frac{q}{\epsilon_0} \implies E = \frac{1}{4\pi\epsilon_0} \frac{q}{r^2}$$
+              </div>
+              <p>By definition of electric force $\vec{F} = q_0 \vec{E}$ experienced by a test charge $q_0$ placed at distance $r$:</p>
+              <div class="p-4 bg-blue-950/40 rounded-xl border border-blue-500/40 font-mono text-blue-200 text-center font-bold text-base">
+                $$F = \frac{1}{4\pi\epsilon_0} \frac{q q_0}{r^2} \quad \text{(Coulomb's Law)}$$
+              </div>
+            </div>
+          </div>
+
+          <!-- 7. Conductor Principle & Cavity Shielding -->
+          <div class="accordion-item glass-panel rounded-xl border border-slate-800 overflow-hidden">
+            <button onclick="toggleAccordion(this)" class="w-full p-4 flex items-center justify-between text-left hover:bg-slate-800/40 transition-colors">
+              <div class="flex items-center gap-3">
+                <span class="w-7 h-7 rounded-lg bg-teal-500/20 text-teal-400 font-mono text-xs font-bold flex items-center justify-center">29.7</span>
+                <span class="font-bold text-white text-sm lg:text-base">Conductor Excess Charge & Cavity Shielding</span>
+              </div>
+              <i data-lucide="chevron-down" class="w-5 h-5 text-slate-400 transform transition-transform duration-200"></i>
+            </button>
+            <div class="accordion-content hidden p-5 pt-0 border-t border-slate-800/60 space-y-3 text-sm text-slate-300">
+              <p>1. In electrostatic equilibrium, charges in a conductor are at rest. If there were an electric field inside, conduction electrons would experience force $\vec{F} = -e\vec{E}$ and produce internal currents.</p>
+              <p>2. Therefore, $\vec{E} = 0$ everywhere inside the bulk metal.</p>
+              <p>3. If we draw a Gaussian surface just beneath the metal outer surface:</p>
+              <div class="p-3 bg-slate-950 rounded-lg font-mono text-cyan-300 text-center">
+                $$\Phi_e = \oint \vec{E}\cdot d\vec{A} = 0 \implies q_{\text{enc}} = 0$$
+              </div>
+              <p>4. Hence, all excess charges must migrate strictly to the outer exterior boundary. If an uncharged cavity exists inside the conductor, a Gaussian surface around the cavity also has $\Phi = 0 \implies q_{\text{cavity}} = 0$, shielding the interior completely from external fields!</p>
+            </div>
+          </div>
+
+          <!-- 8. Conducting Sheet Superposition Proof -->
+          <div class="accordion-item glass-panel rounded-xl border border-slate-800 overflow-hidden">
+            <button onclick="toggleAccordion(this)" class="w-full p-4 flex items-center justify-between text-left hover:bg-slate-800/40 transition-colors">
+              <div class="flex items-center gap-3">
+                <span class="w-7 h-7 rounded-lg bg-indigo-500/20 text-indigo-400 font-mono text-xs font-bold flex items-center justify-center">29.9</span>
+                <span class="font-bold text-white text-sm lg:text-base">Conducting Sheet Superposition & Surface Field ($E = \frac{\sigma}{\epsilon_0}$)</span>
+              </div>
+              <i data-lucide="chevron-down" class="w-5 h-5 text-slate-400 transform transition-transform duration-200"></i>
+            </button>
+            <div class="accordion-content hidden p-5 pt-0 border-t border-slate-800/60 space-y-3 text-sm text-slate-300">
+              <p>A charged conducting plate has charge on both its left ($L$) and right ($R$) faces, each with surface charge density $\sigma$. Each face acts as an independent sheet producing $E = \frac{\sigma}{2\epsilon_0}$:</p>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-2 text-center text-xs font-mono my-3">
+                <div class="p-3 rounded-lg bg-slate-950 border border-slate-800">
+                  <span class="text-slate-400 block mb-1">Region A (Left):</span>
+                  <span class="text-cyan-300">$$E = E_L + E_R = \frac{\sigma}{\epsilon_0} \, (\leftarrow)$$</span>
+                </div>
+                <div class="p-3 rounded-lg bg-slate-950 border border-slate-800">
+                  <span class="text-slate-400 block mb-1">Region B (Interior):</span>
+                  <span class="text-emerald-400">$$E = E_L - E_R = 0$$</span>
+                </div>
+                <div class="p-3 rounded-lg bg-slate-950 border border-slate-800">
+                  <span class="text-slate-400 block mb-1">Region C (Right):</span>
+                  <span class="text-cyan-300">$$E = E_L + E_R = \frac{\sigma}{\epsilon_0} \, (\rightarrow)$$</span>
+                </div>
+              </div>
+              <p class="text-xs text-slate-400">Using a pillbox with one cap inside the metal and one outside:</p>
+              <div class="p-3 bg-slate-950 rounded-lg font-mono text-indigo-300 text-center">
+                $$\Phi_e = E A + 0 + 0 = \frac{\sigma A}{\epsilon_0} \implies E = \frac{\sigma}{\epsilon_0}$$
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ========================================== -->
+      <!-- SECTION 4: CALCULATOR & REAL-TIME PLOT     -->
+      <!-- ========================================== -->
+      <section id="sec-calculator" class="tab-content hidden space-y-6 max-w-6xl mx-auto">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-800">
+          <div>
+            <h2 class="text-2xl font-bold text-white flex items-center gap-2">
+              <i data-lucide="calculator" class="w-6 h-6 text-cyan-400"></i>
+              Gauss's Law Field Solver & Dynamic $E(r)$ Curve
+            </h2>
+            <p class="text-xs text-slate-400 mt-1">Select symmetry geometry, tune physical parameters, and inspect real-time field curves with live probe tracking.</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+          <!-- Solver Controls & Configuration (Col 5) -->
+          <div class="lg:col-span-5 space-y-4">
+            <div class="glass-panel p-5 rounded-2xl border border-slate-800 space-y-4">
+              <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                <i data-lucide="settings" class="w-4 h-4 text-cyan-400"></i>
+                1. Select Geometry
+              </h3>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <button onclick="setCalcGeometry('solid_sphere')" id="calc-geom-solid_sphere" class="calc-geom-btn p-3 rounded-xl text-xs font-semibold text-left transition-all bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 flex flex-col gap-1">
+                  <span class="font-bold flex items-center gap-1.5"><i data-lucide="circle-dot" class="w-3.5 h-3.5"></i> Solid Sphere</span>
+                  <span class="text-[10px] text-slate-400 font-normal">Uniform Volume Charge $\rho$</span>
+                </button>
+
+                <button onclick="setCalcGeometry('spherical_shell')" id="calc-geom-spherical_shell" class="calc-geom-btn p-3 rounded-xl text-xs font-semibold text-left transition-all bg-slate-800/80 text-slate-400 border border-slate-700 flex flex-col gap-1">
+                  <span class="font-bold flex items-center gap-1.5"><i data-lucide="circle" class="w-3.5 h-3.5"></i> Spherical Shell</span>
+                  <span class="text-[10px] text-slate-400 font-normal">Surface Charge $\sigma$</span>
+                </button>
+
+                <button onclick="setCalcGeometry('line_charge')" id="calc-geom-line_charge" class="calc-geom-btn p-3 rounded-xl text-xs font-semibold text-left transition-all bg-slate-800/80 text-slate-400 border border-slate-700 flex flex-col gap-1">
+                  <span class="font-bold flex items-center gap-1.5"><i data-lucide="minus" class="w-3.5 h-3.5"></i> Line of Charge</span>
+                  <span class="text-[10px] text-slate-400 font-normal">Linear Density $\lambda$</span>
+                </button>
+
+                <button onclick="setCalcGeometry('sheet_insulator')" id="calc-geom-sheet_insulator" class="calc-geom-btn p-3 rounded-xl text-xs font-semibold text-left transition-all bg-slate-800/80 text-slate-400 border border-slate-700 flex flex-col gap-1">
+                  <span class="font-bold flex items-center gap-1.5"><i data-lucide="square" class="w-3.5 h-3.5"></i> Insulating Sheet</span>
+                  <span class="text-[10px] text-slate-400 font-normal">Single Layer $\sigma / 2\epsilon_0$</span>
+                </button>
+
+                <button onclick="setCalcGeometry('sheet_conductor')" id="calc-geom-sheet_conductor" class="calc-geom-btn p-3 rounded-xl text-xs font-semibold text-left transition-all bg-slate-800/80 text-slate-400 border border-slate-700 flex flex-col gap-1">
+                  <span class="font-bold flex items-center gap-1.5"><i data-lucide="layers" class="w-3.5 h-3.5"></i> Conducting Surface</span>
+                  <span class="text-[10px] text-slate-400 font-normal">Boundary $E = \sigma / \epsilon_0$</span>
+                </button>
+
+                <button onclick="setCalcGeometry('point_charge')" id="calc-geom-point_charge" class="calc-geom-btn p-3 rounded-xl text-xs font-semibold text-left transition-all bg-slate-800/80 text-slate-400 border border-slate-700 flex flex-col gap-1">
+                  <span class="font-bold flex items-center gap-1.5"><i data-lucide="crosshair" class="w-3.5 h-3.5"></i> Point Charge</span>
+                  <span class="text-[10px] text-slate-400 font-normal">Coulomb $1/r^2$ Field</span>
+                </button>
+              </div>
+
+              <h3 class="text-sm font-bold text-white flex items-center gap-2 pt-2 border-t border-slate-800">
+                <i data-lucide="sliders" class="w-4 h-4 text-cyan-400"></i>
+                2. Parameters
+              </h3>
+
+              <!-- Input for Charge / Density -->
+              <div id="calc-source-input-group">
+                <div class="flex justify-between text-xs font-mono mb-1">
+                  <span id="calc-source-label" class="text-slate-300">Total Charge ($q$)</span>
+                  <span id="calc-source-display" class="text-amber-400 font-bold">+5.0 nC</span>
+                </div>
+                <input type="range" id="calc-source-slider" min="0.5" max="20" value="5.0" step="0.5" class="w-full" oninput="updateCalculator()" />
+              </div>
+
+              <!-- Input for Sphere Radius R (Conditional) -->
+              <div id="calc-radius-group">
+                <div class="flex justify-between text-xs font-mono mb-1">
+                  <span class="text-slate-300">Radius of Object ($R$)</span>
+                  <span id="calc-radius-display" class="text-purple-400 font-bold">1.50 m</span>
+                </div>
+                <input type="range" id="calc-radius-slider" min="0.5" max="3.0" value="1.5" step="0.1" class="w-full" oninput="updateCalculator()" />
+              </div>
+
+              <!-- Input for Observation Distance r -->
+              <div>
+                <div class="flex justify-between text-xs font-mono mb-1">
+                  <span class="text-slate-300">Probe Distance ($r$)</span>
+                  <span id="calc-probe-display" class="text-cyan-400 font-bold">1.00 m</span>
+                </div>
+                <input type="range" id="calc-probe-slider" min="0.05" max="5.0" value="1.0" step="0.05" class="w-full" oninput="updateCalculator()" />
+              </div>
+
+            </div>
+
+            <!-- Real-time Output Cards -->
+            <div class="grid grid-cols-2 gap-3">
+              <div class="p-4 rounded-xl bg-slate-900/90 border border-cyan-500/30">
+                <span class="text-[10px] font-mono uppercase text-slate-400 block">Electric Field ($E$)</span>
+                <span id="calc-out-e" class="text-lg lg:text-xl font-bold font-mono text-cyan-400 text-glow-cyan">13.31 N/C</span>
+                <span class="text-[10px] text-slate-500 block mt-0.5">$\text{V/m} \equiv \text{N/C}$</span>
+              </div>
+
+              <div class="p-4 rounded-xl bg-slate-900/90 border border-purple-500/30">
+                <span class="text-[10px] font-mono uppercase text-slate-400 block">Enclosed Charge ($q_{\text{enc}}$)</span>
+                <span id="calc-out-qenc" class="text-lg lg:text-xl font-bold font-mono text-purple-400">1.48 nC</span>
+                <span class="text-[10px] text-slate-500 block mt-0.5">Inside Gaussian envelope</span>
+              </div>
+
+              <div class="p-4 rounded-xl bg-slate-900/90 border border-emerald-500/30">
+                <span class="text-[10px] font-mono uppercase text-slate-400 block">Total Flux ($\Phi_e$)</span>
+                <span id="calc-out-flux" class="text-lg lg:text-xl font-bold font-mono text-emerald-400">167.3 N·m²/C</span>
+                <span class="text-[10px] text-slate-500 block mt-0.5">$\Phi = q_{\text{enc}} / \epsilon_0$</span>
+              </div>
+
+              <div class="p-4 rounded-xl bg-slate-900/90 border border-amber-500/30">
+                <span class="text-[10px] font-mono uppercase text-slate-400 block">Energy Density ($u_e$)</span>
+                <span id="calc-out-energy" class="text-lg lg:text-xl font-bold font-mono text-amber-400">0.78 nJ/m³</span>
+                <span class="text-[10px] text-slate-500 block mt-0.5">$u = \frac{1}{2}\epsilon_0 E^2$</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dynamic Graph Canvas (Col 7) -->
+          <div class="lg:col-span-7 space-y-4">
+            <div class="glass-panel p-5 rounded-2xl border border-slate-800">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                <div>
+                  <h3 class="text-base font-bold text-white flex items-center gap-2">
+                    <i data-lucide="line-chart" class="w-4 h-4 text-cyan-400"></i>
+                    Electric Field $E(r)$ vs Radial Distance $r$
+                  </h3>
+                  <p id="graph-subtitle" class="text-xs text-slate-400 font-mono">Solid Sphere: Linear rise $r < R$, Inverse-square fall $r > R$</p>
+                </div>
+                <div class="flex items-center gap-2 text-xs font-mono bg-slate-900 px-3 py-1 rounded-lg border border-slate-800">
+                  <span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span>
+                  <span class="text-slate-300">Current Probe Point</span>
+                </div>
+              </div>
+
+              <div class="relative h-[360px] w-full rounded-xl bg-slate-950/80 p-2 border border-slate-800">
+                <canvas id="field-chart"></canvas>
+              </div>
+
+              <!-- Key Formula Display Box -->
+              <div id="calc-formula-box" class="mt-4 p-3 rounded-xl bg-slate-900/90 border border-slate-800 text-xs font-mono text-center text-cyan-300">
+                $$E(r < R) = \frac{1}{4\pi\epsilon_0} \frac{q r}{R^3}, \quad E(r \ge R) = \frac{1}{4\pi\epsilon_0}\frac{q}{r^2}$$
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ========================================== -->
+      <!-- SECTION 5: CONCEPT MASTERY QUIZ           -->
+      <!-- ========================================== -->
+      <section id="sec-quiz" class="tab-content hidden space-y-6 max-w-4xl mx-auto">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-800">
+          <div>
+            <h2 class="text-2xl font-bold text-white flex items-center gap-2">
+              <i data-lucide="award" class="w-6 h-6 text-amber-400"></i>
+              Chapter 29: Conceptual Mastery Quiz
+            </h2>
+            <p class="text-xs text-slate-400 mt-1">Test your understanding of Gauss's Law, field superposition, and conductor principles.</p>
+          </div>
+          <!-- Score Badge -->
+          <div class="flex items-center gap-3 bg-slate-900/90 px-4 py-2 rounded-xl border border-amber-500/30">
+            <span class="text-xs font-mono text-slate-400">Score:</span>
+            <span id="quiz-score-badge" class="text-lg font-bold font-mono text-amber-400">0 / 6</span>
+          </div>
+        </div>
+
+        <div id="quiz-container" class="space-y-6">
+          <!-- Dynamically Rendered Questions -->
+        </div>
+
+        <div class="flex justify-center pt-4">
+          <button onclick="resetQuiz()" class="px-6 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-semibold text-sm flex items-center gap-2 border border-slate-700 shadow-lg">
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Reset Quiz
+          </button>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- JAVASCRIPT APPLICATION CODE -->
+  <script>
+    // ==========================================
+    // GLOBAL CONSTANTS & STATE
+    // ==========================================
+    const EPSILON_0 = 8.854187817e-12; // C^2 / (N m^2)
+    const K_COULOMB = 1 / (4 * Math.PI * EPSILON_0); // ~8.98755e9 N m^2 / C^2
+
+    const state = {
+      activeTab: 'concepts',
+      activeSim: 'sim-a',
+      wireframe: false,
+      autoRotate: false,
+      
+      // Sim A State
+      simA: {
+        fieldMode: 'charge', // 'charge' or 'uniform'
+        q: 5.0e-9, // +5 nC
+        rotY: 0,
+        density: 28,
+        mesh: null,
+        arrows: [],
+        particles: []
+      },
+
+      // Sim B State
+      simB: {
+        lambda: 2.0e-9, // 2 nC/m
+        r: 1.5,
+        h: 3.0,
+        cylinderMesh: null,
+        wireMesh: null,
+        fieldArrows: []
+      },
+
+      // Sim C State
+      simC: {
+        type: 'solid', // 'solid' or 'shell'
+        q: 5.0e-9,
+        R: 2.0,
+        r: 1.2,
+        sphereMesh: null,
+        gaussianMesh: null,
+        probeMarker: null
+      },
+
+      // Sim D State
+      simD: {
+        mode: 'conductor', // 'conductor' or 'insulator'
+        sigma: 10.0e-9, // 10 nC/m^2
+        thickness: 0.8,
+        slabMesh: null,
+        vectors: []
+      },
+
+      // 2D Mini Flux state
+      flux2D: {
+        theta: 0,
+        E: 100,
+        A: 1.0
+      },
+
+      // Calculator state
+      calc: {
+        geometry: 'solid_sphere',
+        sourceVal: 5.0, // nC, nC/m, or nC/m^2
+        R: 1.5,
+        r: 1.0
+      }
+    };
+
+    // ==========================================
+    // TAB SWITCHING SYSTEM
+    // ==========================================
+    function switchTab(tabId) {
+      state.activeTab = tabId;
+
+      // Update Nav buttons
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.remove('text-cyan-400', 'bg-cyan-950/40', 'border', 'border-cyan-500/30');
+        btn.classList.add('text-slate-400');
+      });
+      const activeNavBtn = document.getElementById(`nav-${tabId}`);
+      if (activeNavBtn) {
+        activeNavBtn.classList.remove('text-slate-400');
+        activeNavBtn.classList.add('text-cyan-400', 'bg-cyan-950/40', 'border', 'border-cyan-500/30');
+      }
+
+      // Show/Hide Sections
+      document.querySelectorAll('.tab-content').forEach(sec => {
+        sec.classList.add('hidden');
+      });
+      const activeSection = document.getElementById(`sec-${tabId}`);
+      if (activeSection) {
+        activeSection.classList.remove('hidden');
+      }
+
+      // Trigger MathJax re-render if needed
+      if (window.MathJax && window.MathJax.typesetPromise) {
+        window.MathJax.typesetPromise();
+      }
+
+      // Handle specific tab initializations
+      if (tabId === 'studio') {
+        setTimeout(() => {
+          onWindowResize();
+          updateActiveSimVisuals();
+        }, 100);
+      } else if (tabId === 'calculator') {
+        setTimeout(() => {
+          if (chartInstance) chartInstance.resize();
+          updateCalculator();
+        }, 100);
+      } else if (tabId === 'concepts') {
+        draw2DFluxCanvas();
+      }
+    }
+
+    // ==========================================
+    // 2D INTERACTIVE FLUX VISUALIZER
+    // ==========================================
+    function init2DFluxVisualizer() {
+      const thetaSlider = document.getElementById('flux-theta-slider');
+      const eSlider = document.getElementById('flux-e-slider');
+      const aSlider = document.getElementById('flux-a-slider');
+
+      thetaSlider.addEventListener('input', (e) => {
+        state.flux2D.theta = parseFloat(e.target.value);
+        update2DFlux();
+      });
+      eSlider.addEventListener('input', (e) => {
+        state.flux2D.E = parseFloat(e.target.value);
+        update2DFlux();
+      });
+      aSlider.addEventListener('input', (e) => {
+        state.flux2D.A = parseFloat(e.target.value);
+        update2DFlux();
+      });
+
+      window.addEventListener('resize', draw2DFluxCanvas);
+      update2DFlux();
+    }
+
+    function update2DFlux() {
+      const theta = state.flux2D.theta;
+      const rad = theta * Math.PI / 180;
+      const E = state.flux2D.E;
+      const A = state.flux2D.A;
+      const flux = E * A * Math.cos(rad);
+
+      // Update Labels
+      let angleDesc = `${theta}°`;
+      if (theta === 0) angleDesc += " (Parallel, Max +)";
+      else if (theta === 90) angleDesc += " (Perpendicular, Zero Flux)";
+      else if (theta === 180) angleDesc += " (Anti-parallel, Max -)";
+      else if (theta < 90) angleDesc += ` (cosθ = ${Math.cos(rad).toFixed(2)})`;
+      else angleDesc += ` (cosθ = ${Math.cos(rad).toFixed(2)})`;
+
+      document.getElementById('angle-val').textContent = angleDesc;
+      document.getElementById('flux-e-val').textContent = `${E} N/C`;
+      document.getElementById('flux-a-val').textContent = `${A.toFixed(1)} m²`;
+
+      const signStr = flux >= 0 ? `+${flux.toFixed(1)}` : `${flux.toFixed(1)}`;
+      document.getElementById('flux-live-val').textContent = `${signStr} N·m²/C`;
+      document.getElementById('flux-live-val').className = `text-xl font-bold font-mono ${flux > 0 ? 'text-cyan-400 text-glow-cyan' : flux < 0 ? 'text-rose-400 text-glow-rose' : 'text-amber-400'}`;
+
+      // Update Status box
+      const statusTitle = document.getElementById('flux-status-title');
+      const statusDesc = document.getElementById('flux-status-desc');
+      const statusBox = document.getElementById('flux-status-box');
+
+      if (theta < 85) {
+        statusBox.className = "p-3 rounded-lg bg-cyan-950/40 border border-cyan-500/30 text-xs";
+        statusTitle.textContent = "Positive Outward Flux (0° ≤ θ < 90°)";
+        statusDesc.textContent = `Electric field vectors are perpendicular to the plane and parallel to the area vector normal (θ = 0°, cosθ = +1). All lines pass outwards.`;
+      } else if (theta >= 85 && theta <= 95) {
+        statusBox.className = "p-3 rounded-lg bg-amber-950/40 border border-amber-500/30 text-xs";
+        statusTitle.textContent = "Zero Net Flux (θ ≈ 90°)";
+        statusDesc.textContent = `Field lines skim tangentially across the surface without penetrating it. E ⊥ A implies Φ = 0.`;
+      } else {
+        statusBox.className = "p-3 rounded-lg bg-rose-950/40 border border-rose-500/30 text-xs";
+        statusTitle.textContent = "Negative Inward Flux (90° < θ ≤ 180°)";
+        statusDesc.textContent = `Field lines point into the surface opposite to the outward unit normal n̂. E · dA < 0.`;
+      }
+
+      draw2DFluxCanvas();
+    }
+
+    function draw2DFluxCanvas() {
+      const canvas = document.getElementById('flux-2d-canvas');
+      if (!canvas) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      canvas.width = rect.width * window.devicePixelRatio || 600;
+      canvas.height = rect.height * window.devicePixelRatio || 288;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+
+      const w = rect.width;
+      const h = rect.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const cx = w / 2;
+      const cy = h / 2;
+      const thetaRad = state.flux2D.theta * Math.PI / 180;
+
+      // 1. Draw Background Grid
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 1;
+      const gridSize = 30;
+      for (let x = 0; x < w; x += gridSize) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, h);
+        ctx.stroke();
+      }
+      for (let y = 0; y < h; y += gridSize) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+        ctx.stroke();
+      }
+
+      // 2. Draw Uniform E Field Lines (Horizontal Cyan Arrows from Left to Right)
+      const numLines = 9;
+      const lineSpacing = h / (numLines + 1);
+      ctx.strokeStyle = 'rgba(0, 242, 254, 0.45)';
+      ctx.lineWidth = 2;
+
+      for (let i = 1; i <= numLines; i++) {
+        const y = i * lineSpacing;
+        ctx.beginPath();
+        ctx.moveTo(30, y);
+        ctx.lineTo(w - 40, y);
+        ctx.stroke();
+
+        // Arrowhead
+        ctx.fillStyle = '#00f2fe';
+        ctx.beginPath();
+        ctx.moveTo(w - 30, y);
+        ctx.lineTo(w - 42, y - 5);
+        ctx.lineTo(w - 42, y + 5);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // 3. Draw Rotatable Surface Plate
+      const plateLength = 140 * (state.flux2D.A / 1.5);
+      const planeAngle = thetaRad + Math.PI / 2;
+
+      const p1x = cx - (plateLength / 2) * Math.cos(planeAngle);
+      const p1y = cy - (plateLength / 2) * Math.sin(planeAngle);
+      const p2x = cx + (plateLength / 2) * Math.cos(planeAngle);
+      const p2y = cy + (plateLength / 2) * Math.sin(planeAngle);
+
+      // Plate glow & line
+      ctx.strokeStyle = '#a855f7';
+      ctx.lineWidth = 8;
+      ctx.lineCap = 'round';
+      ctx.shadowColor = '#a855f7';
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.moveTo(p1x, p1y);
+      ctx.lineTo(p2x, p2y);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // 4. Draw Area Vector Normal (Emerald Green Arrow) from center
+      const normalLength = 80;
+      const nx = cx + normalLength * Math.cos(thetaRad);
+      const ny = cy + normalLength * Math.sin(thetaRad);
+
+      ctx.strokeStyle = '#10b981';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(nx, ny);
+      ctx.stroke();
+
+      // Normal Arrowhead
+      const arrowHeadSize = 10;
+      const normAngle = thetaRad;
+      ctx.fillStyle = '#10b981';
+      ctx.beginPath();
+      ctx.moveTo(nx, ny);
+      ctx.lineTo(
+        nx - arrowHeadSize * Math.cos(normAngle - Math.PI / 6),
+        ny - arrowHeadSize * Math.sin(normAngle - Math.PI / 6)
+      );
+      ctx.lineTo(
+        nx - arrowHeadSize * Math.cos(normAngle + Math.PI / 6),
+        ny - arrowHeadSize * Math.sin(normAngle + Math.PI / 6)
+      );
+      ctx.closePath();
+      ctx.fill();
+
+      // Label Normal
+      ctx.font = 'bold 12px Fira Code, monospace';
+      ctx.fillStyle = '#34d399';
+      ctx.fillText('dA (n̂)', nx + 8, ny + 4);
+
+      // 5. Draw Angle Arc between E (+X axis) and Normal
+      if (state.flux2D.theta > 2) {
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.arc(cx, cy, 35, 0, thetaRad, false);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Theta label
+        const midAngle = thetaRad / 2;
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillText(`θ = ${Math.round(state.flux2D.theta)}°`, cx + 45 * Math.cos(midAngle), cy + 45 * Math.sin(midAngle));
+      }
+    }
+
+    // ==========================================
+    // THREE.JS 3D PHYSICS SIMULATION ENGINE
+    // ==========================================
+    let scene, camera, renderer, controls;
+    let animId = null;
+    let simGroup = null;
+
+    function initThreeJS() {
+      const container = document.getElementById('threejs-container');
+      if (!container) return;
+
+      const width = container.clientWidth;
+      const height = container.clientHeight;
+
+      // 1. Scene
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x080c16);
+      scene.fog = new THREE.FogExp2(0x080c16, 0.04);
+
+      // 2. Camera
+      camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
+      camera.position.set(6, 4, 7);
+
+      // 3. Renderer
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      container.appendChild(renderer.domElement);
+
+      // 4. Orbit Controls
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.05;
+      controls.maxDistance = 30;
+      controls.minDistance = 2;
+
+      // 5. Lighting
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
+      scene.add(ambientLight);
+
+      const dirLight1 = new THREE.DirectionalLight(0x00f2fe, 1.2);
+      dirLight1.position.set(10, 15, 10);
+      scene.add(dirLight1);
+
+      const dirLight2 = new THREE.DirectionalLight(0xa855f7, 0.8);
+      dirLight2.position.set(-10, -10, -10);
+      scene.add(dirLight2);
+
+      // 6. Subtle Grid Helper
+      const grid = new THREE.GridHelper(20, 20, 0x1e293b, 0x0f172a);
+      grid.position.y = -3;
+      scene.add(grid);
+
+      // Simulation Object Group
+      simGroup = new THREE.Group();
+      scene.add(simGroup);
+
+      // Window resize handler
+      window.addEventListener('resize', onWindowResize);
+
+      // Build Initial Simulation
+      buildSimA();
+
+      // Start Animation Loop
+      animate();
+    }
+
+    function onWindowResize() {
+      const container = document.getElementById('threejs-container');
+      if (!container || !renderer || !camera) return;
+      const width = container.clientWidth;
+      const height = container.clientHeight;
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      renderer.setSize(width, height);
+    }
+
+    function resetCamera(preset) {
+      if (!camera || !controls) return;
+      if (preset === 'iso') {
+        camera.position.set(6, 4, 7);
+      } else if (preset === 'front') {
+        camera.position.set(0, 0, 9);
+      } else if (preset === 'top') {
+        camera.position.set(0, 10, 0.01);
+      }
+      controls.target.set(0, 0, 0);
+      controls.update();
+    }
+
+    function toggleWireframe() {
+      state.wireframe = !state.wireframe;
+      const btn = document.getElementById('wireframe-btn');
+      if (state.wireframe) {
+        btn.classList.add('bg-cyan-600', 'text-white');
+      } else {
+        btn.classList.remove('bg-cyan-600', 'text-white');
+      }
+      simGroup.traverse((child) => {
+        if (child.isMesh && child.material) {
+          if (Array.isArray(child.material)) {
+            child.material.forEach(m => m.wireframe = state.wireframe);
+          } else {
+            child.material.wireframe = state.wireframe;
+          }
+        }
+      });
+    }
+
+    function toggleAutoRotate() {
+      state.autoRotate = !state.autoRotate;
+      controls.autoRotate = state.autoRotate;
+      controls.autoRotateSpeed = 2.0;
+      const btn = document.getElementById('rotate-btn');
+      if (state.autoRotate) {
+        btn.classList.add('bg-purple-600', 'text-white');
+      } else {
+        btn.classList.remove('bg-purple-600', 'text-white');
+      }
+    }
+
+    function clearSimGroup() {
+      while (simGroup.children.length > 0) {
+        const obj = simGroup.children[0];
+        simGroup.remove(obj);
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) {
+          if (Array.isArray(obj.material)) obj.material.forEach(m => m.dispose());
+          else obj.material.dispose();
+        }
+      }
+    }
+
+    function switchSim(simId) {
+      state.activeSim = simId;
+
+      // Update button styling
+      document.querySelectorAll('.sim-tab-btn').forEach(btn => {
+        btn.classList.remove('bg-cyan-500/20', 'text-cyan-300', 'border', 'border-cyan-500/40');
+        btn.classList.add('text-slate-400');
+      });
+      const activeBtn = document.getElementById(`sim-btn-${simId.split('-')[1]}`);
+      if (activeBtn) {
+        activeBtn.classList.remove('text-slate-400');
+        activeBtn.classList.add('bg-cyan-500/20', 'text-cyan-300', 'border', 'border-cyan-500/40');
+      }
+
+      // Show matching control panel
+      document.querySelectorAll('.sim-ctrl-panel').forEach(p => p.classList.add('hidden'));
+      const activeCtrl = document.getElementById(`controls-${simId}`);
+      if (activeCtrl) activeCtrl.classList.remove('hidden');
+
+      // Rebuild 3D Scene
+      clearSimGroup();
+      if (simId === 'sim-a') buildSimA();
+      else if (simId === 'sim-b') buildSimB();
+      else if (simId === 'sim-c') buildSimC();
+      else if (simId === 'sim-d') buildSimD();
+    }
+
+    function createVectorArrow(origin, dir, length, colorHex, headLength = 0.25, headWidth = 0.12) {
+      const arrow = new THREE.ArrowHelper(dir.clone().normalize(), origin, Math.max(length, 0.05), colorHex, headLength, headWidth);
+      return arrow;
+    }
+
+    // ==========================================
+    // SIMULATION A: ARBITRARY CLOSED SURFACE
+    // ==========================================
+    function buildSimA() {
+      clearSimGroup();
+      document.getElementById('hud-title').textContent = "Simulation A: Arbitrary Closed Gaussian Surface";
+
+      // 1. Create Irregular Deformed Sphere (Gaussian Surface)
+      const geom = new THREE.SphereGeometry(1.8, state.simA.density, state.simA.density);
+      const posAttr = geom.attributes.position;
+      
+      for (let i = 0; i < posAttr.count; i++) {
+        const v = new THREE.Vector3().fromBufferAttribute(posAttr, i);
+        const noise = 1.0 + 0.22 * Math.sin(3 * v.x) * Math.cos(2 * v.y) + 0.15 * Math.sin(4 * v.z);
+        v.multiplyScalar(noise);
+        posAttr.setXYZ(i, v.x, v.y, v.z);
+      }
+      geom.computeVertexNormals();
+
+      const mat = new THREE.MeshPhysicalMaterial({
+        color: 0xa855f7,
+        transparent: true,
+        opacity: 0.35,
+        roughness: 0.2,
+        metalness: 0.1,
+        transmission: 0.6,
+        ior: 1.2,
+        wireframe: state.wireframe,
+        side: THREE.DoubleSide
+      });
+      const surfaceMesh = new THREE.Mesh(geom, mat);
+      surfaceMesh.rotation.y = state.simA.rotY * Math.PI / 180;
+      simGroup.add(surfaceMesh);
+      state.simA.mesh = surfaceMesh;
+
+      // 2. Add Center Point Charge if in Charge mode
+      if (state.simA.fieldMode === 'charge') {
+        const isPos = state.simA.q >= 0;
+        const chargeColor = isPos ? 0xf59e0b : 0xf43f5e;
+        const chargeGeom = new THREE.SphereGeometry(0.22, 16, 16);
+        const chargeMat = new THREE.MeshStandardMaterial({
+          color: chargeColor,
+          emissive: chargeColor,
+          emissiveIntensity: 0.8
+        });
+        const chargeMesh = new THREE.Mesh(chargeGeom, chargeMat);
+        simGroup.add(chargeMesh);
+
+        const pLight = new THREE.PointLight(chargeColor, 2, 8);
+        chargeMesh.add(pLight);
+      }
+
+      // 3. Create Sampled Surface Normal & Field Vector Pairs
+      const sampledNormals = [];
+      const sampledPositions = [];
+      const step = Math.max(1, Math.floor(posAttr.count / 36));
+
+      for (let i = 0; i < posAttr.count; i += step) {
+        const p = new THREE.Vector3().fromBufferAttribute(posAttr, i);
+        p.applyAxisAngle(new THREE.Vector3(0, 1, 0), state.simA.rotY * Math.PI / 180);
+        const n = new THREE.Vector3().fromBufferAttribute(geom.attributes.normal, i);
+        n.applyAxisAngle(new THREE.Vector3(0, 1, 0), state.simA.rotY * Math.PI / 180).normalize();
+
+        sampledPositions.push(p);
+        sampledNormals.push(n);
+
+        // Area Vector dA (Emerald Green)
+        const daArrow = createVectorArrow(p, n, 0.45, 0x10b981, 0.15, 0.08);
+        simGroup.add(daArrow);
+
+        // Field Vector E at that point
+        let E_vec = new THREE.Vector3();
+        if (state.simA.fieldMode === 'charge') {
+          const sign = state.simA.q >= 0 ? 1 : -1;
+          E_vec = p.clone().normalize().multiplyScalar(sign);
+        } else {
+          E_vec = new THREE.Vector3(1, 0, 0);
+        }
+
+        // Color coding by dot product sign: E . dA
+        const dot = E_vec.dot(n);
+        let arrowColor = 0x00f2fe; // Outward (positive) -> Cyan
+        if (dot < -0.05) arrowColor = 0xf43f5e; // Inward (negative) -> Rose
+        else if (Math.abs(dot) <= 0.05) arrowColor = 0xf59e0b; // Tangential -> Amber
+
+        const eArrow = createVectorArrow(p, E_vec, 0.7, arrowColor, 0.2, 0.1);
+        simGroup.add(eArrow);
+      }
+
+      updateSimAHUD();
+    }
+
+    function updateSimAHUD() {
+      const isCharge = state.simA.fieldMode === 'charge';
+      const q = state.simA.q;
+      const flux = isCharge ? (q / EPSILON_0) : 0;
+
+      document.getElementById('hud-stats').innerHTML = `
+        <div class="flex justify-between"><span class="text-slate-400">Mode:</span> <span class="text-white">${isCharge ? 'Internal Point Charge' : 'Uniform External Field'}</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">Enclosed Charge (q_enc):</span> <span class="${q >= 0 ? 'text-amber-400' : 'text-rose-400'} font-bold">${isCharge ? (q * 1e9).toFixed(1) + ' nC' : '0.0 nC'}</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">Net Electric Flux (Φ_e):</span> <span class="text-cyan-400 font-bold">${flux.toExponential(2)} N·m²/C</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">Gauss Statement:</span> <span class="text-purple-300">∮ E·dA = q / ε₀</span></div>
+      `;
+
+      document.getElementById('scene-legend').innerHTML = `
+        <div class="flex items-center gap-1.5"><div class="w-2.5 h-2.5 rounded-full bg-cyan-400"></div><span class="text-cyan-400">Outward Flux (+Φ)</span></div>
+        <div class="flex items-center gap-1.5"><div class="w-2.5 h-2.5 rounded-full bg-rose-500"></div><span class="text-rose-400">Inward Flux (-Φ)</span></div>
+        <div class="flex items-center gap-1.5"><div class="w-2.5 h-2.5 rounded-full bg-emerald-500"></div><span class="text-emerald-400">Area Vector dA</span></div>
+        <div class="flex items-center gap-1.5"><div class="w-2.5 h-2.5 rounded-full bg-purple-500"></div><span class="text-purple-300">Gaussian Surface</span></div>
+      `;
+    }
+
+    function setSimAField(mode) {
+      state.simA.fieldMode = mode;
+      const btnC = document.getElementById('btn-sima-charge');
+      const btnU = document.getElementById('btn-sima-uniform');
+      if (mode === 'charge') {
+        btnC.className = "px-2.5 py-2 rounded-lg text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40";
+        btnU.className = "px-2.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 text-slate-400 border border-slate-700";
+      } else {
+        btnU.className = "px-2.5 py-2 rounded-lg text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40";
+        btnC.className = "px-2.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 text-slate-400 border border-slate-700";
+      }
+      buildSimA();
+    }
+
+    // ==========================================
+    // SIMULATION B: INFINITE LINE OF CHARGE
+    // ==========================================
+    function buildSimB() {
+      clearSimGroup();
+      document.getElementById('hud-title').textContent = "Simulation B: Infinite Line of Charge & Cylindrical Gaussian Surface";
+
+      const lambda = state.simB.lambda;
+      const r = state.simB.r;
+      const h = state.simB.h;
+
+      // 1. Infinite Charged Wire along Y-axis
+      const wireGeom = new THREE.CylinderGeometry(0.06, 0.06, 12, 16);
+      const wireMat = new THREE.MeshStandardMaterial({
+        color: 0xf59e0b,
+        emissive: 0xf59e0b,
+        emissiveIntensity: 0.9
+      });
+      const wireMesh = new THREE.Mesh(wireGeom, wireMat);
+      simGroup.add(wireMesh);
+
+      for (let y = -5; y <= 5; y += 0.8) {
+        const bead = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 10), new THREE.MeshBasicMaterial({ color: 0xfffbeb }));
+        bead.position.set(0, y, 0);
+        wireMesh.add(bead);
+      }
+
+      // 2. Cylindrical Gaussian Surface
+      const cylGeom = new THREE.CylinderGeometry(r, r, h, 32, 1, true);
+      const cylMat = new THREE.MeshPhysicalMaterial({
+        color: 0xa855f7,
+        transparent: true,
+        opacity: 0.35,
+        roughness: 0.3,
+        transmission: 0.5,
+        wireframe: state.wireframe,
+        side: THREE.DoubleSide
+      });
+      const cylMesh = new THREE.Mesh(cylGeom, cylMat);
+      simGroup.add(cylMesh);
+
+      // Top Endcap S1
+      const capTopGeom = new THREE.CircleGeometry(r, 32);
+      const capTopMat = new THREE.MeshStandardMaterial({
+        color: 0x8b5cf6,
+        transparent: true,
+        opacity: 0.45,
+        side: THREE.DoubleSide
+      });
+      const capTop = new THREE.Mesh(capTopGeom, capTopMat);
+      capTop.rotation.x = Math.PI / 2;
+      capTop.position.y = h / 2;
+      simGroup.add(capTop);
+
+      const topNormal = createVectorArrow(new THREE.Vector3(0, h / 2, 0), new THREE.Vector3(0, 1, 0), 0.8, 0x10b981);
+      simGroup.add(topNormal);
+
+      // Bottom Endcap S2
+      const capBot = new THREE.Mesh(capTopGeom, capTopMat);
+      capBot.rotation.x = -Math.PI / 2;
+      capBot.position.y = -h / 2;
+      simGroup.add(capBot);
+
+      const botNormal = createVectorArrow(new THREE.Vector3(0, -h / 2, 0), new THREE.Vector3(0, -1, 0), 0.8, 0x10b981);
+      simGroup.add(botNormal);
+
+      // 3. Radial Electric Field Vector Rings Piercing S3
+      const ringHeights = [-h * 0.3, 0, h * 0.3];
+      const vectorsPerRing = 12;
+
+      ringHeights.forEach(y => {
+        for (let i = 0; i < vectorsPerRing; i++) {
+          const angle = (i / vectorsPerRing) * Math.PI * 2;
+          const dir = new THREE.Vector3(Math.cos(angle), 0, Math.sin(angle));
+          const originOnSurface = dir.clone().multiplyScalar(r).setY(y);
+
+          const arrowLen = 1.0;
+          const arrow = createVectorArrow(originOnSurface, dir, arrowLen, 0x00f2fe, 0.25, 0.12);
+          simGroup.add(arrow);
+
+          const daArrow = createVectorArrow(originOnSurface, dir, 0.45, 0x10b981, 0.12, 0.06);
+          simGroup.add(daArrow);
+        }
+      });
+
+      // Update HUD
+      const q_enc = lambda * h;
+      const E_at_r = lambda / (2 * Math.PI * EPSILON_0 * r);
+      const totalFlux = q_enc / EPSILON_0;
+      document.getElementById('simb-s3-flux').textContent = `${totalFlux.toFixed(1)} N·m²/C`;
+
+      document.getElementById('hud-stats').innerHTML = `
+        <div class="flex justify-between"><span class="text-slate-400">Linear Density (λ):</span> <span class="text-amber-400 font-bold">${(lambda * 1e9).toFixed(2)} nC/m</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">Gaussian Radius (r):</span> <span class="text-cyan-400 font-bold">${r.toFixed(2)} m</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">Enclosed Charge (q_enc = λh):</span> <span class="text-purple-300 font-bold">${(q_enc * 1e9).toFixed(2)} nC</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">Electric Field E(r):</span> <span class="text-cyan-300 font-bold">${E_at_r.toFixed(2)} N/C</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">Endcaps Flux (S1, S2):</span> <span class="text-slate-300 font-bold">0.0 (θ = 90°)</span></div>
+      `;
+
+      document.getElementById('scene-legend').innerHTML = `
+        <div class="flex items-center gap-1.5"><div class="w-2.5 h-2.5 rounded-full bg-amber-400"></div><span class="text-amber-400">Charged Wire (λ)</span></div>
+        <div class="flex items-center gap-1.5"><div class="w-2.5 h-2.5 rounded-full bg-cyan-400"></div><span class="text-cyan-400">Radial Field E</span></div>
+        <div class="flex items-center gap-1.5"><div class="w-2.5 h-2.5 rounded-full bg-emerald-500"></div><span class="text-emerald-400">Area Vector dA</span></div>
+        <div class="flex items-center gap-1.5"><div class="w-2.5 h-2.5 rounded-full bg-purple-500"></div><span class="text-purple-300">Cylindrical Surface</span></div>
+      `;
+    }
+
+    // ==========================================
+    // SIMULATION C: SPHERICAL CHARGE (SHELL VS SOLID)
+    // ==========================================
+    function buildSimC() {
+      clearSimGroup();
+      document.getElementById('hud-title').textContent = "Simulation C: Spherical Charge Distribution";
+
+      const type = state.simC.type;
+      const q = state.simC.q;
+      const R = state.simC.R;
+      const r = state.simC.r;
+
+      // 1. Charge Distribution Object
+      let chargeSphere;
+      if (type === 'solid') {
+        const solidGeom = new THREE.SphereGeometry(R, 32, 32);
+        const solidMat = new THREE.MeshStandardMaterial({
+          color: 0xf59e0b,
+          transparent: true,
+          opacity: 0.45,
+          roughness: 0.4,
+          wireframe: state.wireframe
+        });
+        chargeSphere = new THREE.Mesh(solidGeom, solidMat);
+
+        for (let i = 0; i < 45; i++) {
+          const pt = new THREE.Vector3(
+            (Math.random() - 0.5) * 2,
+            (Math.random() - 0.5) * 2,
+            (Math.random() - 0.5) * 2
+          ).normalize().multiplyScalar(Math.random() * (R * 0.92));
+          const pMesh = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+          pMesh.position.copy(pt);
+          chargeSphere.add(pMesh);
+        }
+      } else {
+        const shellGeom = new THREE.SphereGeometry(R, 32, 32);
+        const shellMat = new THREE.MeshStandardMaterial({
+          color: 0xf59e0b,
+          transparent: true,
+          opacity: 0.25,
+          wireframe: true
+        });
+        chargeSphere = new THREE.Mesh(shellGeom, shellMat);
+
+        for (let i = 0; i < 60; i++) {
+          const pt = new THREE.Vector3(
+            (Math.random() - 0.5) * 2,
+            (Math.random() - 0.5) * 2,
+            (Math.random() - 0.5) * 2
+          ).normalize().multiplyScalar(R);
+          const pMesh = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfbbf24 }));
+          pMesh.position.copy(pt);
+          chargeSphere.add(pMesh);
+        }
+      }
+      simGroup.add(chargeSphere);
+
+      // 2. Gaussian Spherical Probe
+      const gaussGeom = new THREE.SphereGeometry(r, 28, 28);
+      const gaussMat = new THREE.MeshPhysicalMaterial({
+        color: 0xa855f7,
+        transparent: true,
+        opacity: 0.35,
+        transmission: 0.7,
+        roughness: 0.2,
+        side: THREE.DoubleSide
+      });
+      const gaussMesh = new THREE.Mesh(gaussGeom, gaussMat);
+      simGroup.add(gaussMesh);
+
+      // 3. Calculate Physics Quantities
+      let q_enc = 0;
+      let E_val = 0;
+      let regimeText = "";
+      let regimeDesc = "";
+
+      if (type === 'shell') {
+        if (r < R) {
+          q_enc = 0;
+          E_val = 0;
+          regimeText = "Inside Spherical Shell (r < R): E = 0";
+          regimeDesc = "Gaussian surface encloses NO charge (q_enc = 0). The electric field is identically zero everywhere inside (Electrostatic Shielding).";
+        } else {
+          q_enc = q;
+          E_val = (K_COULOMB * q) / (r * r);
+          regimeText = "Outside Spherical Shell (r ≥ R): E ∝ 1/r²";
+          regimeDesc = "Encloses all charge q. Field behaves exactly as a point charge concentrated at the center.";
+        }
+      } else {
+        if (r < R) {
+          q_enc = q * Math.pow(r / R, 3);
+          E_val = (K_COULOMB * q * r) / Math.pow(R, 3);
+          regimeText = "Inside Solid Sphere (r < R): Linear E ∝ r";
+          regimeDesc = `Enclosed charge grows as q' = q(r/R)³ = ${(q_enc * 1e9).toFixed(2)} nC. Electric field increases linearly with radial distance.`;
+        } else {
+          q_enc = q;
+          E_val = (K_COULOMB * q) / (r * r);
+          regimeText = "Outside Solid Sphere (r ≥ R): Inverse Square E ∝ 1/r²";
+          regimeDesc = "Encloses full charge q. Field falls off as 1/r² identical to an isolated point charge.";
+        }
+      }
+
+      document.getElementById('simc-regime-title').innerHTML = `<i data-lucide="arrow-right" class="w-3.5 h-3.5"></i> ${regimeText}`;
+      document.getElementById('simc-regime-desc').textContent = regimeDesc;
+      lucide.createIcons();
+
+      // 4. Draw Radial Field Vectors
+      const numProbeVectors = 14;
+      for (let i = 0; i < numProbeVectors; i++) {
+        const phi = Math.acos(-1 + (2 * i) / numProbeVectors);
+        const theta = Math.sqrt(numProbeVectors * Math.PI) * phi;
+        const dir = new THREE.Vector3(
+          Math.cos(theta) * Math.sin(phi),
+          Math.sin(theta) * Math.sin(phi),
+          Math.cos(phi)
+        );
+        const origin = dir.clone().multiplyScalar(r);
+
+        if (E_val > 0.01) {
+          const arrowLen = Math.min(Math.max((E_val / 20) * 1.5, 0.4), 2.2);
+          const arrow = createVectorArrow(origin, dir, arrowLen, 0x00f2fe, 0.25, 0.12);
+          simGroup.add(arrow);
+        }
+      }
+
+      // Update HUD
+      document.getElementById('hud-stats').innerHTML = `
+        <div class="flex justify-between"><span class="text-slate-400">Object Type:</span> <span class="text-amber-400 font-bold">${type === 'solid' ? 'Uniform Solid Sphere' : 'Thin Spherical Shell'}</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">Sphere Radius (R):</span> <span class="text-white font-bold">${R.toFixed(2)} m</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">Probe Radius (r):</span> <span class="text-purple-400 font-bold">${r.toFixed(2)} m (${r < R ? 'r < R' : 'r ≥ R'})</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">Enclosed Charge (q_enc):</span> <span class="text-amber-300 font-bold">${(q_enc * 1e9).toFixed(2)} nC</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">Electric Field E(r):</span> <span class="text-cyan-400 font-bold">${E_val.toFixed(2)} N/C</span></div>
+      `;
+
+      document.getElementById('scene-legend').innerHTML = `
+        <div class="flex items-center gap-1.5"><div class="w-2.5 h-2.5 rounded-full bg-amber-400"></div><span class="text-amber-400">Charge Distribution (R)</span></div>
+        <div class="flex items-center gap-1.5"><div class="w-2.5 h-2.5 rounded-full bg-purple-500"></div><span class="text-purple-300">Gaussian Probe (r)</span></div>
+        <div class="flex items-center gap-1.5"><div class="w-2.5 h-2.5 rounded-full bg-cyan-400"></div><span class="text-cyan-400">Electric Field E(r)</span></div>
+      `;
+    }
+
+    function setSimCSphereType(type) {
+      state.simC.type = type;
+      const btnSolid = document.getElementById('btn-simc-solid');
+      const btnShell = document.getElementById('btn-simc-shell');
+      if (type === 'solid') {
+        btnSolid.className = "px-2 py-2 rounded-lg text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40";
+        btnShell.className = "px-2 py-2 rounded-lg text-xs font-semibold bg-slate-800 text-slate-400 border border-slate-700";
+      } else {
+        btnShell.className = "px-2 py-2 rounded-lg text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40";
+        btnSolid.className = "px-2 py-2 rounded-lg text-xs font-semibold bg-slate-800 text-slate-400 border border-slate-700";
+      }
+      buildSimC();
+    }
+
+    // ==========================================
+    // SIMULATION D: CONDUCTING VS INSULATING SHEET
+    // ==========================================
+    function buildSimD() {
+      clearSimGroup();
+      document.getElementById('hud-title').textContent = "Simulation D: Conducting Sheet vs Insulating Sheet Superposition";
+
+      const mode = state.simD.mode;
+      const sigma = state.simD.sigma;
+      const thickness = state.simD.thickness;
+
+      const slabWidth = 5.0;
+      const slabHeight = 4.0;
+
+      if (mode === 'conductor') {
+        // 3D Conducting Slab
+        const slabGeom = new THREE.BoxGeometry(thickness, slabHeight, slabWidth);
+        const slabMat = new THREE.MeshStandardMaterial({
+          color: 0x334155,
+          metalness: 0.85,
+          roughness: 0.25,
+          transparent: true,
+          opacity: 0.85,
+          wireframe: state.wireframe
+        });
+        const slab = new THREE.Mesh(slabGeom, slabMat);
+        simGroup.add(slab);
+
+        // Left Charged Face (+ charges)
+        const halfT = thickness / 2;
+        for (let y = -1.5; y <= 1.5; y += 0.8) {
+          for (let z = -2.0; z <= 2.0; z += 0.8) {
+            const beadL = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), new THREE.MeshBasicMaterial({ color: 0xf59e0b }));
+            beadL.position.set(-halfT - 0.04, y, z);
+            simGroup.add(beadL);
+
+            const beadR = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), new THREE.MeshBasicMaterial({ color: 0xf59e0b }));
+            beadR.position.set(halfT + 0.04, y, z);
+            simGroup.add(beadR);
+          }
+        }
+
+        for (let y = -1.2; y <= 1.2; y += 1.2) {
+          const pA = new THREE.Vector3(-halfT - 0.8, y, 0);
+          const arrowA = createVectorArrow(pA, new THREE.Vector3(-1, 0, 0), 1.4, 0x00f2fe, 0.3, 0.15);
+          simGroup.add(arrowA);
+
+          const pC = new THREE.Vector3(halfT + 0.8, y, 0);
+          const arrowC = createVectorArrow(pC, new THREE.Vector3(1, 0, 0), 1.4, 0x00f2fe, 0.3, 0.15);
+          simGroup.add(arrowC);
+
+          const pB = new THREE.Vector3(0, y, 0);
+          const arrowBL = createVectorArrow(pB, new THREE.Vector3(-1, 0, 0), 0.3, 0xf43f5e, 0.1, 0.05);
+          const arrowBR = createVectorArrow(pB, new THREE.Vector3(1, 0, 0), 0.3, 0x10b981, 0.1, 0.05);
+          simGroup.add(arrowBL);
+          simGroup.add(arrowBR);
+        }
+
+        const E_out = sigma / EPSILON_0;
+        document.getElementById('simd-field-a').textContent = `E = σ/ε₀ (${E_out.toFixed(1)} N/C ←)`;
+        document.getElementById('simd-field-b').textContent = `E = 0 (Internal Shielding)`;
+        document.getElementById('simd-field-c').textContent = `E = σ/ε₀ (${E_out.toFixed(1)} N/C →)`;
+
+        document.getElementById('hud-stats').innerHTML = `
+          <div class="flex justify-between"><span class="text-slate-400">Sheet Model:</span> <span class="text-white font-bold">Conducting Slab (Two Faces)</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">Surface Density (σ):</span> <span class="text-amber-400 font-bold">${(sigma * 1e9).toFixed(1)} nC/m²</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">Region A / C (Exterior):</span> <span class="text-cyan-400 font-bold">E = σ/ε₀ = ${E_out.toFixed(1)} N/C</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">Region B (Conductor Interior):</span> <span class="text-emerald-400 font-bold">E = 0 (E_L - E_R = 0)</span></div>
+        `;
+      } else {
+        const sheetGeom = new THREE.BoxGeometry(0.04, slabHeight, slabWidth);
+        const sheetMat = new THREE.MeshStandardMaterial({
+          color: 0x0284c7,
+          transparent: true,
+          opacity: 0.5,
+          roughness: 0.3
+        });
+        const sheet = new THREE.Mesh(sheetGeom, sheetMat);
+        simGroup.add(sheet);
+
+        for (let y = -1.5; y <= 1.5; y += 0.8) {
+          for (let z = -2.0; z <= 2.0; z += 0.8) {
+            const bead = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), new THREE.MeshBasicMaterial({ color: 0xf59e0b }));
+            bead.position.set(0, y, z);
+            simGroup.add(bead);
+          }
+        }
+
+        for (let y = -1.2; y <= 1.2; y += 1.2) {
+          const arrowA = createVectorArrow(new THREE.Vector3(-0.4, y, 0), new THREE.Vector3(-1, 0, 0), 0.8, 0x00f2fe, 0.25, 0.12);
+          const arrowC = createVectorArrow(new THREE.Vector3(0.4, y, 0), new THREE.Vector3(1, 0, 0), 0.8, 0x00f2fe, 0.25, 0.12);
+          simGroup.add(arrowA);
+          simGroup.add(arrowC);
+        }
+
+        const E_ins = sigma / (2 * EPSILON_0);
+        document.getElementById('simd-field-a').textContent = `E = σ/2ε₀ (${E_ins.toFixed(1)} N/C ←)`;
+        document.getElementById('simd-field-b').textContent = `N/A (Zero thickness)`;
+        document.getElementById('simd-field-c').textContent = `E = σ/2ε₀ (${E_ins.toFixed(1)} N/C →)`;
+
+        document.getElementById('hud-stats').innerHTML = `
+          <div class="flex justify-between"><span class="text-slate-400">Sheet Model:</span> <span class="text-white font-bold">Plastic Insulating Sheet</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">Surface Density (σ):</span> <span class="text-amber-400 font-bold">${(sigma * 1e9).toFixed(1)} nC/m²</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">Field Both Sides:</span> <span class="text-cyan-400 font-bold">E = σ/(2ε₀) = ${E_ins.toFixed(1)} N/C</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">Ratio to Conductor:</span> <span class="text-purple-300 font-bold">E_insulator = 1/2 E_conductor</span></div>
+        `;
+      }
+
+      document.getElementById('scene-legend').innerHTML = `
+        <div class="flex items-center gap-1.5"><div class="w-2.5 h-2.5 rounded-full bg-amber-400"></div><span class="text-amber-400">Surface Charges (σ)</span></div>
+        <div class="flex items-center gap-1.5"><div class="w-2.5 h-2.5 rounded-full bg-cyan-400"></div><span class="text-cyan-400">Resultant Field E</span></div>
+        <div class="flex items-center gap-1.5"><div class="w-2.5 h-2.5 rounded-full bg-slate-600"></div><span class="text-slate-300">Material Slab</span></div>
+      `;
+    }
+
+    function setSimDMode(mode) {
+      state.simD.mode = mode;
+      const btnC = document.getElementById('btn-simd-conductor');
+      const btnI = document.getElementById('btn-simd-insulator');
+      if (mode === 'conductor') {
+        btnC.className = "px-2 py-2 rounded-lg text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40";
+        btnI.className = "px-2 py-2 rounded-lg text-xs font-semibold bg-slate-800 text-slate-400 border border-slate-700";
+      } else {
+        btnI.className = "px-2 py-2 rounded-lg text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40";
+        btnC.className = "px-2 py-2 rounded-lg text-xs font-semibold bg-slate-800 text-slate-400 border border-slate-700";
+      }
+      buildSimD();
+    }
+
+    // ==========================================
+    // THREE.JS ANIMATION LOOP
+    // ==========================================
+    function animate() {
+      animId = requestAnimationFrame(animate);
+      if (controls) controls.update();
+      if (renderer && scene && camera) {
+        renderer.render(scene, camera);
+      }
+    }
+
+    // ==========================================
+    // SIMULATION CONTROLS LISTENERS
+    // ==========================================
+    function initSimControls() {
+      const simaQSlider = document.getElementById('sima-q-slider');
+      simaQSlider.addEventListener('input', (e) => {
+        state.simA.q = parseFloat(e.target.value) * 1e-9;
+        document.getElementById('sima-q-val').textContent = `${e.target.value >= 0 ? '+' : ''}${e.target.value} nC`;
+        buildSimA();
+      });
+
+      const simaRotSlider = document.getElementById('sima-rot-slider');
+      simaRotSlider.addEventListener('input', (e) => {
+        state.simA.rotY = parseFloat(e.target.value);
+        document.getElementById('sima-rot-val').textContent = `${e.target.value}°`;
+        buildSimA();
+      });
+
+      const simaDensitySlider = document.getElementById('sima-density-slider');
+      simaDensitySlider.addEventListener('input', (e) => {
+        state.simA.density = parseInt(e.target.value);
+        const labels = { 16: 'Low', 24: 'Medium-Low', 28: 'Medium', 36: 'High', 48: 'Ultra' };
+        document.getElementById('sima-density-val').textContent = labels[e.target.value] || 'Custom';
+        buildSimA();
+      });
+
+      const simbLambda = document.getElementById('simb-lambda-slider');
+      simbLambda.addEventListener('input', (e) => {
+        state.simB.lambda = parseFloat(e.target.value) * 1e-9;
+        document.getElementById('simb-lambda-val').textContent = `+${parseFloat(e.target.value).toFixed(1)} nC/m`;
+        buildSimB();
+      });
+
+      const simbR = document.getElementById('simb-r-slider');
+      simbR.addEventListener('input', (e) => {
+        state.simB.r = parseFloat(e.target.value);
+        document.getElementById('simb-r-val').textContent = `${parseFloat(e.target.value).toFixed(2)} m`;
+        buildSimB();
+      });
+
+      const simbH = document.getElementById('simb-h-slider');
+      simbH.addEventListener('input', (e) => {
+        state.simB.h = parseFloat(e.target.value);
+        document.getElementById('simb-h-val').textContent = `${parseFloat(e.target.value).toFixed(2)} m`;
+        buildSimB();
+      });
+
+      const simcR = document.getElementById('simc-r-slider');
+      simcR.addEventListener('input', (e) => {
+        state.simC.r = parseFloat(e.target.value);
+        const comp = state.simC.r < state.simC.R ? 'r < R' : state.simC.r === state.simC.R ? 'r = R' : 'r > R';
+        document.getElementById('simc-r-val').textContent = `${parseFloat(e.target.value).toFixed(2)} m (${comp})`;
+        buildSimC();
+      });
+
+      const simcQ = document.getElementById('simc-q-slider');
+      simcQ.addEventListener('input', (e) => {
+        state.simC.q = parseFloat(e.target.value) * 1e-9;
+        document.getElementById('simc-q-val').textContent = `+${parseFloat(e.target.value).toFixed(1)} nC`;
+        buildSimC();
+      });
+
+      const simdSigma = document.getElementById('simd-sigma-slider');
+      simdSigma.addEventListener('input', (e) => {
+        state.simD.sigma = parseFloat(e.target.value) * 1e-9;
+        document.getElementById('simd-sigma-val').textContent = `${parseFloat(e.target.value).toFixed(1)} nC/m²`;
+        buildSimD();
+      });
+    }
+
+    function updateActiveSimVisuals() {
+      if (state.activeSim === 'sim-a') buildSimA();
+      else if (state.activeSim === 'sim-b') buildSimB();
+      else if (state.activeSim === 'sim-c') buildSimC();
+      else if (state.activeSim === 'sim-d') buildSimD();
+    }
+
+    // ==========================================
+    // MATH ACCORDION EXPANSION
+    // ==========================================
+    function toggleAccordion(btn) {
+      const content = btn.nextElementSibling;
+      const icon = btn.querySelector('svg');
+      const isHidden = content.classList.contains('hidden');
+
+      if (isHidden) {
+        content.classList.remove('hidden');
+        if (icon) icon.style.transform = 'rotate(180deg)';
+      } else {
+        content.classList.add('hidden');
+        if (icon) icon.style.transform = 'rotate(0deg)';
+      }
+
+      if (window.MathJax && window.MathJax.typesetPromise) {
+        window.MathJax.typesetPromise();
+      }
+    }
+
+    function expandAllAccordions(expand) {
+      document.querySelectorAll('#derivations-list .accordion-item').forEach(item => {
+        const content = item.querySelector('.accordion-content');
+        const icon = item.querySelector('svg');
+        if (expand) {
+          content.classList.remove('hidden');
+          if (icon) icon.style.transform = 'rotate(180deg)';
+        } else {
+          content.classList.add('hidden');
+          if (icon) icon.style.transform = 'rotate(0deg)';
+        }
+      });
+      if (window.MathJax && window.MathJax.typesetPromise) {
+        window.MathJax.typesetPromise();
+      }
+    }
+
+    // ==========================================
+    // CALCULATOR & REAL-TIME CHART.JS
+    // ==========================================
+    let chartInstance = null;
+
+    function initCalculator() {
+      initChart();
+      updateCalculator();
+    }
+
+    function setCalcGeometry(geom) {
+      state.calc.geometry = geom;
+
+      document.querySelectorAll('.calc-geom-btn').forEach(btn => {
+        btn.classList.remove('bg-cyan-500/20', 'text-cyan-300', 'border-cyan-500/40');
+        btn.classList.add('bg-slate-800/80', 'text-slate-400', 'border-slate-700');
+      });
+      const activeBtn = document.getElementById(`calc-geom-${geom}`);
+      if (activeBtn) {
+        activeBtn.classList.remove('bg-slate-800/80', 'text-slate-400', 'border-slate-700');
+        activeBtn.classList.add('bg-cyan-500/20', 'text-cyan-300', 'border-cyan-500/40');
+      }
+
+      const sourceLabel = document.getElementById('calc-source-label');
+      const radiusGroup = document.getElementById('calc-radius-group');
+
+      if (geom === 'solid_sphere') {
+        sourceLabel.textContent = "Total Charge (q)";
+        radiusGroup.classList.remove('hidden');
+      } else if (geom === 'spherical_shell') {
+        sourceLabel.textContent = "Total Surface Charge (q)";
+        radiusGroup.classList.remove('hidden');
+      } else if (geom === 'line_charge') {
+        sourceLabel.textContent = "Linear Charge Density (λ)";
+        radiusGroup.classList.add('hidden');
+      } else if (geom === 'sheet_insulator') {
+        sourceLabel.textContent = "Surface Charge Density (σ)";
+        radiusGroup.classList.add('hidden');
+      } else if (geom === 'sheet_conductor') {
+        sourceLabel.textContent = "Surface Charge Density (σ)";
+        radiusGroup.classList.add('hidden');
+      } else if (geom === 'point_charge') {
+        sourceLabel.textContent = "Point Charge (q)";
+        radiusGroup.classList.add('hidden');
+      }
+
+      updateCalculator();
+    }
+
+    function updateCalculator() {
+      const geom = state.calc.geometry;
+      const sourceVal = parseFloat(document.getElementById('calc-source-slider').value);
+      const R = parseFloat(document.getElementById('calc-radius-slider').value);
+      const r = parseFloat(document.getElementById('calc-probe-slider').value);
+
+      state.calc.sourceVal = sourceVal;
+      state.calc.R = R;
+      state.calc.r = r;
+
+      let unit = "nC";
+      if (geom === 'line_charge') unit = "nC/m";
+      else if (geom.startsWith('sheet')) unit = "nC/m²";
+      document.getElementById('calc-source-display').textContent = `+${sourceVal.toFixed(1)} ${unit}`;
+      document.getElementById('calc-radius-display').textContent = `${R.toFixed(2)} m`;
+      document.getElementById('calc-probe-display').textContent = `${r.toFixed(2)} m`;
+
+      const q_SI = sourceVal * 1e-9;
+      let E = 0;
+      let q_enc = 0;
+      let flux = 0;
+      let formulaHTML = "";
+      let subtitleText = "";
+
+      if (geom === 'solid_sphere') {
+        subtitleText = "Solid Sphere: Linear rise E ∝ r (r < R), Inverse square E ∝ 1/r² (r ≥ R)";
+        if (r < R) {
+          q_enc = q_SI * Math.pow(r / R, 3);
+          E = (K_COULOMB * q_SI * r) / Math.pow(R, 3);
+          formulaHTML = `$$E(r < R) = \\frac{1}{4\\pi\\epsilon_0} \\frac{q r}{R^3} = ${E.toFixed(2)} \\text{ N/C}$$`;
+        } else {
+          q_enc = q_SI;
+          E = (K_COULOMB * q_SI) / (r * r);
+          formulaHTML = `$$E(r \\ge R) = \\frac{1}{4\\pi\\epsilon_0} \\frac{q}{r^2} = ${E.toFixed(2)} \\text{ N/C}$$`;
+        }
+        flux = q_enc / EPSILON_0;
+
+      } else if (geom === 'spherical_shell') {
+        subtitleText = "Spherical Shell: E = 0 inside (r < R), E ∝ 1/r² outside (r ≥ R)";
+        if (r < R) {
+          q_enc = 0;
+          E = 0;
+          formulaHTML = `$$E(r < R) = 0 \\quad (\\text{Enclosed Charge } q_{\\text{enc}} = 0)$$`;
+        } else {
+          q_enc = q_SI;
+          E = (K_COULOMB * q_SI) / (r * r);
+          formulaHTML = `$$E(r \\ge R) = \\frac{1}{4\\pi\\epsilon_0} \\frac{q}{r^2} = ${E.toFixed(2)} \\text{ N/C}$$`;
+        }
+        flux = q_enc / EPSILON_0;
+
+      } else if (geom === 'line_charge') {
+        subtitleText = "Infinite Line of Charge: E ∝ 1/r cylindrical field";
+        const h_unit = 1.0;
+        q_enc = q_SI * h_unit;
+        E = q_SI / (2 * Math.PI * EPSILON_0 * r);
+        flux = q_enc / EPSILON_0;
+        formulaHTML = `$$E(r) = \\frac{\\lambda}{2\\pi \\epsilon_0 r} = ${E.toFixed(2)} \\text{ N/C}$$`;
+
+      } else if (geom === 'sheet_insulator') {
+        subtitleText = "Infinite Insulating Sheet: Uniform Field E = σ / 2ε₀ (Independent of distance)";
+        E = q_SI / (2 * EPSILON_0);
+        q_enc = q_SI * 1.0;
+        flux = 2 * E * 1.0;
+        formulaHTML = `$$E = \\frac{\\sigma}{2\\epsilon_0} = ${E.toFixed(2)} \\text{ N/C}$$`;
+
+      } else if (geom === 'sheet_conductor') {
+        subtitleText = "Conducting Boundary: External Field E = σ / ε₀ (Doubled by 2 faces)";
+        E = q_SI / EPSILON_0;
+        q_enc = q_SI * 1.0;
+        flux = E * 1.0;
+        formulaHTML = `$$E = \\frac{\\sigma}{\\epsilon_0} = ${E.toFixed(2)} \\text{ N/C}$$`;
+
+      } else if (geom === 'point_charge') {
+        subtitleText = "Point Charge: Coulomb Inverse-Square Law E = kq / r²";
+        q_enc = q_SI;
+        E = (K_COULOMB * q_SI) / (r * r);
+        flux = q_enc / EPSILON_0;
+        formulaHTML = `$$E(r) = \\frac{1}{4\\pi\\epsilon_0} \\frac{q}{r^2} = ${E.toFixed(2)} \\text{ N/C}$$`;
+      }
+
+      const energyDensity = 0.5 * EPSILON_0 * E * E;
+
+      document.getElementById('calc-out-e').textContent = `${E.toFixed(2)} N/C`;
+      document.getElementById('calc-out-qenc').textContent = `${(q_enc * 1e9).toFixed(2)} nC`;
+      document.getElementById('calc-out-flux').textContent = `${flux.toFixed(1)} N·m²/C`;
+      document.getElementById('calc-out-energy').textContent = `${(energyDensity * 1e9).toFixed(2)} nJ/m³`;
+      document.getElementById('calc-formula-box').innerHTML = formulaHTML;
+      document.getElementById('graph-subtitle').textContent = subtitleText;
+
+      if (window.MathJax && window.MathJax.typesetPromise) {
+        window.MathJax.typesetPromise();
+      }
+
+      updateFieldChart(geom, q_SI, R, r, E);
+    }
+
+    function initChart() {
+      const ctx = document.getElementById('field-chart').getContext('2d');
+      chartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: [],
+          datasets: [
+            {
+              label: 'Electric Field E(r)',
+              data: [],
+              borderColor: '#00f2fe',
+              backgroundColor: 'rgba(0, 242, 254, 0.08)',
+              borderWidth: 3,
+              tension: 0.1,
+              fill: true,
+              pointRadius: 0
+            },
+            {
+              label: 'Current Probe Point',
+              data: [],
+              borderColor: '#f59e0b',
+              backgroundColor: '#f59e0b',
+              pointRadius: 6,
+              pointHoverRadius: 8,
+              showLine: false
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: { duration: 250 },
+          plugins: {
+            legend: {
+              labels: { color: '#94a3b8', font: { family: 'Fira Code', size: 11 } }
+            },
+            tooltip: {
+              backgroundColor: 'rgba(15, 23, 42, 0.95)',
+              titleColor: '#00f2fe',
+              bodyColor: '#e2e8f0',
+              borderColor: '#1e293b',
+              borderWidth: 1,
+              titleFont: { family: 'Fira Code' },
+              bodyFont: { family: 'Fira Code' },
+              callbacks: {
+                label: function(context) {
+                  return ` E = ${context.parsed.y.toFixed(2)} N/C`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              title: { display: true, text: 'Radial Distance r (meters)', color: '#94a3b8', font: { family: 'Outfit', size: 12 } },
+              grid: { color: '#1e293b' },
+              ticks: { color: '#64748b', font: { family: 'Fira Code' } }
+            },
+            y: {
+              title: { display: true, text: 'Electric Field E (N/C)', color: '#94a3b8', font: { family: 'Outfit', size: 12 } },
+              grid: { color: '#1e293b' },
+              ticks: { color: '#64748b', font: { family: 'Fira Code' } }
+            }
+          }
+        }
+      });
+    }
+
+    function updateFieldChart(geom, q_SI, R, probeR, currentE) {
+      if (!chartInstance) return;
+
+      const labels = [];
+      const dataPoints = [];
+      const numSteps = 80;
+      const maxR = 5.0;
+
+      for (let i = 1; i <= numSteps; i++) {
+        const r_val = (i / numSteps) * maxR;
+        labels.push(r_val.toFixed(2));
+
+        let e_val = 0;
+        if (geom === 'solid_sphere') {
+          if (r_val < R) e_val = (K_COULOMB * q_SI * r_val) / Math.pow(R, 3);
+          else e_val = (K_COULOMB * q_SI) / (r_val * r_val);
+        } else if (geom === 'spherical_shell') {
+          if (r_val < R) e_val = 0;
+          else e_val = (K_COULOMB * q_SI) / (r_val * r_val);
+        } else if (geom === 'line_charge') {
+          e_val = q_SI / (2 * Math.PI * EPSILON_0 * r_val);
+        } else if (geom === 'sheet_insulator') {
+          e_val = q_SI / (2 * EPSILON_0);
+        } else if (geom === 'sheet_conductor') {
+          e_val = q_SI / EPSILON_0;
+        } else if (geom === 'point_charge') {
+          e_val = (K_COULOMB * q_SI) / (r_val * r_val);
+        }
+
+        dataPoints.push({ x: r_val, y: e_val });
+      }
+
+      chartInstance.data.labels = labels;
+      chartInstance.data.datasets[0].data = dataPoints.map(p => p.y);
+      
+      chartInstance.data.datasets[1].data = labels.map(l => {
+        const diff = Math.abs(parseFloat(l) - probeR);
+        return diff < (maxR / numSteps) ? currentE : null;
+      });
+
+      chartInstance.update('none');
+    }
+
+    // ==========================================
+    // SECTION 5: CONCEPT MASTERY QUIZ ENGINE
+    // ==========================================
+    const quizQuestions = [
+      {
+        id: 1,
+        question: "An electric dipole (charges $+q$ and $-q$) is placed completely inside a closed irregular Gaussian surface. What is the total net electric flux exiting the surface?",
+        options: [
+          "Zero ($0 \\text{ N}\\cdot\\text{m}^2/\\text{C}$)",
+          "$\\frac{2q}{\\epsilon_0}$",
+          "$\\frac{q}{\\epsilon_0}$",
+          "Depends on the orientation of the dipole"
+        ],
+        correctIndex: 0,
+        explanation: "By Gauss's Law, $\\Phi_e = \\frac{q_{\\text{enc}}}{\\epsilon_0}$. For an electric dipole, the total enclosed charge is $q_{\\text{enc}} = (+q) + (-q) = 0$. Hence, net electric flux is strictly zero regardless of orientation or surface shape."
+      },
+      {
+        id: 2,
+        question: "A solid insulating sphere of radius $R$ carries a total uniform positive charge $q$. What is the magnitude of the electric field at a radial distance $r = R / 2$ from its center?",
+        options: [
+          "$\\frac{1}{2} E_{\\text{surface}}$",
+          "$\\frac{1}{4} E_{\\text{surface}}$",
+          "$\\frac{1}{8} E_{\\text{surface}}$",
+          "$0$"
+        ],
+        correctIndex: 0,
+        explanation: "Inside a uniform solid sphere, the electric field rises linearly with radius: $E(r) = \\frac{1}{4\\pi\\epsilon_0}\\frac{qr}{R^3} = E_{\\text{surface}} \\left(\\frac{r}{R}\\right)$. At $r = R/2$, $E = \\frac{1}{2} E_{\\text{surface}}$."
+      },
+      {
+        id: 3,
+        question: "Why is the electric field outside a charged conducting plate ($E = \\frac{\\sigma}{\\epsilon_0}$) double that of a single thin plastic insulating sheet ($E = \\frac{\\sigma}{2\\epsilon_0}$)?",
+        options: [
+          "Due to the field superposition of the two charged surface faces (Left and Right) of the conductor",
+          "Because conductors have lower dielectric permittivity",
+          "Because charges inside conductors are in continuous rapid motion",
+          "Because insulating sheets absorb electric flux lines"
+        ],
+        correctIndex: 0,
+        explanation: "In a conducting slab, excess charge resides on both exterior faces. Outside the slab, the fields from both faces point in the same direction and reinforce: $E = \\frac{\\sigma}{2\\epsilon_0} + \\frac{\\sigma}{2\\epsilon_0} = \\frac{\\sigma}{\\epsilon_0}$. Inside, they cancel out: $E = 0$."
+      },
+      {
+        id: 4,
+        question: "A hollow metallic conductor carries net charge $+Q$. A point charge $+q$ is placed inside its empty interior cavity. What is the total charge on the outer surface of the conductor?",
+        options: [
+          "$+Q + q$",
+          "$+Q - q$",
+          "$+Q$",
+          "$0$"
+        ],
+        correctIndex: 0,
+        explanation: "The charge $+q$ inside the cavity induces an equal and opposite charge $-q$ on the inner cavity wall (so that $E=0$ inside the metal). By conservation of charge, the outer surface must carry the original $+Q$ plus the induced $+q$, totaling $+Q + q$."
+      },
+      {
+        id: 5,
+        question: "How does the electric field intensity $E$ scale with distance $r$ for an infinitely long uniform line of charge?",
+        options: [
+          "$E \\propto \\frac{1}{r}$",
+          "$E \\propto \\frac{1}{r^2}$",
+          "$E \\propto \\frac{1}{r^3}$",
+          "$E = \\text{constant}$"
+        ],
+        correctIndex: 0,
+        explanation: "By applying a cylindrical Gaussian surface of radius $r$ around the wire, $E(2\\pi r h) = \\frac{\\lambda h}{\\epsilon_0} \\implies E = \\frac{\\lambda}{2\\pi \\epsilon_0 r}$, which decays as $1/r$ (unlike point charges which decay as $1/r^2$)."
+      },
+      {
+        id: 6,
+        question: "Which of the following forms represents Gauss's Law in differential notation (Maxwell's First Equation)?",
+        options: [
+          "$\\nabla \\cdot \\vec{E} = \\frac{\\rho}{\\epsilon_0}$",
+          "$\\nabla \\times \\vec{E} = -\\frac{\\partial \\vec{B}}{\\partial t}$",
+          "$\\nabla \\cdot \\vec{B} = 0$",
+          "$\\nabla^2 V = -\\frac{\\rho}{\\epsilon_0}$"
+        ],
+        correctIndex: 0,
+        explanation: "Applying the Divergence Theorem $\\oint_S \\vec{E}\\cdot d\\vec{A} = \\int_V (\\nabla\\cdot\\vec{E}) dv = \\frac{1}{\\epsilon_0}\\int_V \\rho dv$ yields the local differential form $\\nabla \\cdot \\vec{E} = \\frac{\\rho}{\\epsilon_0}$."
+      }
+    ];
+
+    let userAnswers = {};
+
+    function initQuiz() {
+      const container = document.getElementById('quiz-container');
+      container.innerHTML = '';
+
+      quizQuestions.forEach((q, qIdx) => {
+        const card = document.createElement('div');
+        card.className = "glass-panel p-5 rounded-2xl border border-slate-800 space-y-4";
+        card.id = `quiz-card-${q.id}`;
+
+        let optionsHTML = q.options.map((opt, oIdx) => `
+          <button onclick="selectQuizAnswer(${q.id}, ${oIdx})" id="opt-btn-${q.id}-${oIdx}" class="quiz-opt-btn w-full p-3.5 rounded-xl text-xs font-mono text-left transition-all bg-slate-900/80 hover:bg-slate-800 text-slate-300 border border-slate-800 flex items-center justify-between">
+            <span>${opt}</span>
+            <span class="opt-indicator w-4 h-4 rounded-full border border-slate-600 shrink-0 ml-2"></span>
+          </button>
+        `).join('');
+
+        card.innerHTML = `
+          <div class="flex items-start gap-3">
+            <span class="w-6 h-6 rounded-lg bg-cyan-500/20 text-cyan-400 font-mono text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${qIdx + 1}</span>
+            <div class="space-y-1 flex-1">
+              <h4 class="text-sm font-semibold text-white">${q.question}</h4>
+            </div>
+          </div>
+          <div class="space-y-2 mt-3">${optionsHTML}</div>
+          <div id="quiz-feedback-${q.id}" class="hidden p-3.5 rounded-xl text-xs leading-relaxed"></div>
+        `;
+
+        container.appendChild(card);
+      });
+
+      if (window.MathJax && window.MathJax.typesetPromise) {
+        window.MathJax.typesetPromise();
+      }
+    }
+
+    function selectQuizAnswer(questionId, selectedOptIndex) {
+      if (userAnswers[questionId] !== undefined) return;
+
+      userAnswers[questionId] = selectedOptIndex;
+      const q = quizQuestions.find(item => item.id === questionId);
+      const isCorrect = selectedOptIndex === q.correctIndex;
+
+      q.options.forEach((_, idx) => {
+        const btn = document.getElementById(`opt-btn-${questionId}-${idx}`);
+        if (idx === q.correctIndex) {
+          btn.classList.remove('bg-slate-900/80', 'border-slate-800', 'text-slate-300');
+          btn.classList.add('bg-emerald-950/60', 'border-emerald-500', 'text-emerald-200');
+          btn.querySelector('.opt-indicator').className = "opt-indicator w-4 h-4 rounded-full bg-emerald-500 border border-emerald-400 shrink-0 ml-2";
+        } else if (idx === selectedOptIndex && !isCorrect) {
+          btn.classList.remove('bg-slate-900/80', 'border-slate-800', 'text-slate-300');
+          btn.classList.add('bg-rose-950/60', 'border-rose-500', 'text-rose-200');
+          btn.querySelector('.opt-indicator').className = "opt-indicator w-4 h-4 rounded-full bg-rose-500 border border-rose-400 shrink-0 ml-2";
+        }
+      });
+
+      const fbBox = document.getElementById(`quiz-feedback-${questionId}`);
+      fbBox.classList.remove('hidden');
+      if (isCorrect) {
+        fbBox.className = "p-3.5 rounded-xl text-xs leading-relaxed bg-emerald-950/40 border border-emerald-500/40 text-emerald-300";
+        fbBox.innerHTML = `<strong>✓ Correct!</strong> ${q.explanation}`;
+      } else {
+        fbBox.className = "p-3.5 rounded-xl text-xs leading-relaxed bg-rose-950/40 border border-rose-500/40 text-rose-300";
+        fbBox.innerHTML = `<strong>✗ Incorrect.</strong> ${q.explanation}`;
+      }
+
+      let score = 0;
+      quizQuestions.forEach(item => {
+        if (userAnswers[item.id] === item.correctIndex) score++;
+      });
+      document.getElementById('quiz-score-badge').textContent = `${score} / ${quizQuestions.length}`;
+
+      if (window.MathJax && window.MathJax.typesetPromise) {
+        window.MathJax.typesetPromise();
+      }
+    }
+
+    function resetQuiz() {
+      userAnswers = {};
+      document.getElementById('quiz-score-badge').textContent = `0 / ${quizQuestions.length}`;
+      initQuiz();
+    }
+
+    // ==========================================
+    // INITIALIZATION ON DOM READY
+    // ==========================================
+    window.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      init2DFluxVisualizer();
+      initThreeJS();
+      initSimControls();
+      initCalculator();
+      initQuiz();
+
+      if (window.MathJax && window.MathJax.typesetPromise) {
+        window.MathJax.typesetPromise();
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Physics XI - Chapter 1: Measurements (Interactive Guide)</title>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+
+    <!-- MathJax for Mathematical LaTeX Equations -->
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <!-- Three.js Library for 3D Visualizations -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <style>
+        :root {
+            --bg-primary: #0a0e17;
+            --bg-secondary: #121824;
+            --card-bg: #1a2234;
+            --accent-blue: #3b82f6;
+            --accent-teal: #14b8a6;
+            --accent-purple: #8b5cf6;
+            --accent-coral: #f43f5e;
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --border-color: #2e3a52;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-main);
+            line-height: 1.6;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Sidebar Navigation */
+        #sidebar {
+            width: 280px;
+            background-color: var(--bg-secondary);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+
+        .brand {
+            padding: 20px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--accent-teal);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .nav-links {
+            list-style: none;
+            padding: 15px 10px;
+            overflow-y: auto;
+            flex-grow: 1;
+        }
+
+        .nav-links li {
+            margin-bottom: 6px;
+        }
+
+        .nav-links a {
+            display: flex;
+            align-items: center;
+            padding: 12px 16px;
+            color: var(--text-muted);
+            text-decoration: none;
+            border-radius: 8px;
+            font-size: 0.92rem;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+
+        .nav-links a:hover, .nav-links a.active {
+            background-color: rgba(59, 130, 246, 0.15);
+            color: var(--accent-blue);
+        }
+
+        /* Main Content Container */
+        #main-content {
+            flex-grow: 1;
+            overflow-y: auto;
+            padding: 30px 40px;
+            scroll-behavior: smooth;
+        }
+
+        .section-header {
+            margin-bottom: 25px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 15px;
+        }
+
+        .section-header h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .section-header p {
+            color: var(--text-muted);
+            font-size: 1rem;
+            margin-top: 5px;
+        }
+
+        .module-card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+        }
+
+        @media (max-width: 1024px) {
+            .grid-2 {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Canvas & Interactive Area */
+        .canvas-container {
+            width: 100%;
+            height: 380px;
+            background-color: #050811;
+            border-radius: 8px;
+            overflow: hidden;
+            position: relative;
+            border: 1px solid var(--border-color);
+        }
+
+        .canvas-container canvas {
+            width: 100%;
+            height: 100%;
+        }
+
+        .controls-panel {
+            background: rgba(18, 24, 36, 0.85);
+            backdrop-filter: blur(8px);
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            border: 1px solid var(--border-color);
+        }
+
+        .control-group {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+
+        .control-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .control-group label {
+            font-size: 0.88rem;
+            color: var(--text-muted);
+        }
+
+        input[type="range"] {
+            width: 60%;
+            accent-color: var(--accent-blue);
+        }
+
+        /* Mathematical Notation Box */
+        .math-box {
+            background-color: rgba(59, 130, 246, 0.05);
+            border-left: 4px solid var(--accent-blue);
+            padding: 15px;
+            border-radius: 0 8px 8px 0;
+            margin: 15px 0;
+        }
+
+        .formula-highlight {
+            font-family: 'Fira Code', monospace;
+            background: rgba(0,0,0,0.3);
+            padding: 2px 6px;
+            border-radius: 4px;
+            color: var(--accent-teal);
+        }
+
+        /* Buttons */
+        .btn {
+            background-color: var(--accent-blue);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.2s ease;
+        }
+
+        .btn:hover {
+            background-color: #2563eb;
+        }
+
+        /* Tab content toggle */
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Tables */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+        }
+
+        th, td {
+            border: 1px solid var(--border-color);
+            padding: 10px 14px;
+            text-align: left;
+            font-size: 0.9rem;
+        }
+
+        th {
+            background-color: var(--bg-secondary);
+            color: var(--accent-teal);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Sidebar -->
+    <div id="sidebar">
+        <div class="brand">
+            <span>📐</span> Physics XI: Chap 1
+        </div>
+        <ul class="nav-links">
+            <li><a href="#intro" class="active" onclick="switchTab('intro', this)">1. Intro & Physical Quantities</a></li>
+            <li><a href="#supplementary" onclick="switchTab('supplementary', this)">2. Radian & Steradian (3D)</a></li>
+            <li><a href="#errors" onclick="switchTab('errors', this)">3. Errors & Uncertainties</a></li>
+            <li><a href="#sigfigs" onclick="switchTab('sigfigs', this)">4. Significant Figures</a></li>
+            <li><a href="#dimensions" onclick="switchTab('dimensions', this)">5. Dimensional Analysis</a></li>
+        </ul>
+    </div>
+
+    <!-- Main Content Area -->
+    <div id="main-content">
+
+        <!-- MODULE 1: INTRO & PHYSICAL QUANTITIES -->
+        <div id="intro" class="tab-content active">
+            <div class="section-header">
+                <h1>1. Introduction to Physical Quantities</h1>
+                <p>Fundamental foundation of physics measurements and SI unit system.</p>
+            </div>
+
+            <div class="module-card">
+                <h3>Classification of Physical Quantities</h3>
+                <p style="margin-top: 10px;">
+                    A <b>physical quantity</b> is any quality of a material or system that can be quantified by measurement. 
+                    Every measured quantity is specified as a numerical value accompanied by a unit.
+                </p>
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Category</th>
+                            <th>Base Quantities</th>
+                            <th>Derived Quantities</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><b>Definition</b></td>
+                            <td>Minimum set of independent quantities in terms of which other quantities can be defined.</td>
+                            <td>Quantities derived directly from multiplication or division of base quantities.</td>
+                        </tr>
+                        <tr>
+                            <td><b>SI Examples</b></td>
+                            <td>Length ($m$), Mass ($kg$), Time ($s$), Current ($A$), Temp ($K$), Intensity ($cd$), Amount ($mol$)</td>
+                            <td>Velocity ($m/s$), Force ($N = kg\cdot m/s^2$), Energy ($J = kg\cdot m^2/s^2$)</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div class="math-box">
+                    <h4>Mathematical Form of a Measurement:</h4>
+                    $$\text{Physical Quantity} = Q = n \cdot u$$
+                    <p style="font-size: 0.88rem; color: var(--text-muted); margin-top: 5px;">
+                        Where $n$ is the numerical magnitude and $u$ is the unit of measurement.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODULE 2: SUPPLEMENTARY UNITS (3D STERADIAN & RADIAN) -->
+        <div id="supplementary" class="tab-content">
+            <div class="section-header">
+                <h1>2. Supplementary Units: Radian & Steradian</h1>
+                <p>Interactive 3D geometry of plane angles and solid angles in space.</p>
+            </div>
+
+            <div class="grid-2">
+                <!-- Radian Column -->
+                <div class="module-card">
+                    <h3>Plane Angle: Radian ($\text{rad}$)</h3>
+                    <p style="font-size: 0.9rem; margin: 10px 0;">
+                        The plane angle between two radii of a circle that cut off on the circumference an arc equal in length to the radius.
+                    </p>
+
+                    <div class="math-box">
+                        $$\theta = \frac{s}{r} \quad [\text{radians}]$$
+                        For a complete revolution ($s = 2\pi r$):
+                        $$2\pi \text{ rad} = 360^\circ \implies 1 \text{ rad} \approx 57.3^\circ$$
+                    </div>
+
+                    <div id="canvas-radian" class="canvas-container"></div>
+                    <div class="controls-panel">
+                        <div class="control-group">
+                            <label for="rad-slider">Arc Angle ($\theta$): <span id="rad-val">1.0</span> rad</label>
+                            <input type="range" id="rad-slider" min="0.1" max="6.28" step="0.1" value="1.0" oninput="updateRadianSim(this.value)">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Steradian Column -->
+                <div class="module-card">
+                    <h3>Solid Angle: Steradian ($\text{sr}$)</h3>
+                    <p style="font-size: 0.9rem; margin: 10px 0;">
+                        The 3D solid angle subtended at the center of a sphere by a surface area equal to the square of its radius ($A = r^2$).
+                    </p>
+
+                    <div class="math-box">
+                        $$\Omega = \frac{A}{r^2} \quad [\text{steradians}]$$
+                        For a full spherical enclosure ($A = 4\pi r^2$):
+                        $$\Omega_{\text{total}} = \frac{4\pi r^2}{r^2} = 4\pi \text{ sr} \approx 12.57 \text{ sr}$$
+                    </div>
+
+                    <div id="canvas-steradian" class="canvas-container"></div>
+                    <div class="controls-panel">
+                        <div class="control-group">
+                            <label for="sr-slider">Solid Angle Cone Apex Angle: <span id="sr-val">1.0</span> sr</label>
+                            <input type="range" id="sr-slider" min="0.1" max="3.14" step="0.05" value="1.0" oninput="updateSteradianSim(this.value)">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODULE 3: ERRORS AND UNCERTAINTIES -->
+        <div id="errors" class="tab-content">
+            <div class="section-header">
+                <h1>3. Errors & Uncertainty Propagation</h1>
+                <p>Mathematical calculations for uncertainty combination in measured data.</p>
+            </div>
+
+            <div class="module-card">
+                <h3>Propagation Rules Summary</h3>
+                <div class="grid-2" style="margin-top: 15px;">
+                    <div class="math-box">
+                        <b>1. Addition & Subtraction:</b><br>
+                        Absolute uncertainties are added:
+                        $$z = x \pm y \implies \Delta z = \Delta x + \Delta y$$
+                    </div>
+
+                    <div class="math-box">
+                        <b>2. Multiplication & Division:</b><br>
+                        Percentage uncertainties are added:
+                        $$\frac{\Delta z}{z} = \frac{\Delta x}{x} + \frac{\Delta y}{y}$$
+                    </div>
+
+                    <div class="math-box">
+                        <b>3. Power Factor Rule:</b><br>
+                        Multiply fractional uncertainty by power factor $n$:
+                        $$z = x^n \implies \frac{\Delta z}{z} = n \cdot \left(\frac{\Delta x}{x}\right)$$
+                    </div>
+
+                    <div class="math-box">
+                        <b>4. Average / Timing Experiments:</b><br>
+                        Uncertainty in time period $T = t/N$:
+                        $$\Delta T = \frac{\text{Least Count of Stopwatch}}{\text{Total No. of Vibrations } N}$$
+                    </div>
+                </div>
+            </div>
+
+            <!-- Interactive Uncertainty Calculator -->
+            <div class="module-card">
+                <h3>Interactive Calculator: Power Law Uncertainty ($Z = A^n \cdot B^m$)</h3>
+                <div style="display: flex; gap: 15px; margin-top: 15px; flex-wrap: wrap;">
+                    <input type="number" id="valA" value="10.0" placeholder="A magnitude" style="padding: 8px; background: var(--bg-secondary); border: 1px solid var(--border-color); color: #fff; border-radius: 4px;">
+                    <input type="number" id="errA" value="0.2" placeholder="ΔA uncertainty" style="padding: 8px; background: var(--bg-secondary); border: 1px solid var(--border-color); color: #fff; border-radius: 4px;">
+                    <input type="number" id="powN" value="2" placeholder="Power n" style="padding: 8px; background: var(--bg-secondary); border: 1px solid var(--border-color); color: #fff; border-radius: 4px;">
+                    <button class="btn" onclick="calculateUncertainty()">Compute Propagation</button>
+                </div>
+                <div id="calc-output" class="math-box" style="margin-top: 15px;">
+                    Output will appear here...
+                </div>
+            </div>
+        </div>
+
+        <!-- MODULE 4: SIGNIFICANT FIGURES -->
+        <div id="sigfigs" class="tab-content">
+            <div class="section-header">
+                <h1>4. Significant Figures & Rounding Off</h1>
+                <p>Rules for precision representation in scientific measurements.</p>
+            </div>
+
+            <div class="module-card">
+                <h3>Core Rules for Significant Figures</h3>
+                <ul style="margin-left: 20px; line-height: 2;">
+                    <li><b>Non-zero digits</b> are always significant ($12.34 \rightarrow 4$ sig figs).</li>
+                    <li><b>Zeros between non-zero digits</b> are significant ($1002 \rightarrow 4$ sig figs).</li>
+                    <li><b>Leading zeros</b> (left of non-zero digits) are NEVER significant ($0.0025 \rightarrow 2$ sig figs).</li>
+                    <li><b>Trailing zeros</b> behind a decimal point are significant ($2.500 \rightarrow 4$ sig figs).</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- MODULE 5: DIMENSIONAL ANALYSIS -->
+        <div id="dimensions" class="tab-content">
+            <div class="section-header">
+                <h1>5. Dimensional Analysis & Homogeneity</h1>
+                <p>Checking correctness of physical equations and deriving relationship formulas.</p>
+            </div>
+
+            <div class="module-card">
+                <h3>Principle of Homogeneity</h3>
+                <p>An equation is dimensionally correct only if the dimensions of all terms on both sides of the equation are identical.</p>
+
+                <div class="math-box">
+                    <h4>Example: Simple Pendulum Period Formula $T = 2\pi \sqrt{\frac{l}{g}}$</h4>
+                    $$\text{LHS} = [T] = [M^0 L^0 T^1]$$
+                    $$\text{RHS} = \left[ \frac{l}{g} \right]^{1/2} = \left[ \frac{L}{L T^{-2}} \right]^{1/2} = [T^2]^{1/2} = [T]$$
+                    $$\therefore \text{LHS} = \text{RHS} \quad \text{(Dimensionally Valid)}$$
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Tab switching functionality
+        function switchTab(tabId, el) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('active'));
+            
+            document.getElementById(tabId).classList.add('active');
+            el.classList.add('active');
+
+            if (tabId === 'supplementary') {
+                setTimeout(() => {
+                    initRadianScene();
+                    initSteradianScene();
+                }, 100);
+            }
+        }
+
+        // ========================================================
+        // THREE.JS SIMULATION 1: RADIAN ARC (2D/3D Arc Visualizer)
+        // ========================================================
+        let radScene, radCamera, radRenderer, radArcMesh, radLineMesh;
+
+        function initRadianScene() {
+            const container = document.getElementById('canvas-radian');
+            if (!container || container.children.length > 0) return;
+
+            radScene = new THREE.Scene();
+            radCamera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 100);
+            radCamera.position.set(0, 0, 5);
+
+            radRenderer = new THREE.WebGLRenderer({ antialias: true });
+            radRenderer.setSize(container.clientWidth, container.clientHeight);
+            container.appendChild(radRenderer.domElement);
+
+            // Circle outline
+            const circleGeo = new THREE.RingGeometry(1.48, 1.5, 64);
+            const circleMat = new THREE.MeshBasicMaterial({ color: 0x2e3a52, side: THREE.DoubleSide });
+            const circle = new THREE.Mesh(circleGeo, circleMat);
+            radScene.add(circle);
+
+            updateRadianSim(1.0);
+        }
+
+        function updateRadianSim(val) {
+            document.getElementById('rad-val').innerText = parseFloat(val).toFixed(2);
+            if (!radScene) return;
+
+            if (radArcMesh) radScene.remove(radArcMesh);
+
+            const theta = parseFloat(val);
+            const arcGeo = new THREE.RingGeometry(1.42, 1.56, 32, 1, 0, theta);
+            const arcMat = new THREE.MeshBasicMaterial({ color: 0x14b8a6, side: THREE.DoubleSide });
+            radArcMesh = new THREE.Mesh(arcGeo, arcMat);
+            radScene.add(radArcMesh);
+
+            radRenderer.render(radScene, radCamera);
+        }
+
+        // ========================================================
+        // THREE.JS SIMULATION 2: STERADIAN (3D Sphere Cone Cutout)
+        // ========================================================
+        let srScene, srCamera, srRenderer, srConeMesh, srSphereMesh, srControls;
+
+        function initSteradianScene() {
+            const container = document.getElementById('canvas-steradian');
+            if (!container || container.children.length > 0) return;
+
+            srScene = new THREE.Scene();
+            srCamera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 100);
+            srCamera.position.set(2.5, 2, 3.5);
+
+            srRenderer = new THREE.WebGLRenderer({ antialias: true });
+            srRenderer.setSize(container.clientWidth, container.clientHeight);
+            container.appendChild(srRenderer.domElement);
+
+            srControls = new THREE.OrbitControls(srCamera, srRenderer.domElement);
+            srControls.enableDamping = true;
+
+            // Wireframe Sphere
+            const sphereGeo = new THREE.SphereGeometry(1.5, 24, 24);
+            const sphereMat = new THREE.MeshBasicMaterial({ color: 0x2e3a52, wireframe: true, transparent: true, opacity: 0.3 });
+            srSphereMesh = new THREE.Mesh(sphereGeo, sphereMat);
+            srScene.add(srSphereMesh);
+
+            // Light sources
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            srScene.add(ambientLight);
+            const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            dirLight.position.set(5, 5, 5);
+            srScene.add(dirLight);
+
+            updateSteradianSim(1.0);
+            animateSteradian();
+        }
+
+        function updateSteradianSim(val) {
+            document.getElementById('sr-val').innerText = parseFloat(val).toFixed(2);
+            if (!srScene) return;
+
+            if (srConeMesh) srScene.remove(srConeMesh);
+
+            const apexAngle = parseFloat(val);
+            const radius = 1.5;
+            const height = radius;
+            const coneRadius = Math.sin(apexAngle / 2) * radius;
+
+            const coneGeo = new THREE.ConeGeometry(coneRadius, height, 32, 1, true);
+            coneGeo.translate(0, -height / 2, 0);
+            coneGeo.rotateX(-Math.PI / 2);
+
+            const coneMat = new THREE.MeshStandardMaterial({ 
+                color: 0x3b82f6, 
+                side: THREE.DoubleSide, 
+                transparent: true, 
+                opacity: 0.75,
+                roughness: 0.3
+            });
+
+            srConeMesh = new THREE.Mesh(coneGeo, coneMat);
+            srScene.add(srConeMesh);
+        }
+
+        function animateSteradian() {
+            requestAnimationFrame(animateSteradian);
+            if (srControls) srControls.update();
+            if (srRenderer && srScene && srCamera) {
+                srRenderer.render(srScene, srCamera);
+            }
+        }
+
+        // ========================================================
+        // MATHEMATICAL UNCERTAINTY CALCULATOR
+        // ========================================================
+        function calculateUncertainty() {
+            const A = parseFloat(document.getElementById('valA').value);
+            const dA = parseFloat(document.getElementById('errA').value);
+            const n = parseFloat(document.getElementById('powN').value);
+
+            if (isNaN(A) || isNaN(dA) || isNaN(n) || A === 0) {
+                document.getElementById('calc-output').innerHTML = "<span style='color: var(--accent-coral)'>Please enter valid non-zero numeric values.</span>";
+                return;
+            }
+
+            const Z = Math.pow(A, n);
+            const fracErrA = (dA / A);
+            const fracErrZ = Math.abs(n) * fracErrA;
+            const absErrZ = Z * fracErrZ;
+            const pctErrZ = fracErrZ * 100;
+
+            const html = `
+                <b>Result Calculation:</b><br>
+                Calculated Value ($Z = A^n$): <b>${Z.toFixed(4)}</b><br>
+                Fractional Uncertainty in $A$: $\\frac{\\Delta A}{A} = \\frac{${dA}}{${A}} = ${fracErrA.toFixed(4)}$<br>
+                Fractional Uncertainty in $Z$: $n \\cdot \\frac{\\Delta A}{A} = ${n} \\times ${fracErrA.toFixed(4)} = ${fracErrZ.toFixed(4)}$ (${pctErrZ.toFixed(2)}%)<br>
+                <b>Final Result with Uncertainty:</b> $Z = ${Z.toFixed(2)} \\pm ${absErrZ.toFixed(2)}$
+            `;
+
+            document.getElementById('calc-output').innerHTML = html;
+            if (window.MathJax) {
+                MathJax.typesetPromise([document.getElementById('calc-output')]);
+            }
+        }
+    </script>
+</body>
+</html>

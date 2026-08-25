@@ -1,0 +1,2923 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Special Theory of Relativity | Interactive Physics Lab & Chapter 13 Masterclass</title>
+  <meta name="description" content="A comprehensive, interactive 3D laboratory and mathematical guide to Einstein's Special Theory of Relativity (Chapter 13 BSc Physics). Features Three.js visualizers, MathJax derivations, and relativistic calculators.">
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Outfit:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              bg: '#080c16',
+              card: '#0f172a',
+              cardHover: '#17223b',
+              border: '#1e293b',
+              borderGlow: '#38bdf8',
+              cyan: '#00f2fe',
+              blue: '#3b82f6',
+              purple: '#8b5cf6',
+              violet: '#7928ca',
+              amber: '#f59e0b',
+              emerald: '#10b981',
+              rose: '#f43f5e'
+            }
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            display: ['"Outfit"', 'sans-serif'],
+            mono: ['"Fira Code"', 'monospace']
+          },
+          boxShadow: {
+            'glow-cyan': '0 0 25px -5px rgba(0, 242, 254, 0.3)',
+            'glow-purple': '0 0 25px -5px rgba(139, 92, 246, 0.3)',
+            'glow-amber': '0 0 25px -5px rgba(245, 158, 11, 0.3)',
+            'glow-emerald': '0 0 25px -5px rgba(16, 185, 129, 0.3)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Three.js and OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Canvas Confetti CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <!-- MathJax Configuration & Script -->
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']],
+        processEscapes: true
+      },
+      svg: {
+        fontCache: 'global'
+      },
+      options: {
+        enableMenu: false
+      }
+    };
+  </script>
+  <script type="text/javascript" id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+
+  <style>
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #080c16;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #38bdf8;
+    }
+
+    /* Range Slider Styling */
+    input[type=range] {
+      -webkit-appearance: none;
+      background: #1e293b;
+      border-radius: 9999px;
+      height: 6px;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      height: 18px;
+      width: 18px;
+      border-radius: 50%;
+      background: #00f2fe;
+      cursor: pointer;
+      box-shadow: 0 0 12px #00f2fe;
+      transition: all 0.15s ease-in-out;
+    }
+    input[type=range]::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+      background: #38bdf8;
+    }
+
+    /* Glass Panels */
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.75);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(30, 41, 59, 0.8);
+    }
+    .glass-card {
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(51, 65, 85, 0.4);
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .glass-card:hover {
+      border-color: rgba(56, 189, 248, 0.6);
+      transform: translateY(-2px);
+      box-shadow: 0 10px 25px -5px rgba(0, 242, 254, 0.15);
+    }
+
+    /* Animation Classes */
+    @keyframes pulse-glow {
+      0%, 100% { opacity: 0.8; filter: drop-shadow(0 0 8px #00f2fe); }
+      50% { opacity: 1; filter: drop-shadow(0 0 18px #00f2fe); }
+    }
+    .animate-pulse-glow {
+      animation: pulse-glow 3s infinite ease-in-out;
+    }
+
+    .math-step {
+      border-left: 3px solid #334155;
+      transition: all 0.2s ease;
+    }
+    .math-step.active {
+      border-left-color: #00f2fe;
+      background: rgba(0, 242, 254, 0.05);
+    }
+
+    /* Subtle grid background */
+    .bg-grid-pattern {
+      background-image: linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+                        linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+  </style>
+</head>
+<body class="bg-[#080c16] text-slate-100 font-sans min-h-screen overflow-x-hidden bg-grid-pattern">
+
+  <!-- Application Root Container -->
+  <div class="flex h-screen overflow-hidden">
+
+    <!-- ========================================================================= -->
+    <!-- SIDEBAR NAVIGATION -->
+    <!-- ========================================================================= -->
+    <aside id="sidebar" class="w-72 bg-[#0b101e]/95 border-r border-slate-800 flex flex-col justify-between z-30 transition-all duration-300 select-none">
+      
+      <!-- Brand & Header -->
+      <div class="p-5 border-b border-slate-800/80">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center space-x-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500 via-blue-600 to-purple-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+              <i data-lucide="atom" class="w-6 h-6 text-white animate-spin" style="animation-duration: 15s;"></i>
+            </div>
+            <div>
+              <h1 class="font-display font-bold text-lg tracking-wide text-white flex items-center gap-1.5">
+                RELATIVITY <span class="text-xs px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-400 font-mono font-medium border border-cyan-500/30">CH. 13</span>
+              </h1>
+              <p class="text-xs text-slate-400 font-mono">Einstein's Spacetime</p>
+            </div>
+          </div>
+          <button id="toggleSidebarBtn" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <!-- Velocity Quick Preset Bar -->
+        <div class="mt-4 pt-3 border-t border-slate-800/60">
+          <div class="flex items-center justify-between text-xs text-slate-400 mb-1.5">
+            <span class="font-mono flex items-center gap-1">
+              <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-400"></i> Speed Preset:
+            </span>
+            <span id="quickBetaBadge" class="font-mono text-cyan-400 font-bold">0.800 c</span>
+          </div>
+          <div class="grid grid-cols-4 gap-1">
+            <button onclick="setGlobalVelocity(0.1)" class="preset-btn px-2 py-1 text-[11px] font-mono rounded bg-slate-800/80 text-slate-300 hover:bg-cyan-500/20 hover:text-cyan-300 border border-slate-700 transition">0.10c</button>
+            <button onclick="setGlobalVelocity(0.6)" class="preset-btn px-2 py-1 text-[11px] font-mono rounded bg-slate-800/80 text-slate-300 hover:bg-cyan-500/20 hover:text-cyan-300 border border-slate-700 transition">0.60c</button>
+            <button onclick="setGlobalVelocity(0.8)" class="preset-btn px-2 py-1 text-[11px] font-mono rounded bg-cyan-500/20 text-cyan-300 font-semibold border border-cyan-500/40 transition">0.80c</button>
+            <button onclick="setGlobalVelocity(0.99)" class="preset-btn px-2 py-1 text-[11px] font-mono rounded bg-slate-800/80 text-slate-300 hover:bg-cyan-500/20 hover:text-cyan-300 border border-slate-700 transition">0.99c</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-1">
+        <p class="px-3 text-[10px] font-mono uppercase tracking-wider text-slate-500 font-semibold mb-2">Modules & Visualizers</p>
+        
+        <button onclick="switchTab('overview')" id="nav-overview" class="nav-item w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition text-cyan-400 bg-cyan-500/10 border border-cyan-500/30">
+          <i data-lucide="layout-dashboard" class="w-4 h-4 text-cyan-400"></i>
+          <span>1. Overview & Postulates</span>
+        </button>
+
+        <button onclick="switchTab('simulations')" id="nav-simulations" class="nav-item w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition text-slate-300 hover:text-white hover:bg-slate-800/70 border border-transparent">
+          <i data-lucide="box" class="w-4 h-4 text-purple-400"></i>
+          <span>2. 3D Interactive Sims</span>
+          <span class="ml-auto text-[10px] px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 font-mono">5 SIMS</span>
+        </button>
+
+        <button onclick="switchTab('derivations')" id="nav-derivations" class="nav-item w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition text-slate-300 hover:text-white hover:bg-slate-800/70 border border-transparent">
+          <i data-lucide="sigma" class="w-4 h-4 text-emerald-400"></i>
+          <span>3. Mathematical Proofs</span>
+          <span class="ml-auto text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-mono">MathJax</span>
+        </button>
+
+        <button onclick="switchTab('calculators')" id="nav-calculators" class="nav-item w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition text-slate-300 hover:text-white hover:bg-slate-800/70 border border-transparent">
+          <i data-lucide="calculator" class="w-4 h-4 text-amber-400"></i>
+          <span>4. Relativistic Calculators</span>
+        </button>
+
+        <button onclick="switchTab('problems')" id="nav-problems" class="nav-item w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition text-slate-300 hover:text-white hover:bg-slate-800/70 border border-transparent">
+          <i data-lucide="book-open-check" class="w-4 h-4 text-rose-400"></i>
+          <span>5. Chapter 13 Problems</span>
+          <span class="ml-auto text-[10px] px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 font-mono">1–7</span>
+        </button>
+
+        <button onclick="switchTab('quiz')" id="nav-quiz" class="nav-item w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition text-slate-300 hover:text-white hover:bg-slate-800/70 border border-transparent">
+          <i data-lucide="award" class="w-4 h-4 text-blue-400"></i>
+          <span>6. Concept Mastery Quiz</span>
+        </button>
+      </nav>
+
+      <!-- Footer Info -->
+      <div class="p-4 border-t border-slate-800/80 bg-slate-950/40 text-xs text-slate-400">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-slate-400 flex items-center gap-1">
+            <i data-lucide="graduation-cap" class="w-3.5 h-3.5 text-cyan-400"></i> Nasir Pervaiz Butt
+          </span>
+          <span class="font-mono text-[11px] text-cyan-400/90">BSc Physics</span>
+        </div>
+        <p class="text-[11px] text-slate-400 leading-relaxed">
+          Interactive Web Companion for Chapter 13: Special Theory of Relativity.
+        </p>
+      </div>
+    </aside>
+
+    <!-- ========================================================================= -->
+    <!-- MAIN VIEWPORT CONTENT -->
+    <!-- ========================================================================= -->
+    <main class="flex-1 flex flex-col h-full overflow-hidden bg-[#080c16]">
+      
+      <!-- Top App Bar -->
+      <header class="h-16 px-6 border-b border-slate-800/80 glass-panel flex items-center justify-between z-20">
+        <div class="flex items-center space-x-4">
+          <button id="openSidebarBtn" class="lg:hidden p-2 rounded-lg bg-slate-800 text-slate-300 hover:text-white">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+          <div>
+            <h2 id="topBarTitle" class="text-base font-semibold text-white font-display flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-ping inline-block"></span>
+              Overview & Core Postulates of Relativity
+            </h2>
+            <p id="topBarSubtitle" class="text-xs text-slate-400">Classical mechanics limitations & Einstein's revolutionary insights (1905)</p>
+          </div>
+        </div>
+
+        <!-- Global Quick Controls -->
+        <div class="flex items-center space-x-3">
+          <!-- Gamma Real-time HUD -->
+          <div class="hidden sm:flex items-center space-x-2 px-3 py-1.5 rounded-lg bg-slate-900/90 border border-slate-700/70 font-mono text-xs shadow-inner">
+            <span class="text-slate-400">$\gamma = $</span>
+            <span id="globalGammaValue" class="text-cyan-400 font-bold">1.6667</span>
+            <span class="text-slate-600">|</span>
+            <span class="text-slate-400">$\beta = $</span>
+            <span id="globalBetaValue" class="text-purple-400 font-bold">0.8000</span>
+          </div>
+
+          <!-- Sound FX Toggle -->
+          <button id="audioToggleBtn" onclick="toggleAudio()" class="p-2 rounded-lg bg-slate-800/80 border border-slate-700 text-slate-400 hover:text-cyan-400 transition" title="Toggle audio feedback">
+            <i data-lucide="volume-2" id="audioIcon" class="w-4 h-4"></i>
+          </button>
+
+          <!-- Fullscreen Toggle -->
+          <button onclick="toggleFullscreen()" class="p-2 rounded-lg bg-slate-800/80 border border-slate-700 text-slate-400 hover:text-cyan-400 transition" title="Toggle Fullscreen">
+            <i data-lucide="maximize" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- Scrollable Tab Viewport -->
+      <div id="contentArea" class="flex-1 overflow-y-auto p-4 md:p-6 space-y-6">
+
+        <!-- =================================================================== -->
+        <!-- TAB 1: DASHBOARD OVERVIEW & CORE POSTULATES -->
+        <!-- =================================================================== -->
+        <section id="tab-overview" class="space-y-6 animate-fadeIn">
+          
+          <!-- Hero Banner -->
+          <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 border border-slate-700/60 p-6 md:p-8 shadow-2xl">
+            <div class="absolute -right-10 -bottom-10 w-80 h-80 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
+            <div class="absolute -left-10 -top-10 w-80 h-80 bg-purple-500/10 rounded-full blur-3xl pointer-events-none"></div>
+            
+            <div class="relative z-10 max-w-4xl space-y-4">
+              <div class="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 text-xs font-mono">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                <span>Albert Einstein (1905) • Annalen der Physik</span>
+              </div>
+              <h1 class="text-2xl md:text-4xl font-extrabold font-display tracking-tight text-white leading-tight">
+                Special Theory of Relativity: <span class="bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 via-blue-400 to-purple-400">Reimagining Space, Time & Energy</span>
+              </h1>
+              <p class="text-slate-300 text-sm md:text-base leading-relaxed">
+                Classical mechanics successfully described planetary orbits and ideal gases, but collapsed when confronted with the speed of light, cosmic ray muon lifetimes, and high-energy particle acceleration. Einstein solved this crisis by elevating the constancy of light speed into a fundamental law of nature.
+              </p>
+              <div class="flex flex-wrap gap-3 pt-2">
+                <button onclick="switchTab('simulations')" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-bold text-sm shadow-lg shadow-cyan-500/25 transition flex items-center gap-2">
+                  <i data-lucide="play" class="w-4 h-4 fill-slate-950"></i> Launch 3D Laboratory
+                </button>
+                <button onclick="switchTab('derivations')" class="px-5 py-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 text-slate-200 border border-slate-600 font-semibold text-sm transition flex items-center gap-2">
+                  <i data-lucide="file-text" class="w-4 h-4 text-emerald-400"></i> Explore Mathematical Proofs
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- The Two Foundational Postulates -->
+          <div>
+            <h3 class="text-lg font-bold font-display text-white mb-4 flex items-center gap-2">
+              <i data-lucide="check-circle-2" class="w-5 h-5 text-cyan-400"></i> The Two Fundamental Postulates of Special Relativity
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+              
+              <!-- Postulate 1 -->
+              <div class="glass-card rounded-2xl p-6 relative border-t-2 border-t-cyan-400">
+                <div class="flex items-center justify-between mb-3">
+                  <span class="text-xs font-mono px-2.5 py-1 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">POSTULATE I</span>
+                  <i data-lucide="scale" class="w-5 h-5 text-cyan-400"></i>
+                </div>
+                <h4 class="text-base font-bold text-white mb-2 font-display">The Principle of Relativity</h4>
+                <blockquote class="italic text-cyan-200/90 text-sm bg-slate-900/60 p-3.5 rounded-xl border border-slate-700/50 mb-3">
+                  "The laws of physics have the same form in all inertial frames of reference."
+                </blockquote>
+                <p class="text-xs text-slate-400 leading-relaxed">
+                  No absolute state of rest exists. Whether you perform an experiment in a stationary laboratory or aboard a smooth spacecraft traveling at constant velocity, all physical laws (electromagnetism, mechanics, thermodynamics) are completely invariant.
+                </p>
+              </div>
+
+              <!-- Postulate 2 -->
+              <div class="glass-card rounded-2xl p-6 relative border-t-2 border-t-purple-400">
+                <div class="flex items-center justify-between mb-3">
+                  <span class="text-xs font-mono px-2.5 py-1 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30">POSTULATE II</span>
+                  <i data-lucide="zap" class="w-5 h-5 text-purple-400"></i>
+                </div>
+                <h4 class="text-base font-bold text-white mb-2 font-display">The Constancy of the Speed of Light</h4>
+                <blockquote class="italic text-purple-200/90 text-sm bg-slate-900/60 p-3.5 rounded-xl border border-slate-700/50 mb-3">
+                  "The speed of light in free space has the same value $c = 3 \times 10^8\text{ m/s}$ in all inertial frames of reference, independent of the motion of the source or observer."
+                </blockquote>
+                <p class="text-xs text-slate-400 leading-relaxed">
+                  Unlike classical waves requiring a medium (e.g. sound in air), light travels at exactly $c$ for every observer regardless of relative motion. This directly invalidates the Galilean addition of light velocities.
+                </p>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Troubles with Classical Mechanics (From Chapter 13 Notes) -->
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-lg font-bold font-display text-white flex items-center gap-2">
+                <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-400"></i> Troubles with Classical Mechanics (Historical Dilemmas)
+              </h3>
+              <span class="text-xs font-mono text-slate-400">Chapter 13 • Section 1</span>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+              
+              <!-- Trouble 1: Time -->
+              <div class="glass-card rounded-2xl p-5 space-y-3">
+                <div class="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-400 flex items-center justify-center border border-amber-500/30">
+                  <i data-lucide="clock" class="w-5 h-5"></i>
+                </div>
+                <h4 class="font-bold text-white text-sm font-display">1. Trouble with Ideas about Time</h4>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                  Neutral/Charged Pions ($\pi^\pm$) at rest have a proper half-life of $\mathbf{26\text{ ns}}$. But in laboratory accelerators moving at $v = 0.913c$, their observed half-life dilates to $\mathbf{63.7\text{ ns}}$!
+                </p>
+                <div class="p-2.5 rounded-lg bg-slate-950/70 border border-slate-800 text-[11px] font-mono text-cyan-300">
+                  Time Dilation Factor: $\gamma = \frac{63.7}{26.0} \approx 2.45$
+                </div>
+                <p class="text-[11px] text-slate-400">
+                  Classical physics assumes time is absolute ($\Delta t = \Delta t'$), failing to explain why moving particles live longer.
+                </p>
+              </div>
+
+              <!-- Trouble 2: Length -->
+              <div class="glass-card rounded-2xl p-5 space-y-3">
+                <div class="w-10 h-10 rounded-xl bg-cyan-500/10 text-cyan-400 flex items-center justify-center border border-cyan-500/30">
+                  <i data-lucide="ruler" class="w-5 h-5"></i>
+                </div>
+                <h4 class="font-bold text-white text-sm font-display">2. Trouble with Ideas about Length</h4>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                  A lab observer measures the distance traveled by a pion before decay as $S = 17.4\text{ m}$. Yet an observer co-moving with the pion measures:
+                </p>
+                <div class="p-2.5 rounded-lg bg-slate-950/70 border border-slate-800 text-[11px] font-mono text-cyan-300">
+                  $S' = v \cdot t_0 = 0.913c \times 26\text{ ns} = 7.1\text{ m}$
+                </div>
+                <p class="text-[11px] text-slate-400">
+                  Two observers in relative motion measure entirely different lengths for the same physical path interval.
+                </p>
+              </div>
+
+              <!-- Trouble 3: Velocity & Speed Limit -->
+              <div class="glass-card rounded-2xl p-5 space-y-3">
+                <div class="w-10 h-10 rounded-xl bg-purple-500/10 text-purple-400 flex items-center justify-center border border-purple-500/30">
+                  <i data-lucide="gauge" class="w-5 h-5"></i>
+                </div>
+                <h4 class="font-bold text-white text-sm font-display">3. Trouble with Infinite Velocity</h4>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                  Newtonian mechanics predicts that continuous work $W = \int F\,dx$ accelerates any object past $c$ without limit ($v \to \infty$).
+                </p>
+                <div class="p-2.5 rounded-lg bg-slate-950/70 border border-slate-800 text-[11px] font-mono text-purple-300">
+                  Experimental Fact: Speed of light $c$ is the universal speed barrier!
+                </div>
+                <p class="text-[11px] text-slate-400">
+                  In 1964, electrons accelerated by $1.5\text{ MV}$ approached $c$ asymptotically but never exceeded it.
+                </p>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Key Experimental Verifications & Timeline -->
+          <div class="glass-panel rounded-2xl p-6 border border-slate-800">
+            <h3 class="text-base font-bold font-display text-white mb-4 flex items-center gap-2">
+              <i data-lucide="flask-conical" class="w-5 h-5 text-emerald-400"></i> Crucial Experimental Verifications (Chapter 13 Highlights)
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+              <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold text-slate-200 font-display">1964 CERN Neutral Pion Experiment</span>
+                  <span class="font-mono text-emerald-400 font-semibold">$v = 0.99995 c$</span>
+                </div>
+                <p class="text-slate-400 leading-relaxed">
+                  Neutral pions ($\pi^0$) moving at $0.99995c$ rapidly decayed into gamma rays ($\pi^0 \to \gamma + \gamma$). Classical Galilean kinematics predicted gamma rays would travel at $c + 0.99995c \approx 2c$. The measured speed was exactly $\mathbf{c}$, confirming Postulate II with extreme precision.
+                </p>
+              </div>
+              <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold text-slate-200 font-display">Cosmic Ray Muon Atmospheric Shower</span>
+                  <span class="font-mono text-cyan-400 font-semibold">$h = 100\text{ km}$</span>
+                </div>
+                <p class="text-slate-400 leading-relaxed">
+                  Muons born $100\text{ km}$ up in Earth's atmosphere with rest lifetime $\tau_0 = 2.2\,\mu\text{s}$ would only travel $660\text{ m}$ classically. Due to relativistic time dilation ($\gamma \approx 151$), their lab lifetime expands to $333\,\mu\text{s}$, allowing high fluxes to reach surface sea-level detectors.
+                </p>
+              </div>
+            </div>
+          </div>
+
+        </section>
+
+
+        <!-- =================================================================== -->
+        <!-- TAB 2: 3D INTERACTIVE SIMULATIONS (Three.js) -->
+        <!-- =================================================================== -->
+        <section id="tab-simulations" class="hidden space-y-6 animate-fadeIn">
+          
+          <!-- Simulation Selection Header -->
+          <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 glass-panel p-4 rounded-2xl border border-slate-800">
+            <div class="flex items-center space-x-3">
+              <div class="w-10 h-10 rounded-xl bg-purple-500/20 text-purple-400 flex items-center justify-center border border-purple-500/30">
+                <i data-lucide="box" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h3 class="font-display font-bold text-white text-base">3D Relativistic Physics Engine</h3>
+                <p class="text-xs text-slate-400">Interactive visualizers for Doppler Effect, Time Dilation, Length Contraction, Mass Increase & Light Speed</p>
+              </div>
+            </div>
+
+            <!-- Simulation Switcher Buttons -->
+            <div class="flex flex-wrap gap-1.5 bg-slate-900 p-1.5 rounded-xl border border-slate-800">
+              <button onclick="activateSimulation('sim-doppler-effect')" id="btn-sim-doppler-effect" class="sim-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 transition">
+                1. Doppler Effect (All Conditions)
+              </button>
+              <button onclick="activateSimulation('sim-time-dilation')" id="btn-sim-time-dilation" class="sim-tab-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-200 transition">
+                2. Time Dilation & Light Clock
+              </button>
+              <button onclick="activateSimulation('sim-length-contraction')" id="btn-sim-length-contraction" class="sim-tab-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-200 transition">
+                3. Length Contraction
+              </button>
+              <button onclick="activateSimulation('sim-mass-accelerator')" id="btn-sim-mass-accelerator" class="sim-tab-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-200 transition">
+                4. Relativistic Mass & Accelerator
+              </button>
+              <button onclick="activateSimulation('sim-light-invariance')" id="btn-sim-light-invariance" class="sim-tab-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-200 transition">
+                5. Light Invariance & Postulates
+              </button>
+            </div>
+          </div>
+
+          <!-- Main 3D Canvas & Simulation Area -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <!-- Left 2 Cols: 3D Viewport -->
+            <div class="lg:col-span-2 relative rounded-2xl overflow-hidden glass-panel border border-slate-800 min-h-[460px] h-[520px] flex flex-col shadow-2xl">
+              
+              <!-- 3D Canvas Element -->
+              <div id="threeContainer" class="w-full flex-1 relative bg-slate-950 cursor-grab active:cursor-grabbing">
+                <!-- Overlay HUD inside canvas -->
+                <div class="absolute top-4 left-4 pointer-events-none z-10 space-y-1">
+                  <div id="simHudTitle" class="text-xs font-mono font-bold text-cyan-400 bg-slate-900/80 backdrop-blur px-2.5 py-1 rounded-md border border-slate-700/60 inline-block">
+                    SIMULATION: RELATIVISTIC DOPPLER EFFECT (ALL CONDITIONS)
+                  </div>
+                  <div id="simHudStats" class="text-[11px] font-mono text-slate-300 bg-slate-900/70 backdrop-blur px-2.5 py-1 rounded-md border border-slate-800">
+                    $\nu = \nu_0 \frac{\sqrt{1-\beta^2}}{1 - \beta\cos\theta}$ • Longitudinal & Transverse Shifts
+                  </div>
+                </div>
+
+                <!-- Orbit Hint -->
+                <div class="absolute bottom-4 right-4 pointer-events-none text-[10px] font-mono text-slate-500 bg-slate-900/60 px-2 py-1 rounded border border-slate-800/80 flex items-center gap-1.5">
+                  <i data-lucide="move-3d" class="w-3.5 h-3.5 text-cyan-400"></i> Left Click: Rotate | Right Click: Pan | Scroll: Zoom
+                </div>
+              </div>
+
+              <!-- Canvas Bottom Bar: Playback Controls -->
+              <div class="px-5 py-3.5 bg-slate-900/95 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs font-mono z-10">
+                <div class="flex items-center space-x-2">
+                  <button id="simPlayBtn" onclick="toggleSimPlayback()" class="px-3 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold transition flex items-center gap-1.5 shadow-md shadow-cyan-500/20">
+                    <i data-lucide="play" id="simPlayIcon" class="w-3.5 h-3.5 fill-slate-950"></i> <span id="simPlayText">Play</span>
+                  </button>
+                  <button onclick="resetCurrentSimulation()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition flex items-center gap-1.5 border border-slate-700">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Reset
+                  </button>
+                  <button onclick="emitPulseTrigger()" id="simPulseBtn" class="px-3 py-1.5 rounded-lg bg-purple-600/30 hover:bg-purple-600/50 text-purple-300 border border-purple-500/40 transition flex items-center gap-1.5">
+                    <i data-lucide="sparkle" class="w-3.5 h-3.5"></i> Emit Pulse / Wave
+                  </button>
+                </div>
+
+                <div class="flex items-center space-x-3 text-slate-400">
+                  <span>Sim Time: <span id="simTimeDisplay" class="text-white font-bold">0.00 ns</span></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right 1 Col: Dynamic Control Panel for Active Simulation -->
+            <div class="glass-panel rounded-2xl p-5 border border-slate-800 flex flex-col justify-between space-y-4">
+              
+              <!-- Top: Panel Title & Velocity Slider -->
+              <div class="space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                  <h4 id="controlPanelTitle" class="font-display font-bold text-white text-sm flex items-center gap-2">
+                    <i data-lucide="sliders" class="w-4 h-4 text-cyan-400"></i> Doppler Effect Controls
+                  </h4>
+                  <span id="activeSimBadge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">All Conditions</span>
+                </div>
+
+                <!-- Velocity Slider ($v/c$) -->
+                <div class="space-y-2">
+                  <div class="flex justify-between text-xs">
+                    <span class="text-slate-300 font-medium">Relative Speed ($v/c$):</span>
+                    <span id="sliderBetaDisplay" class="font-mono text-cyan-400 font-bold">0.800 c</span>
+                  </div>
+                  <input type="range" id="simVelocitySlider" min="0" max="0.995" step="0.005" value="0.80" oninput="handleSimulationSpeedChange(this.value)" class="w-full">
+                  <div class="flex justify-between text-[10px] font-mono text-slate-400">
+                    <span>0.00c (Rest)</span>
+                    <span>0.50c</span>
+                    <span>0.99c (Ultra-relativistic)</span>
+                  </div>
+                </div>
+
+                <!-- Real-time Relativistic Factors HUD -->
+                <div class="grid grid-cols-2 gap-2 text-xs font-mono">
+                  <div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800">
+                    <p class="text-slate-400 text-[10px]">Lorentz Factor $\gamma$</p>
+                    <p id="hudGamma" class="text-base font-bold text-cyan-400">1.667</p>
+                  </div>
+                  <div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800">
+                    <p class="text-slate-400 text-[10px]">Length Ratio $L/L_0$</p>
+                    <p id="hudInvGamma" class="text-base font-bold text-purple-400">0.600 (60.0%)</p>
+                  </div>
+                </div>
+
+                <!-- Dynamic Controls Specific to Selected Simulation -->
+                <div id="simCustomControls" class="space-y-3 pt-2">
+                  <!-- Injected via JavaScript -->
+                </div>
+              </div>
+
+              <!-- Simulation Physics Insight Card -->
+              <div id="simPhysicsExplanation" class="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800/80 text-xs text-slate-300 space-y-1.5">
+                <div class="flex items-center gap-1.5 text-cyan-400 font-semibold font-display">
+                  <i data-lucide="info" class="w-3.5 h-3.5"></i> Physics Insight:
+                </div>
+                <p id="simPhysicsText" class="text-[11px] text-slate-400 leading-relaxed">
+                  In Special Relativity, the Doppler effect combines classical wave compression with time dilation of the moving emitter. Approaching sources appear blueshifted, receding sources appear redshifted, and perpendicular sources ($\theta=90^\circ$) display a pure transverse redshift ($\nu = \nu_0/\gamma$)!
+                </p>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- ================================================================= -->
+          <!-- ATTRACTIVE EDUCATIONAL EXPLAINER CARDS (Doppler, Time, Length, Mass) -->
+          <!-- ================================================================= -->
+          <div class="space-y-6 pt-2">
+            
+            <div class="flex items-center justify-between">
+              <h3 class="text-lg font-bold font-display text-white flex items-center gap-2">
+                <i data-lucide="sparkles" class="w-5 h-5 text-cyan-400"></i> Core Relativistic Phenomena & All Physical Conditions
+              </h3>
+              <span class="text-xs font-mono text-slate-400">Interactive Concept Breakdown</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+
+              <!-- EXPLAINER 0: RELATIVISTIC DOPPLER EFFECT -->
+              <div class="glass-card rounded-2xl p-5 border-t-2 border-t-blue-400 space-y-3 flex flex-col justify-between">
+                <div class="space-y-2.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-mono px-2.5 py-1 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30 font-bold">1. DOPPLER EFFECT</span>
+                    <i data-lucide="radio" class="w-5 h-5 text-blue-400"></i>
+                  </div>
+                  <h4 class="text-sm font-bold text-white font-display">Optical Frequency & Color Shifts</h4>
+                  
+                  <div class="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 text-[11px] font-mono text-blue-300">
+                    $$\nu = \nu_0 \frac{\sqrt{1-\beta^2}}{1 - \beta\cos\theta}$$
+                  </div>
+
+                  <p class="text-xs text-slate-300 leading-relaxed">
+                    Combines classical wave compression with emitter time dilation $\gamma$. Includes:
+                  </p>
+
+                  <div class="space-y-1.5 text-[11px]">
+                    <div class="p-2 rounded-lg bg-slate-900 border border-slate-800 text-cyan-300">
+                      <strong>Approaching ($\theta = 0^\circ$):</strong> $\nu = \nu_0\sqrt{\frac{1+\beta}{1-\beta}}$ (Blueshift)
+                    </div>
+                    <div class="p-2 rounded-lg bg-slate-900 border border-slate-800 text-rose-300">
+                      <strong>Receding ($\theta = 180^\circ$):</strong> $\nu = \nu_0\sqrt{\frac{1-\beta}{1+\beta}}$ (Redshift)
+                    </div>
+                    <div class="p-2 rounded-lg bg-slate-900 border border-slate-800 text-purple-300">
+                      <strong>Transverse ($\theta = 90^\circ$):</strong> $\nu = \frac{\nu_0}{\gamma}$ (Pure Time Dilation!)
+                    </div>
+                  </div>
+                </div>
+
+                <button onclick="activateSimulation('sim-doppler-effect')" class="w-full mt-2 py-2 rounded-xl bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/30 text-blue-300 font-bold text-xs transition flex items-center justify-center gap-1.5">
+                  <i data-lucide="play" class="w-3.5 h-3.5"></i> Launch Doppler 3D Sim
+                </button>
+              </div>
+
+              <!-- EXPLAINER 1: TIME DILATION -->
+              <div class="glass-card rounded-2xl p-5 border-t-2 border-t-cyan-400 space-y-3 flex flex-col justify-between">
+                <div class="space-y-2.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-mono px-2.5 py-1 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 font-bold">2. TIME DILATION</span>
+                    <i data-lucide="clock" class="w-5 h-5 text-cyan-400"></i>
+                  </div>
+                  <h4 class="text-sm font-bold text-white font-display">Moving Clocks Run Slower</h4>
+                  
+                  <div class="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 text-[11px] font-mono text-cyan-300">
+                    $$\Delta t = \gamma \Delta t_0 = \frac{\Delta t_0}{\sqrt{1 - v^2/c^2}}$$
+                  </div>
+
+                  <p class="text-xs text-slate-300 leading-relaxed">
+                    Light in a moving clock must travel along a longer diagonal zig-zag path at fixed speed $c$. Hence, time expands by $\gamma$.
+                  </p>
+
+                  <div class="space-y-1.5 text-[11px]">
+                    <div class="p-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-300">
+                      <strong>Atmospheric Muons:</strong> $\tau_0 = 2.2\,\mu\text{s}$ dilates to $333\,\mu\text{s}$ at $0.999978c$.
+                    </div>
+                    <div class="p-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-300">
+                      <strong>GPS Clocks:</strong> Clocks drift $-7\,\mu\text{s/day}$ due to speed.
+                    </div>
+                  </div>
+                </div>
+
+                <button onclick="activateSimulation('sim-time-dilation')" class="w-full mt-2 py-2 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-cyan-300 font-bold text-xs transition flex items-center justify-center gap-1.5">
+                  <i data-lucide="play" class="w-3.5 h-3.5"></i> Launch Light Clock 3D Sim
+                </button>
+              </div>
+
+              <!-- EXPLAINER 2: LENGTH CONTRACTION -->
+              <div class="glass-card rounded-2xl p-5 border-t-2 border-t-purple-400 space-y-3 flex flex-col justify-between">
+                <div class="space-y-2.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-mono px-2.5 py-1 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30 font-bold">3. LENGTH CONTRACTION</span>
+                    <i data-lucide="ruler" class="w-5 h-5 text-purple-400"></i>
+                  </div>
+                  <h4 class="text-sm font-bold text-white font-display">Moving Objects Physically Contract</h4>
+                  
+                  <div class="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 text-[11px] font-mono text-purple-300">
+                    $$L = \frac{L_0}{\gamma} = L_0 \sqrt{1 - \frac{v^2}{c^2}}$$
+                  </div>
+
+                  <p class="text-xs text-slate-300 leading-relaxed">
+                    Physical contraction along the axis of motion ($x$-axis). Transverse axes ($y, z$) are completely invariant.
+                  </p>
+
+                  <div class="space-y-1.5 text-[11px]">
+                    <div class="p-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-300">
+                      <strong>Platform Paradox:</strong> $108\text{ m}$ rocket contracts to $65\text{ m}$ at $0.8c$.
+                    </div>
+                    <div class="p-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-300">
+                      <strong>Simultaneity:</strong> Ends enter/exit at non-simultaneous times.
+                    </div>
+                  </div>
+                </div>
+
+                <button onclick="activateSimulation('sim-length-contraction')" class="w-full mt-2 py-2 rounded-xl bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/30 text-purple-300 font-bold text-xs transition flex items-center justify-center gap-1.5">
+                  <i data-lucide="play" class="w-3.5 h-3.5"></i> Launch Spacecraft 3D Sim
+                </button>
+              </div>
+
+              <!-- EXPLAINER 3: RELATIVISTIC MASS & ENERGY -->
+              <div class="glass-card rounded-2xl p-5 border-t-2 border-t-amber-400 space-y-3 flex flex-col justify-between">
+                <div class="space-y-2.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-mono px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 font-bold">4. MASS & $E=mc^2$</span>
+                    <i data-lucide="zap" class="w-5 h-5 text-amber-400"></i>
+                  </div>
+                  <h4 class="text-sm font-bold text-white font-display">Inertia Increases with Velocity</h4>
+                  
+                  <div class="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 text-[11px] font-mono text-amber-300">
+                    $$m = \gamma m_0, \quad E = mc^2 = K + m_0c^2$$
+                  </div>
+
+                  <p class="text-xs text-slate-300 leading-relaxed">
+                    Work-energy theorem $dK = c^2\,dm$. Adding energy near $c$ increases the particle's mass/inertia instead of speed.
+                  </p>
+
+                  <div class="space-y-1.5 text-[11px]">
+                    <div class="p-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-300">
+                      <strong>Universal Speed Barrier:</strong> Reaching $c$ requires infinite work.
+                    </div>
+                    <div class="p-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-300">
+                      <strong>LHC Colliders:</strong> $7\text{ TeV}$ protons have $\gamma \approx 7460$.
+                    </div>
+                  </div>
+                </div>
+
+                <button onclick="activateSimulation('sim-mass-accelerator')" class="w-full mt-2 py-2 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-300 font-bold text-xs transition flex items-center justify-center gap-1.5">
+                  <i data-lucide="play" class="w-3.5 h-3.5"></i> Launch Accelerator 3D Sim
+                </button>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Real-time Relativistic Graphs (Gamma curve & Decay / Contraction) -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- Graph 1: Lorentz Gamma vs Speed -->
+            <div class="glass-panel p-5 rounded-2xl border border-slate-800">
+              <div class="flex items-center justify-between mb-3">
+                <h4 class="text-xs font-bold font-display text-white flex items-center gap-2">
+                  <i data-lucide="trending-up" class="w-4 h-4 text-cyan-400"></i> Relativistic Lorentz Factor $\gamma(v) = \frac{1}{\sqrt{1 - v^2/c^2}}$
+                </h4>
+                <span class="text-[10px] font-mono text-cyan-400">Asymptote at $v \to c$</span>
+              </div>
+              <div class="h-44 w-full">
+                <canvas id="gammaChart"></canvas>
+              </div>
+            </div>
+
+            <!-- Graph 2: Proper vs Lab Quantities -->
+            <div class="glass-panel p-5 rounded-2xl border border-slate-800">
+              <div class="flex items-center justify-between mb-3">
+                <h4 class="text-xs font-bold font-display text-white flex items-center gap-2">
+                  <i data-lucide="activity" class="w-4 h-4 text-purple-400"></i> Length Contraction & Mass Increase Curves
+                </h4>
+                <span class="text-[10px] font-mono text-purple-400">$L/L_0$ vs $m/m_0$</span>
+              </div>
+              <div class="h-44 w-full">
+                <canvas id="quantitiesChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+        </section>
+
+
+        <!-- =================================================================== -->
+        <!-- TAB 3: STEP-BY-STEP MATHEMATICAL DERIVATIONS (MathJax) -->
+        <!-- =================================================================== -->
+        <section id="tab-derivations" class="hidden space-y-6 animate-fadeIn">
+          
+          <!-- Derivation Header -->
+          <div class="glass-panel p-6 rounded-2xl border border-slate-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div>
+              <div class="inline-flex items-center space-x-2 px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-mono mb-2">
+                <i data-lucide="check" class="w-3 h-3"></i> Rigorous Chapter 13 Derivations
+              </div>
+              <h2 class="text-xl md:text-2xl font-bold font-display text-white">
+                Complete Mathematical Proofs & Algebraic Foundations
+              </h2>
+              <p class="text-xs text-slate-400 mt-1">
+                Step-by-step walkthroughs with algebraic expansions, invariant interval substitutions, Doppler shifts, and work-energy theorem integrations.
+              </p>
+            </div>
+
+            <div class="flex items-center space-x-2">
+              <button onclick="expandAllDerivationSteps()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-slate-700 transition flex items-center gap-1.5">
+                <i data-lucide="maximize-2" class="w-3.5 h-3.5 text-cyan-400"></i> Expand All
+              </button>
+              <button onclick="collapseAllDerivationSteps()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-slate-700 transition flex items-center gap-1.5">
+                <i data-lucide="minimize-2" class="w-3.5 h-3.5 text-purple-400"></i> Collapse All
+              </button>
+            </div>
+          </div>
+
+          <!-- Derivation Accordion List -->
+          <div class="space-y-4">
+            
+            <!-- DERIVATION 1: LORENTZ TRANSFORMATIONS (From Chapter 13 Pages 5-11) -->
+            <div class="glass-panel rounded-2xl border border-slate-800 overflow-hidden">
+              <button onclick="toggleAccordion('deriv-lorentz')" class="w-full px-6 py-4 flex items-center justify-between bg-slate-900/60 hover:bg-slate-900/90 transition text-left">
+                <div class="flex items-center space-x-3">
+                  <div class="w-8 h-8 rounded-lg bg-cyan-500/10 text-cyan-400 flex items-center justify-center font-mono font-bold text-sm border border-cyan-500/30">
+                    01
+                  </div>
+                  <div>
+                    <h3 class="font-display font-bold text-white text-base">Derivation of Lorentz Transformation Equations</h3>
+                    <p class="text-xs text-slate-400">Deriving $a$, $b$, and $\gamma = \frac{1}{\sqrt{1 - v^2/c^2}}$ from $x^2 - c^2t^2 = x'^2 - c^2t'^2$</p>
+                  </div>
+                </div>
+                <i data-lucide="chevron-down" id="icon-deriv-lorentz" class="w-5 h-5 text-slate-400 transition-transform duration-300"></i>
+              </button>
+
+              <div id="content-deriv-lorentz" class="px-6 py-5 border-t border-slate-800/80 space-y-5 bg-slate-950/40">
+                
+                <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800 text-xs text-slate-300 leading-relaxed">
+                  <p class="font-semibold text-cyan-400 mb-1">Physical Setup (Two Inertial Frames $S$ and $S'$):</p>
+                  Consider frame $S$ at rest and frame $S'$ moving with uniform velocity $v$ along the positive $x$-axis. At $t = t' = 0$, the origins $O$ and $O'$ coincide and a spherical light wave is emitted.
+                </div>
+
+                <!-- Step 1 -->
+                <div class="math-step active p-4 rounded-xl bg-slate-900/50 space-y-2">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-mono font-bold text-cyan-400">STEP 1: Spherical Wavefront Invariance</span>
+                    <span class="text-[11px] text-slate-400 font-mono">Fundamental Invariant</span>
+                  </div>
+                  <p class="text-xs text-slate-300">
+                    The distance covered by the spherical wave in time $t$ (w.r.t. $S$) and time $t'$ (w.r.t. $S'$) are:
+                  </p>
+                  <div class="text-xs md:text-sm text-slate-100 py-1 overflow-x-auto">
+                    $$x^2 + y^2 + z^2 = c^2 t^2 \implies x^2 + y^2 + z^2 - c^2 t^2 = 0 \quad \text{--- (a)}$$
+                    $$x'^2 + y'^2 + z'^2 = c^2 t'^2 \implies x'^2 + y'^2 + z'^2 - c^2 t'^2 = 0 \quad \text{--- (b)}$$
+                  </div>
+                  <p class="text-xs text-slate-300">
+                    Equating both since relative motion is exclusively along the $x$-axis ($y' = y, z' = z$):
+                  </p>
+                  <div class="p-3 rounded-lg bg-slate-950 border border-slate-800 text-cyan-300 font-mono text-xs md:text-sm">
+                    $$x^2 - c^2 t^2 = x'^2 - c^2 t'^2 \quad \text{--- (1)}$$
+                  </div>
+                </div>
+
+                <!-- Step 2 -->
+                <div class="math-step p-4 rounded-xl bg-slate-900/50 space-y-2">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-mono font-bold text-cyan-400">STEP 2: Linear Transformation Ansatz</span>
+                    <span class="text-[11px] text-slate-400 font-mono">Unknown constants $a, b$</span>
+                  </div>
+                  <p class="text-xs text-slate-300">
+                    Since the transformation must be linear to preserve uniform motion, we define:
+                  </p>
+                  <div class="text-xs md:text-sm text-slate-100 py-1">
+                    $$x' = a(x - vt) \quad \text{--- (a)}$$
+                    $$x = b(x' + vt') \quad \text{--- (b)}$$
+                  </div>
+                  <p class="text-xs text-slate-300">
+                    Substitute $x'$ from (a) into (b) to solve for $t'$:
+                  </p>
+                  <div class="text-xs md:text-sm text-slate-100 py-1">
+                    $$x = b[a(x - vt) + vt'] = ab(x - vt) + bvt'$$
+                    $$bvt' = x - abx + abvt \implies t' = at - \frac{ax}{v}\left(1 - \frac{1}{ab}\right) \implies t' = a\left[t - \frac{x}{v}\left(1 - \frac{1}{ab}\right)\right] \quad \text{--- (d)}$$
+                  </div>
+                </div>
+
+                <!-- Step 3 -->
+                <div class="math-step p-4 rounded-xl bg-slate-900/50 space-y-2">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-mono font-bold text-cyan-400">STEP 3: Substitution & Equating Coefficients</span>
+                    <span class="text-[11px] text-slate-400 font-mono">System of 3 Equations</span>
+                  </div>
+                  <p class="text-xs text-slate-300">
+                    Substituting $x'$ and $t'$ into fundamental equation (1):
+                  </p>
+                  <div class="text-xs md:text-sm text-slate-100 py-1 overflow-x-auto">
+                    $$x^2 - c^2t^2 = [a(x - vt)]^2 - c^2\left[a\left(t - \frac{x}{v}\left(1 - \frac{1}{ab}\right)\right)\right]^2$$
+                    $$x^2\left[1 - a^2 + \frac{c^2a^2}{v^2}\left(1 - \frac{1}{ab}\right)^2\right] + xt\left[2a^2v - \frac{2c^2a^2}{v}\left(1 - \frac{1}{ab}\right)\right] + t^2\left[-c^2 - a^2v^2 + c^2a^2\right] = 0$$
+                  </div>
+                  <p class="text-xs text-slate-300">
+                    Since this identity holds for all $x$ and $t$, the coefficients of $x^2$, $xt$, and $t^2$ must vanish independently:
+                  </p>
+                  <div class="grid grid-cols-1 md:grid-cols-3 gap-2 text-xs font-mono text-cyan-200">
+                    <div class="p-2.5 rounded bg-slate-950 border border-slate-800">
+                      $1 - a^2 + \frac{c^2a^2}{v^2}(1 - \frac{1}{ab})^2 = 0$
+                    </div>
+                    <div class="p-2.5 rounded bg-slate-950 border border-slate-800">
+                      $2a^2v - \frac{2c^2a^2}{v}(1 - \frac{1}{ab}) = 0$
+                    </div>
+                    <div class="p-2.5 rounded bg-slate-950 border border-slate-800">
+                      $-c^2 + c^2a^2 - a^2v^2 = 0$
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Step 4 -->
+                <div class="math-step p-4 rounded-xl bg-slate-900/50 space-y-2">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-mono font-bold text-emerald-400">STEP 4: Solving for $a$, $b$, and Final Lorentz Set</span>
+                    <span class="text-[11px] text-slate-400 font-mono">Final Result</span>
+                  </div>
+                  <p class="text-xs text-slate-300">
+                    From the $t^2$ coefficient equation:
+                    $$c^2 = a^2(c^2 - v^2) \implies 1 = a^2\left(1 - \frac{v^2}{c^2}\right) \implies a = \frac{1}{\sqrt{1 - v^2/c^2}} = \gamma$$
+                    From the $xt$ coefficient equation:
+                    $$v^2 = c^2\left(1 - \frac{1}{ab}\right) \implies 1 - \frac{1}{ab} = \frac{v^2}{c^2} \implies \frac{1}{ab} = 1 - \frac{v^2}{c^2} = \frac{1}{a^2} \implies a = b = \gamma$$
+                  </p>
+                  <p class="text-xs text-slate-300">
+                    Substituting $a=b=\gamma$ into $t'$ gives $t' = \gamma\left(t - \frac{vx}{c^2}\right)$. Hence the complete Lorentz Transformations are:
+                  </p>
+                  <div class="p-4 rounded-xl bg-slate-950 border border-emerald-500/40 text-emerald-300 font-mono text-xs md:text-sm">
+                    $$\begin{cases}
+                    x' = \gamma(x - vt) = \dfrac{x - vt}{\sqrt{1 - v^2/c^2}} \\
+                    y' = y \\
+                    z' = z \\
+                    t' = \gamma\left(t - \dfrac{vx}{c^2}\right) = \dfrac{t - vx/c^2}{\sqrt{1 - v^2/c^2}}
+                    \end{cases}$$
+                  </div>
+                </div>
+
+              </div>
+            </div>
+
+            <!-- DERIVATION 2: INVERSE LORENTZ TRANSFORMATIONS (Chapter 13 Page 11-13) -->
+            <div class="glass-panel rounded-2xl border border-slate-800 overflow-hidden">
+              <button onclick="toggleAccordion('deriv-inverse')" class="w-full px-6 py-4 flex items-center justify-between bg-slate-900/60 hover:bg-slate-900/90 transition text-left">
+                <div class="flex items-center space-x-3">
+                  <div class="w-8 h-8 rounded-lg bg-purple-500/10 text-purple-400 flex items-center justify-center font-mono font-bold text-sm border border-purple-500/30">
+                    02
+                  </div>
+                  <div>
+                    <h3 class="font-display font-bold text-white text-base">Inverse Lorentz Transformations</h3>
+                    <p class="text-xs text-slate-400">Expressing $(x, y, z, t)$ in terms of $(x', y', z', t')$ by algebraic elimination & symmetry</p>
+                  </div>
+                </div>
+                <i data-lucide="chevron-down" id="icon-deriv-inverse" class="w-5 h-5 text-slate-400 transition-transform duration-300"></i>
+              </button>
+
+              <div id="content-deriv-inverse" class="hidden px-6 py-5 border-t border-slate-800/80 space-y-4 bg-slate-950/40">
+                <p class="text-xs text-slate-300">
+                  By eliminating $t'$ from $x' = \gamma(x - vt)$ and $t' = \gamma(t - vx/c^2)$, or by physical symmetry (interchanging primed and unprimed coordinates and replacing $v \to -v$):
+                </p>
+                <div class="p-4 rounded-xl bg-slate-950 border border-purple-500/40 text-purple-300 font-mono text-xs md:text-sm">
+                  $$\begin{cases}
+                  x = \gamma(x' + vt') = \dfrac{x' + vt'}{\sqrt{1 - v^2/c^2}} \\
+                  y = y' \\
+                  z = z' \\
+                  t = \gamma\left(t' + \dfrac{vx'}{c^2}\right) = \dfrac{t' + vx'/c^2}{\sqrt{1 - v^2/c^2}}
+                  \end{cases}$$
+                </div>
+                <p class="text-xs text-slate-400">
+                  When $v \ll c$, $\frac{v}{c} \to 0$ and $\gamma \to 1$, reducing the equations back to the classical Galilean transformations $x = x' + vt'$ and $t = t'$.
+                </p>
+              </div>
+            </div>
+
+            <!-- DERIVATION 3: RELATIVISTIC VELOCITY ADDITION (Chapter 13 Page 15-18) -->
+            <div class="glass-panel rounded-2xl border border-slate-800 overflow-hidden">
+              <button onclick="toggleAccordion('deriv-velocity')" class="w-full px-6 py-4 flex items-center justify-between bg-slate-900/60 hover:bg-slate-900/90 transition text-left">
+                <div class="flex items-center space-x-3">
+                  <div class="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center font-mono font-bold text-sm border border-amber-500/30">
+                    03
+                  </div>
+                  <div>
+                    <h3 class="font-display font-bold text-white text-base">Relativistic Velocity Addition & Invariance of $c$</h3>
+                    <p class="text-xs text-slate-400">Deriving $v_x' = \frac{v_x - u}{1 - uv_x/c^2}$ and proving $v_x = c \implies v_x' = c$</p>
+                  </div>
+                </div>
+                <i data-lucide="chevron-down" id="icon-deriv-velocity" class="w-5 h-5 text-slate-400 transition-transform duration-300"></i>
+              </button>
+
+              <div id="content-deriv-velocity" class="hidden px-6 py-5 border-t border-slate-800/80 space-y-4 bg-slate-950/40">
+                <p class="text-xs text-slate-300">
+                  Taking differentials of the Lorentz transformation equations where frame $S'$ moves with velocity $u$ w.r.t. $S$:
+                </p>
+                <div class="text-xs md:text-sm text-slate-100 py-1">
+                  $$dx' = \gamma(dx - u\,dt), \quad dt' = \gamma\left(dt - \frac{u\,dx}{c^2}\right)$$
+                </div>
+                <p class="text-xs text-slate-300">
+                  Dividing $dx'$ by $dt'$ yields the $x$-component of velocity:
+                </p>
+                <div class="text-xs md:text-sm text-slate-100 py-1">
+                  $$v_x' = \frac{dx'}{dt'} = \frac{\gamma(dx - u\,dt)}{\gamma(dt - u\,dx/c^2)} = \frac{\frac{dx}{dt} - u}{1 - \frac{u}{c^2}\frac{dx}{dt}} = \frac{v_x - u}{1 - \frac{u v_x}{c^2}}$$
+                </div>
+                <div class="p-3.5 rounded-xl bg-slate-950 border border-amber-500/40 text-amber-300 font-mono text-xs">
+                  <p class="font-bold mb-1">Proof of Light Speed Constancy (Einstein's 2nd Postulate):</p>
+                  If a light beam travels along the $x$-axis such that $v_x = c$:
+                  $$v_x' = \frac{c - u}{1 - \frac{uc}{c^2}} = \frac{c - u}{1 - \frac{u}{c}} = \frac{c(c - u)}{c - u} = c$$
+                  Hence, light speed is identically $c$ in all moving frames!
+                </div>
+              </div>
+            </div>
+
+            <!-- DERIVATION 4: RELATIVISTIC MASS & MASS-ENERGY EQUIVALENCE E=mc^2 (Pages 23-28) -->
+            <div class="glass-panel rounded-2xl border border-slate-800 overflow-hidden">
+              <button onclick="toggleAccordion('deriv-mass-energy')" class="w-full px-6 py-4 flex items-center justify-between bg-slate-900/60 hover:bg-slate-900/90 transition text-left">
+                <div class="flex items-center space-x-3">
+                  <div class="w-8 h-8 rounded-lg bg-rose-500/10 text-rose-400 flex items-center justify-center font-mono font-bold text-sm border border-rose-500/30">
+                    04
+                  </div>
+                  <div>
+                    <h3 class="font-display font-bold text-white text-base">Relativistic Mass & Mass-Energy Equivalence ($E = mc^2$)</h3>
+                    <p class="text-xs text-slate-400">Derivation of $m(v) = \frac{m_0}{\sqrt{1 - v^2/c^2}}$ and Work-Energy proof $dK = F\,dx = c^2\,dm$</p>
+                  </div>
+                </div>
+                <i data-lucide="chevron-down" id="icon-deriv-mass-energy" class="w-5 h-5 text-slate-400 transition-transform duration-300"></i>
+              </button>
+
+              <div id="content-deriv-mass-energy" class="hidden px-6 py-5 border-t border-slate-800/80 space-y-4 bg-slate-950/40">
+                <div class="math-step active p-4 rounded-xl bg-slate-900/50 space-y-2">
+                  <span class="text-xs font-mono font-bold text-rose-400">Part 1: Work-Energy Theorem in Relativity</span>
+                  <p class="text-xs text-slate-300">
+                    When force $F$ acts on a body displacing it by $dx$, the infinitesimal work done equals the gain in kinetic energy $dK$:
+                  </p>
+                  <div class="text-xs md:text-sm text-slate-100 py-1">
+                    $$dK = F\,dx = \frac{dp}{dt}dx = \frac{d(mv)}{dt}dx = \left(m\frac{dv}{dt} + v\frac{dm}{dt}\right)dx = m\,v\,dv + v^2\,dm \quad \text{--- (2)}$$
+                  </div>
+                </div>
+
+                <div class="math-step p-4 rounded-xl bg-slate-900/50 space-y-2">
+                  <span class="text-xs font-mono font-bold text-rose-400">Part 2: Relativistic Mass Variation</span>
+                  <p class="text-xs text-slate-300">
+                    Differentiating $m = m_0(1 - v^2/c^2)^{-1/2}$:
+                  </p>
+                  <div class="text-xs md:text-sm text-slate-100 py-1">
+                    $$dm = m_0\left(-\frac{1}{2}\right)\left(1 - \frac{v^2}{c^2}\right)^{-3/2}\left(-\frac{2v}{c^2}\right)dv = \frac{m_0}{\left(1 - \frac{v^2}{c^2}\right)^{1/2}}\frac{1}{\left(1 - \frac{v^2}{c^2}\right)}\frac{v\,dv}{c^2} = \frac{m\,v\,dv}{c^2 - v^2}$$
+                    $$(c^2 - v^2)dm = mv\,dv \implies c^2\,dm - v^2\,dm = mv\,dv \implies mv\,dv + v^2\,dm = c^2\,dm$$
+                  </div>
+                </div>
+
+                <div class="math-step p-4 rounded-xl bg-slate-900/50 space-y-2">
+                  <span class="text-xs font-mono font-bold text-rose-400">Part 3: Integration & Rest-Mass Energy</span>
+                  <p class="text-xs text-slate-300">
+                    Substituting into Eq. (2): $dK = c^2\,dm$. Integrating from rest ($v=0, m=m_0, K=0$) to velocity $v$:
+                  </p>
+                  <div class="text-xs md:text-sm text-slate-100 py-1">
+                    $$\int_0^K dK = c^2 \int_{m_0}^m dm \implies K = c^2(m - m_0) = mc^2 - m_0c^2$$
+                  </div>
+                  <p class="text-xs text-slate-300">
+                    Rearranging gives Total Relativistic Energy $E$:
+                  </p>
+                  <div class="p-3.5 rounded-xl bg-slate-950 border border-rose-500/40 text-rose-300 font-mono text-xs md:text-sm">
+                    $$E = K + E_0 = K + m_0c^2 \implies E = mc^2 = \gamma m_0 c^2$$
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- DERIVATION 5: ENERGY-MOMENTUM RELATION (Chapter 13 Page 28) -->
+            <div class="glass-panel rounded-2xl border border-slate-800 overflow-hidden">
+              <button onclick="toggleAccordion('deriv-momentum-energy')" class="w-full px-6 py-4 flex items-center justify-between bg-slate-900/60 hover:bg-slate-900/90 transition text-left">
+                <div class="flex items-center space-x-3">
+                  <div class="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-400 flex items-center justify-center font-mono font-bold text-sm border border-blue-500/30">
+                    05
+                  </div>
+                  <div>
+                    <h3 class="font-display font-bold text-white text-base">Relativistic Energy-Momentum Invariant: $E^2 = p^2c^2 + m_0^2c^4$</h3>
+                    <p class="text-xs text-slate-400">Algebraic relation linking total energy $E$, momentum $p$, and invariant rest mass $m_0$</p>
+                  </div>
+                </div>
+                <i data-lucide="chevron-down" id="icon-deriv-momentum-energy" class="w-5 h-5 text-slate-400 transition-transform duration-300"></i>
+              </button>
+
+              <div id="content-deriv-momentum-energy" class="hidden px-6 py-5 border-t border-slate-800/80 space-y-4 bg-slate-950/40">
+                <p class="text-xs text-slate-300">
+                  From the definitions of total energy $E = \frac{m_0c^2}{\sqrt{1 - v^2/c^2}}$ and relativistic momentum $p = \frac{m_0v}{\sqrt{1 - v^2/c^2}}$:
+                </p>
+                <div class="text-xs md:text-sm text-slate-100 py-1">
+                  $$\frac{E^2}{c^2} = \frac{m_0^2c^2}{1 - v^2/c^2} \quad \text{--- (1)}$$
+                  $$p^2 = \frac{m_0^2v^2}{1 - v^2/c^2} \quad \text{--- (2)}$$
+                </div>
+                <p class="text-xs text-slate-300">
+                  Subtracting (2) from (1):
+                </p>
+                <div class="text-xs md:text-sm text-slate-100 py-1">
+                  $$\frac{E^2}{c^2} - p^2 = \frac{m_0^2c^2 - m_0^2v^2}{1 - v^2/c^2} = \frac{m_0^2c^2\left(1 - \frac{v^2}{c^2}\right)}{1 - \frac{v^2}{c^2}} = m_0^2c^2$$
+                </div>
+                <div class="p-3.5 rounded-xl bg-slate-950 border border-blue-500/40 text-blue-300 font-mono text-xs md:text-sm">
+                  $$E^2 - p^2c^2 = m_0^2c^4 \implies E^2 = p^2c^2 + m_0^2c^4$$
+                </div>
+                <p class="text-xs text-slate-400">
+                  For massless particles such as photons ($m_0 = 0$), this simplifies directly to $E = pc$.
+                </p>
+              </div>
+            </div>
+
+            <!-- DERIVATION 6: RELATIVISTIC DOPPLER EFFECT (ALL CONDITIONS) -->
+            <div class="glass-panel rounded-2xl border border-slate-800 overflow-hidden">
+              <button onclick="toggleAccordion('deriv-doppler')" class="w-full px-6 py-4 flex items-center justify-between bg-slate-900/60 hover:bg-slate-900/90 transition text-left">
+                <div class="flex items-center space-x-3">
+                  <div class="w-8 h-8 rounded-lg bg-cyan-500/10 text-cyan-400 flex items-center justify-center font-mono font-bold text-sm border border-cyan-500/30">
+                    06
+                  </div>
+                  <div>
+                    <h3 class="font-display font-bold text-white text-base">Relativistic Doppler Effect (All Conditions & 4-Wavevector)</h3>
+                    <p class="text-xs text-slate-400">Derivation of Longitudinal Blueshift, Redshift, and Transverse Doppler Effect</p>
+                  </div>
+                </div>
+                <i data-lucide="chevron-down" id="icon-deriv-doppler" class="w-5 h-5 text-slate-400 transition-transform duration-300"></i>
+              </button>
+
+              <div id="content-deriv-doppler" class="hidden px-6 py-5 border-t border-slate-800/80 space-y-4 bg-slate-950/40">
+                <div class="math-step active p-4 rounded-xl bg-slate-900/50 space-y-2">
+                  <span class="text-xs font-mono font-bold text-cyan-400">1. General Relativistic Doppler Formula</span>
+                  <p class="text-xs text-slate-300">
+                    Consider a source emitting light pulses with proper period $T_0 = 1/\nu_0$. In the observer's frame, due to time dilation, the period between pulse emissions is dilated to $T = \gamma T_0$. If the source moves at angle $\theta$ relative to the line of sight, the observed frequency $\nu$ is:
+                  </p>
+                  <div class="text-xs md:text-sm text-slate-100 py-1">
+                    $$\nu = \frac{1}{T(1 - \beta\cos\theta)} = \frac{1}{\gamma T_0(1 - \beta\cos\theta)} = \nu_0 \frac{\sqrt{1 - \beta^2}}{1 - \beta\cos\theta}$$
+                  </div>
+                </div>
+
+                <div class="math-step p-4 rounded-xl bg-slate-900/50 space-y-2">
+                  <span class="text-xs font-mono font-bold text-emerald-400">2. Case A: Longitudinal Source Approaching ($\theta = 0^\circ$, Blueshift)</span>
+                  <p class="text-xs text-slate-300">
+                    When the source directly approaches the observer ($\cos 0^\circ = 1$):
+                  </p>
+                  <div class="text-xs md:text-sm text-slate-100 py-1">
+                    $$\nu = \nu_0 \frac{\sqrt{(1-\beta)(1+\beta)}}{1 - \beta} = \nu_0 \sqrt{\frac{1+\beta}{1-\beta}} = \nu_0 \sqrt{\frac{1 + v/c}{1 - v/c}} > \nu_0$$
+                    $$\lambda = \lambda_0 \sqrt{\frac{1 - \beta}{1 + \beta}} < \lambda_0 \quad (\text{Wavelength shifts to the Blue / High Frequency})$$
+                  </div>
+                </div>
+
+                <div class="math-step p-4 rounded-xl bg-slate-900/50 space-y-2">
+                  <span class="text-xs font-mono font-bold text-rose-400">3. Case B: Longitudinal Source Receding ($\theta = 180^\circ$, Redshift)</span>
+                  <p class="text-xs text-slate-300">
+                    When the source moves away from the observer ($\cos 180^\circ = -1$):
+                  </p>
+                  <div class="text-xs md:text-sm text-slate-100 py-1">
+                    $$\nu = \nu_0 \frac{\sqrt{(1-\beta)(1+\beta)}}{1 + \beta} = \nu_0 \sqrt{\frac{1-\beta}{1+\beta}} = \nu_0 \sqrt{\frac{1 - v/c}{1 + v/c}} < \nu_0$$
+                    $$\lambda = \lambda_0 \sqrt{\frac{1 + \beta}{1 - \beta}} > \lambda_0 \quad (\text{Wavelength shifts to the Red / Lower Frequency})$$
+                  </div>
+                </div>
+
+                <div class="math-step p-4 rounded-xl bg-slate-900/50 space-y-2">
+                  <span class="text-xs font-mono font-bold text-purple-400">4. Case C: Transverse Doppler Effect ($\theta = 90^\circ$, Pure Relativistic Effect!)</span>
+                  <p class="text-xs text-slate-300">
+                    When the source moves perpendicular to the line of sight ($\cos 90^\circ = 0$). In classical physics, $\nu_{\text{classical}} = \nu_0$ (zero shift). In Special Relativity, time dilation slows the moving clock:
+                  </p>
+                  <div class="p-3.5 rounded-xl bg-slate-950 border border-purple-500/40 text-purple-300 font-mono text-xs md:text-sm">
+                    $$\nu = \frac{\nu_0}{\gamma} = \nu_0 \sqrt{1 - \frac{v^2}{c^2}} < \nu_0 \implies \lambda = \gamma \lambda_0$$
+                  </div>
+                  <p class="text-xs text-slate-400">
+                    This pure transverse redshift was experimentally verified by <strong>Ives & Stilwell (1938)</strong> and <strong>Kundig (1963)</strong> using hydrogen canal rays and Mössbauer rotors.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+        </section>
+
+
+        <!-- =================================================================== -->
+        <!-- TAB 4: RELATIVISTIC CALCULATORS & TOOLS -->
+        <!-- =================================================================== -->
+        <section id="tab-calculators" class="hidden space-y-6 animate-fadeIn">
+          
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            
+            <!-- CALCULATOR 1: LORENTZ TRANSFORMATION & COORDINATE SOLVER -->
+            <div class="glass-panel p-6 rounded-2xl border border-slate-800 space-y-5">
+              <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div class="flex items-center space-x-2.5">
+                  <div class="w-8 h-8 rounded-lg bg-cyan-500/20 text-cyan-400 flex items-center justify-center">
+                    <i data-lucide="compass" class="w-4 h-4"></i>
+                  </div>
+                  <h3 class="font-display font-bold text-white text-sm">Lorentz 4-Coordinate Calculator</h3>
+                </div>
+                <span class="text-[11px] font-mono text-cyan-400">$(x, t) \to (x', t')$</span>
+              </div>
+
+              <!-- Inputs -->
+              <div class="grid grid-cols-2 gap-3 text-xs">
+                <div>
+                  <label class="text-slate-400 block mb-1">Frame Speed $v/c$</label>
+                  <input type="number" id="calc1_v" min="0" max="0.9999" step="0.01" value="0.855" oninput="solveCoordinateCalc()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono focus:border-cyan-400 outline-none">
+                </div>
+                <div>
+                  <label class="text-slate-400 block mb-1">Position $x$ (meters)</label>
+                  <input type="number" id="calc1_x" step="10" value="2450" oninput="solveCoordinateCalc()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono focus:border-cyan-400 outline-none">
+                </div>
+                <div>
+                  <label class="text-slate-400 block mb-1">Time $t$ (microseconds $\mu\text{s}$)</label>
+                  <input type="number" id="calc1_t" step="0.1" value="5.35" oninput="solveCoordinateCalc()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono focus:border-cyan-400 outline-none">
+                </div>
+                <div>
+                  <label class="text-slate-400 block mb-1">Coordinates $y, z$ (m)</label>
+                  <input type="text" value="0, 0 (Invariant)" disabled class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-slate-500 font-mono">
+                </div>
+              </div>
+
+              <!-- Real-time Computed Results -->
+              <div class="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2.5 font-mono text-xs">
+                <div class="flex justify-between items-center text-slate-300">
+                  <span>Lorentz Factor $\gamma$:</span>
+                  <span id="calc1_gammaOut" class="text-cyan-400 font-bold">1.928</span>
+                </div>
+                <div class="flex justify-between items-center text-slate-300">
+                  <span>Transformed $x'$:</span>
+                  <span id="calc1_xPrimeOut" class="text-emerald-400 font-bold">2077.20 m (2.077 km)</span>
+                </div>
+                <div class="flex justify-between items-center text-slate-300">
+                  <span>Transformed $t'$:</span>
+                  <span id="calc1_tPrimeOut" class="text-rose-400 font-bold">-3.150 µs</span>
+                </div>
+                <div class="flex justify-between items-center text-slate-300 border-t border-slate-800/80 pt-2">
+                  <span>Spacetime Interval $\Delta s^2$:</span>
+                  <span id="calc1_s2Out" class="text-purple-400 font-bold">2.569 × 10⁶ m² (Timelike)</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- CALCULATOR 2: RELATIVISTIC DOPPLER EFFECT & OPTICAL SHIFT SOLVER -->
+            <div class="glass-panel p-6 rounded-2xl border border-slate-800 space-y-5">
+              <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div class="flex items-center space-x-2.5">
+                  <div class="w-8 h-8 rounded-lg bg-blue-500/20 text-blue-400 flex items-center justify-center">
+                    <i data-lucide="radio" class="w-4 h-4"></i>
+                  </div>
+                  <h3 class="font-display font-bold text-white text-sm">Relativistic Doppler & Spectrum Calculator</h3>
+                </div>
+                <span class="text-[11px] font-mono text-blue-400">$\nu = \nu_0 \frac{\sqrt{1-\beta^2}}{1-\beta\cos\theta}$</span>
+              </div>
+
+              <!-- Inputs -->
+              <div class="grid grid-cols-3 gap-2.5 text-xs">
+                <div>
+                  <label class="text-slate-400 block mb-1">Source $\lambda_0$ (nm)</label>
+                  <input type="number" id="calcDoppler_lambda0" min="100" max="1200" step="10" value="550" oninput="solveDopplerCalc()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-white font-mono focus:border-blue-400 outline-none">
+                </div>
+                <div>
+                  <label class="text-slate-400 block mb-1">Velocity $v/c$</label>
+                  <input type="number" id="calcDoppler_beta" min="0" max="0.999" step="0.05" value="0.60" oninput="solveDopplerCalc()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-white font-mono focus:border-blue-400 outline-none">
+                </div>
+                <div>
+                  <label class="text-slate-400 block mb-1">Angle $\theta$ (deg)</label>
+                  <input type="number" id="calcDoppler_theta" min="0" max="180" step="5" value="0" oninput="solveDopplerCalc()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-white font-mono focus:border-blue-400 outline-none">
+                </div>
+              </div>
+
+              <!-- Quick Presets -->
+              <div class="flex items-center gap-1.5 text-[10px] font-mono">
+                <span class="text-slate-500">Angle Presets:</span>
+                <button onclick="setDopplerAnglePreset(0)" class="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">0° (Head-on)</button>
+                <button onclick="setDopplerAnglePreset(90)" class="px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/40">90° (Transverse)</button>
+                <button onclick="setDopplerAnglePreset(180)" class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40">180° (Receding)</button>
+              </div>
+
+              <!-- Computed Doppler Outputs -->
+              <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-2 font-mono text-xs">
+                <div class="flex justify-between items-center text-slate-300">
+                  <span>Observed Wavelength $\lambda$:</span>
+                  <span id="calcDoppler_lambdaOut" class="text-cyan-400 font-bold">275.0 nm (UV / Blue)</span>
+                </div>
+                <div class="flex justify-between items-center text-slate-300">
+                  <span>Frequency Ratio $\nu/\nu_0$:</span>
+                  <span id="calcDoppler_freqRatio" class="text-emerald-400 font-bold">2.000× (Doubled)</span>
+                </div>
+                <div class="flex justify-between items-center text-slate-300">
+                  <span>Redshift Parameter $z = \Delta\lambda/\lambda_0$:</span>
+                  <span id="calcDoppler_zOut" class="text-purple-400 font-bold">-0.500 (Blueshift)</span>
+                </div>
+                <div class="flex items-center gap-2 pt-1 border-t border-slate-800">
+                  <span class="text-slate-400 text-[11px]">Observed Color Preview:</span>
+                  <div id="calcDoppler_colorBox" class="h-4 flex-1 rounded border border-slate-700 bg-cyan-400"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- CALCULATOR 3: RELATIVISTIC VELOCITY ADDITION -->
+            <div class="glass-panel p-6 rounded-2xl border border-slate-800 space-y-5">
+              <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div class="flex items-center space-x-2.5">
+                  <div class="w-8 h-8 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center">
+                    <i data-lucide="fast-forward" class="w-4 h-4"></i>
+                  </div>
+                  <h3 class="font-display font-bold text-white text-sm">Relativistic Velocity Addition</h3>
+                </div>
+                <span class="text-[11px] font-mono text-purple-400">$u_x = \frac{u_x' + v}{1 + u_x' v/c^2}$</span>
+              </div>
+
+              <!-- Inputs -->
+              <div class="grid grid-cols-2 gap-3 text-xs">
+                <div>
+                  <label class="text-slate-400 block mb-1">Frame Velocity $v/c$</label>
+                  <input type="number" id="calc2_v" min="0" max="0.999" step="0.05" value="0.60" oninput="solveVelocityAddCalc()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono focus:border-purple-400 outline-none">
+                </div>
+                <div>
+                  <label class="text-slate-400 block mb-1">Particle Speed in $S'$ ($u_x'/c$)</label>
+                  <input type="number" id="calc2_up" min="0" max="0.999" step="0.05" value="0.60" oninput="solveVelocityAddCalc()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono focus:border-purple-400 outline-none">
+                </div>
+              </div>
+
+              <!-- Comparative Result: Galilean vs Relativistic -->
+              <div class="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3 font-mono text-xs">
+                <div class="flex justify-between items-center text-slate-300">
+                  <span>Classical Galilean $u_{\text{gal}} = u' + v$:</span>
+                  <span id="calc2_galOut" class="text-rose-400 font-bold">1.200 c (Violates $c$!)</span>
+                </div>
+                <div class="flex justify-between items-center text-slate-300">
+                  <span>Einstein Relativistic $u_x$:</span>
+                  <span id="calc2_relOut" class="text-cyan-400 font-bold">0.882 c (Strictly &lt; c)</span>
+                </div>
+                <div class="w-full bg-slate-800 rounded-full h-2.5 overflow-hidden flex">
+                  <div id="calc2_barRel" class="bg-cyan-400 h-full rounded-full transition-all" style="width: 88.2%;"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- CALCULATOR 4: HIGH ENERGY COLLIDER & PRECISION (c - v) CALCULATOR -->
+            <div class="glass-panel p-6 rounded-2xl border border-slate-800 space-y-5">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-3">
+                <div class="flex items-center space-x-2.5">
+                  <div class="w-8 h-8 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center">
+                    <i data-lucide="zap" class="w-4 h-4"></i>
+                  </div>
+                  <div>
+                    <h3 class="font-display font-bold text-white text-sm">Ultra-Relativistic Collider & $(c - v)$ Solver</h3>
+                    <p class="text-[11px] text-slate-400">Binomial expansion solver for ultra-high energy particles</p>
+                  </div>
+                </div>
+                <!-- Presets -->
+                <div class="flex items-center gap-1.5 text-xs">
+                  <button onclick="setColliderPreset('electron-50gev')" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-mono text-[10px] border border-slate-700 transition">50 GeV $e^-$</button>
+                  <button onclick="setColliderPreset('lhc-proton-7tev')" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-mono text-[10px] border border-slate-700 transition">7 TeV $p^+$</button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3 text-xs">
+                <div>
+                  <label class="text-slate-400 block mb-1">Rest Mass Energy $m_0 c^2$ (MeV)</label>
+                  <input type="number" id="calc3_m0" step="0.001" value="0.511" oninput="solveColliderCalc()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono focus:border-amber-400 outline-none">
+                </div>
+                <div>
+                  <label class="text-slate-400 block mb-1">Kinetic Energy $K$ (GeV)</label>
+                  <input type="number" id="calc3_K" step="1" value="50" oninput="solveColliderCalc()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono focus:border-amber-400 outline-none">
+                </div>
+              </div>
+
+              <!-- Output Cards -->
+              <div class="grid grid-cols-2 gap-2 font-mono text-xs">
+                <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800">
+                  <span class="text-[10px] text-slate-400 block">Lorentz Factor $\gamma$</span>
+                  <span id="calc3_gamma" class="text-sm font-bold text-amber-400">97,848.4</span>
+                </div>
+                <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800">
+                  <span class="text-[10px] text-slate-400 block">Speed Difference $(c - v)$</span>
+                  <span id="calc3_cv" class="text-sm font-bold text-emerald-400">0.0157 m/s (1.57 cm/s)</span>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+        </section>
+
+
+        <!-- =================================================================== -->
+        <!-- TAB 5: CHAPTER 13 SAMPLE PROBLEMS (Problems 1 to 7) -->
+        <!-- =================================================================== -->
+        <section id="tab-problems" class="hidden space-y-6 animate-fadeIn">
+          
+          <div class="glass-panel p-6 rounded-2xl border border-slate-800">
+            <div class="flex items-center space-x-3 mb-2">
+              <div class="w-9 h-9 rounded-xl bg-rose-500/20 text-rose-400 flex items-center justify-center border border-rose-500/30">
+                <i data-lucide="book-open" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h2 class="text-xl font-bold font-display text-white">Chapter 13: Solved Sample Problems</h2>
+                <p class="text-xs text-slate-400">Interactive step-by-step solutions matching the physics textbook curriculum</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Problem Tabs Grid -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            
+            <!-- Sample Problem 1: Cosmic Muon Decay -->
+            <div class="glass-card rounded-2xl p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-mono px-2.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 font-bold">SAMPLE PROBLEM 1</span>
+                <span class="text-xs text-slate-400 font-mono">Atmospheric Muons</span>
+              </div>
+              <p class="text-xs text-slate-200 font-medium leading-relaxed">
+                Muons are elementary particles with proper lifetime $\tau_0 = 2.2\,\mu\text{s}$ produced $100\text{ km}$ above Earth. Find the minimum speed $v$ that enables muons to survive the journey in:
+                <br>(a) Earth's frame of reference, (b) Muon's frame of reference.
+              </p>
+              <div class="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800 text-xs text-slate-300 font-mono space-y-2">
+                <p class="text-cyan-400 font-semibold">(a) Earth Frame (Time Dilation):</p>
+                <p class="text-slate-400 text-[11px]">
+                  $t = \frac{L_0}{c} = \frac{10^5\text{ m}}{3 \times 10^8\text{ m/s}} = 333\,\mu\text{s}$
+                  <br>$t = \frac{t_0}{\sqrt{1 - v^2/c^2}} \implies v^2 = \left(1 - \frac{(2.2\,\mu\text{s})^2}{(333\,\mu\text{s})^2}\right)c^2 \approx 0.9999563\,c^2$
+                  <br><span class="text-emerald-400 font-bold">$\mathbf{v = 0.999978\,c}$</span>
+                </p>
+                <p class="text-purple-400 font-semibold pt-1">(b) Muon Frame (Length Contraction):</p>
+                <p class="text-slate-400 text-[11px]">
+                  $L = c \cdot t_0 = 3 \times 10^8 \times 2.2 \times 10^{-6} = 660\text{ m}$
+                  <br>$L = L_0 \sqrt{1 - v^2/c^2} \implies 660 = 10^5 \sqrt{1 - v^2/c^2} \implies \mathbf{v = 0.999978\,c}$
+                </p>
+              </div>
+            </div>
+
+            <!-- Sample Problem 3: Two Flashes & Relativity of Simultaneity -->
+            <div class="glass-card rounded-2xl p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-mono px-2.5 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30 font-bold">SAMPLE PROBLEM 3</span>
+                <span class="text-xs text-slate-400 font-mono">Relativity of Simultaneity</span>
+              </div>
+              <p class="text-xs text-slate-200 font-medium leading-relaxed">
+                In frame $S$, a red and blue flash occur separated by $\Delta x = 2.45\text{ km}$ and $\Delta t = 5.35\,\mu\text{s}$. Frame $S'$ moves at $u = 0.855c$. Find $\Delta x'$ and $\Delta t'$.
+              </p>
+              <div class="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800 text-xs text-slate-300 font-mono space-y-2">
+                <p class="text-cyan-400">$\gamma = \frac{1}{\sqrt{1 - (0.855)^2}} = 1.928$</p>
+                <p class="text-slate-300">
+                  $\Delta x' = \gamma(\Delta x - u\Delta t) = 1.928(2450 - 0.855 \times 3 \times 10^8 \times 5.35 \times 10^{-6})$
+                  <br><span class="text-emerald-400 font-bold">$\mathbf{\Delta x' = 2.077\text{ km}}$</span>
+                </p>
+                <p class="text-slate-300">
+                  $\Delta t' = \gamma\left(\Delta t - \frac{u\Delta x}{c^2}\right) = 1.928\left(5.35 \times 10^{-6} - \frac{0.855 \times 2450}{3 \times 10^8}\right)$
+                  <br><span class="text-rose-400 font-bold">$\mathbf{\Delta t' = -3.15\,\mu\text{s}}$</span> (Order of events reverses!)
+                </p>
+              </div>
+            </div>
+
+            <!-- Sample Problem 4: Successive Accelerations -->
+            <div class="glass-card rounded-2xl p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-mono px-2.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 font-bold">SAMPLE PROBLEM 4</span>
+                <span class="text-xs text-slate-400 font-mono">Two-Stage Acceleration</span>
+              </div>
+              <p class="text-xs text-slate-200 font-medium leading-relaxed">
+                A particle moves at $0.60c$ relative to the lab. It is then given an additional velocity increment of $0.60c$ in its own frame. Find its final speed in the laboratory frame.
+              </p>
+              <div class="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800 text-xs text-slate-300 font-mono space-y-1.5">
+                <p class="text-slate-400">Using inverse velocity transformation:</p>
+                <p class="text-cyan-300">
+                  $$v_x = \frac{v_x' + u}{1 + \frac{u v_x'}{c^2}} = \frac{0.60c + 0.60c}{1 + (0.60)(0.60)} = \frac{1.20c}{1.36}$$
+                </p>
+                <p class="text-emerald-400 font-bold">$$\mathbf{v_x = 0.88c}$$</p>
+              </div>
+            </div>
+
+            <!-- Sample Problem 5: Platform & Rocket (Pole-and-Barn) -->
+            <div class="glass-card rounded-2xl p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-mono px-2.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold">SAMPLE PROBLEM 5</span>
+                <span class="text-xs text-slate-400 font-mono">Pole-and-Barn Paradox</span>
+              </div>
+              <p class="text-xs text-slate-200 font-medium leading-relaxed">
+                Observer $S$ stands on a platform $D_0 = 65\text{ m}$. A rocket moves at $u = 0.80c$ such that its ends simultaneously line up with the platform. Find rest length $L_0$ and rocket's view.
+              </p>
+              <div class="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800 text-xs text-slate-300 font-mono space-y-1.5">
+                <p class="text-slate-300">Contracted rocket length $L = 65\text{ m} \implies L_0 = \frac{65}{\sqrt{1 - 0.8^2}} = \frac{65}{0.6} = \mathbf{108\text{ m}}$</p>
+                <p class="text-slate-300">Platform length seen by rocket observer $S'$: $D = 65 \times 0.6 = \mathbf{39\text{ m}}$</p>
+                <p class="text-amber-300 text-[11px]">Simultaneity is relative: the rocket observer sees the front end exit the platform before the rear enters!</p>
+              </div>
+            </div>
+
+            <!-- Sample Problem 6: Relativistic Momentum of Proton -->
+            <div class="glass-card rounded-2xl p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-mono px-2.5 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30 font-bold">SAMPLE PROBLEM 6</span>
+                <span class="text-xs text-slate-400 font-mono">Proton Momentum</span>
+              </div>
+              <p class="text-xs text-slate-200 font-medium leading-relaxed">
+                What is the relativistic momentum of a proton ($m_0 = 1.67 \times 10^{-27}\text{ kg}$) traveling at speed $v = 0.86c$?
+              </p>
+              <div class="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800 text-xs text-slate-300 font-mono space-y-1.5">
+                <p class="text-slate-300">$$p = \frac{m_0 v}{\sqrt{1 - v^2/c^2}} = \frac{1.67 \times 10^{-27} \times (0.86 \times 3 \times 10^8)}{\sqrt{1 - (0.86)^2}} = \frac{4.309 \times 10^{-19}}{0.510}$$</p>
+                <p class="text-emerald-400 font-bold">$$\mathbf{p = 8.44 \times 10^{-19}\text{ kg}\cdot\text{m/s}}$$</p>
+              </div>
+            </div>
+
+            <!-- Sample Problem 7: Stanford Linear Collider 50 GeV Electron -->
+            <div class="glass-card rounded-2xl p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-mono px-2.5 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30 font-bold">SAMPLE PROBLEM 7</span>
+                <span class="text-xs text-slate-400 font-mono">Stanford Linear Collider</span>
+              </div>
+              <p class="text-xs text-slate-200 font-medium leading-relaxed">
+                Electrons are accelerated to $K = 50\text{ GeV}$ ($m_0c^2 = 0.511\text{ MeV}$). Find: (a) speed $v$ as a fraction of $c$, (b) difference $(c - v)$.
+              </p>
+              <div class="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800 text-xs text-slate-300 font-mono space-y-1.5">
+                <p class="text-slate-300">Using binomial expansion: $\frac{v}{c} \approx 1 - \frac{1}{2(1 + K/m_0c^2)^2} = 1 - 5.2 \times 10^{-11}$</p>
+                <p class="text-cyan-300">$$\mathbf{v = c(1 - 5.2 \times 10^{-11})}$$</p>
+                <p class="text-emerald-400 font-bold">$$\mathbf{c - v = 5.2 \times 10^{-11} \times 3 \times 10^8 = 0.0156\text{ m/s} = 1.56\text{ cm/s}}$$</p>
+              </div>
+            </div>
+
+          </div>
+
+        </section>
+
+
+        <!-- =================================================================== -->
+        <!-- TAB 6: CONCEPT MASTERY QUIZ -->
+        <!-- =================================================================== -->
+        <section id="tab-quiz" class="hidden space-y-6 animate-fadeIn">
+          
+          <div class="glass-panel p-6 rounded-2xl border border-slate-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div>
+              <h2 class="text-xl md:text-2xl font-bold font-display text-white">Relativity Concept Mastery Quiz</h2>
+              <p class="text-xs text-slate-400 mt-1">Test your understanding of Chapter 13 postulates, Doppler effects, time dilation, mass increase, and invariants.</p>
+            </div>
+            <div class="flex items-center space-x-3">
+              <span id="quizScoreBadge" class="px-3.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700 font-mono text-xs text-cyan-400 font-bold">Score: 0 / 6</span>
+              <button onclick="resetQuiz()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 transition border border-slate-700">Reset</button>
+            </div>
+          </div>
+
+          <div id="quizContainer" class="space-y-4 max-w-3xl mx-auto">
+            <!-- Questions injected via JS -->
+          </div>
+
+        </section>
+
+      </div>
+    </main>
+
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- JAVASCRIPT LOGIC & THREE.JS ENGINE -->
+  <!-- ========================================================================= -->
+  <script>
+    // Global Physics & Simulation State
+    const AppState = {
+      activeTab: 'overview',
+      activeSimulation: 'sim-doppler-effect',
+      velocityBeta: 0.80, // v/c
+      gamma: 1.6667,
+      dopplerAngleDeg: 0, // 0 = approaching, 90 = transverse, 180 = receding
+      isPlaying: true,
+      simTime: 0,
+      audioEnabled: false,
+      audioCtx: null,
+      three: {
+        scene: null,
+        camera: null,
+        renderer: null,
+        controls: null,
+        animationFrameId: null,
+        objects: {}
+      }
+    };
+
+    // Calculate Gamma
+    function computeGamma(beta) {
+      if (beta >= 0.99999) return 1000;
+      return 1 / Math.sqrt(1 - beta * beta);
+    }
+
+    // Initialize Lucide Icons & Engines
+    document.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      initThreeEngine();
+      initCharts();
+      initQuiz();
+      setGlobalVelocity(0.80);
+      setupMobileSidebar();
+      solveDopplerCalc();
+    });
+
+    // Mobile Sidebar controls
+    function setupMobileSidebar() {
+      const sidebar = document.getElementById('sidebar');
+      const openBtn = document.getElementById('openSidebarBtn');
+      const closeBtn = document.getElementById('toggleSidebarBtn');
+
+      if (openBtn) {
+        openBtn.addEventListener('click', () => {
+          sidebar.classList.remove('-translate-x-full');
+          sidebar.classList.add('translate-x-0', 'absolute', 'h-full', 'shadow-2xl');
+        });
+      }
+      if (closeBtn) {
+        closeBtn.addEventListener('click', () => {
+          sidebar.classList.add('-translate-x-full');
+          sidebar.classList.remove('translate-x-0');
+        });
+      }
+    }
+
+    // Tab Switching
+    function switchTab(tabId) {
+      AppState.activeTab = tabId;
+      
+      const tabs = ['overview', 'simulations', 'derivations', 'calculators', 'problems', 'quiz'];
+      tabs.forEach(t => {
+        const sec = document.getElementById(`tab-${t}`);
+        const nav = document.getElementById(`nav-${t}`);
+        if (t === tabId) {
+          sec.classList.remove('hidden');
+          nav.className = "nav-item w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition text-cyan-400 bg-cyan-500/10 border border-cyan-500/30";
+        } else {
+          sec.classList.add('hidden');
+          nav.className = "nav-item w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition text-slate-300 hover:text-white hover:bg-slate-800/70 border border-transparent";
+        }
+      });
+
+      // Update Topbar
+      const titles = {
+        overview: { title: 'Overview & Core Postulates of Relativity', sub: 'Classical mechanics limitations & Einstein\'s revolutionary insights (1905)' },
+        simulations: { title: '3D Interactive Physics Simulations', sub: 'Three.js visualizers for Doppler Effect, Time Dilation, Length Contraction, Relativistic Mass & Speed of Light' },
+        derivations: { title: 'Mathematical Proofs & Transformations', sub: 'Step-by-step algebraic derivations formatted with MathJax' },
+        calculators: { title: 'Relativistic Calculators & Tools', sub: 'Lorentz coordinate transformations, Doppler optical shifts, velocity addition & colliders' },
+        problems: { title: 'Chapter 13 Solved Sample Problems', sub: 'Standard textbook problems solved with full relativistic rigour' },
+        quiz: { title: 'Special Relativity Mastery Quiz', sub: 'Interactive conceptual and numerical self-assessment' }
+      };
+      document.getElementById('topBarTitle').innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-ping inline-block"></span> ${titles[tabId].title}`;
+      document.getElementById('topBarSubtitle').textContent = titles[tabId].sub;
+
+      if (tabId === 'simulations') {
+        setTimeout(() => {
+          onWindowResize();
+          if (window.MathJax && window.MathJax.typesetPromise) {
+            window.MathJax.typesetPromise();
+          }
+        }, 50);
+      }
+
+      if (window.MathJax && window.MathJax.typesetPromise) {
+        window.MathJax.typesetPromise();
+      }
+    }
+
+    // Set Global Velocity
+    function setGlobalVelocity(beta) {
+      AppState.velocityBeta = parseFloat(beta);
+      AppState.gamma = computeGamma(AppState.velocityBeta);
+
+      document.getElementById('quickBetaBadge').textContent = `${AppState.velocityBeta.toFixed(3)} c`;
+      document.getElementById('globalGammaValue').textContent = AppState.gamma.toFixed(4);
+      document.getElementById('globalBetaValue').textContent = AppState.velocityBeta.toFixed(4);
+      
+      const slider = document.getElementById('simVelocitySlider');
+      if (slider) slider.value = AppState.velocityBeta;
+      
+      const sliderDisplay = document.getElementById('sliderBetaDisplay');
+      if (sliderDisplay) sliderDisplay.textContent = `${AppState.velocityBeta.toFixed(3)} c`;
+
+      const hudGamma = document.getElementById('hudGamma');
+      if (hudGamma) hudGamma.textContent = AppState.gamma.toFixed(4);
+
+      const hudInvGamma = document.getElementById('hudInvGamma');
+      if (hudInvGamma) hudInvGamma.textContent = `${(1/AppState.gamma).toFixed(3)} (${((1/AppState.gamma)*100).toFixed(1)}%)`;
+
+      updateSimDynamicStats();
+      solveDopplerCalc();
+      playRelativisticBlip(AppState.velocityBeta);
+    }
+
+    function handleSimulationSpeedChange(val) {
+      setGlobalVelocity(val);
+    }
+
+    // Web Audio Synthesizer
+    function toggleAudio() {
+      AppState.audioEnabled = !AppState.audioEnabled;
+      const icon = document.getElementById('audioIcon');
+      if (AppState.audioEnabled) {
+        if (!AppState.audioCtx) {
+          AppState.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        icon.classList.add('text-cyan-400');
+        playRelativisticBlip(0.8);
+      } else {
+        icon.classList.remove('text-cyan-400');
+      }
+    }
+
+    function playRelativisticBlip(freqFactor) {
+      if (!AppState.audioEnabled || !AppState.audioCtx) return;
+      try {
+        const osc = AppState.audioCtx.createOscillator();
+        const gain = AppState.audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(220 + freqFactor * 440, AppState.audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.04, AppState.audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, AppState.audioCtx.currentTime + 0.15);
+        osc.connect(gain);
+        gain.connect(AppState.audioCtx.destination);
+        osc.start();
+        osc.stop(AppState.audioCtx.currentTime + 0.15);
+      } catch (e) {}
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        if (document.exitFullscreen) document.exitFullscreen();
+      }
+    }
+
+    function toggleAccordion(id) {
+      const content = document.getElementById(`content-${id}`);
+      const icon = document.getElementById(`icon-${id}`);
+      if (content.classList.contains('hidden')) {
+        content.classList.remove('hidden');
+        icon.classList.add('rotate-180');
+      } else {
+        content.classList.add('hidden');
+        icon.classList.remove('rotate-180');
+      }
+    }
+
+    function expandAllDerivationSteps() {
+      ['lorentz', 'inverse', 'velocity', 'mass-energy', 'momentum-energy', 'doppler'].forEach(id => {
+        const content = document.getElementById(`content-deriv-${id}`);
+        const icon = document.getElementById(`icon-deriv-${id}`);
+        if (content) content.classList.remove('hidden');
+        if (icon) icon.classList.add('rotate-180');
+      });
+    }
+
+    function collapseAllDerivationSteps() {
+      ['lorentz', 'inverse', 'velocity', 'mass-energy', 'momentum-energy', 'doppler'].forEach(id => {
+        const content = document.getElementById(`content-deriv-${id}`);
+        const icon = document.getElementById(`icon-deriv-${id}`);
+        if (content) content.classList.add('hidden');
+        if (icon) icon.classList.remove('rotate-180');
+      });
+    }
+
+    // =========================================================================
+    // THREE.JS 3D ENGINE & SCENE MANAGEMENT
+    // =========================================================================
+    function initThreeEngine() {
+      const container = document.getElementById('threeContainer');
+      if (!container) return;
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x060913);
+      scene.fog = new THREE.FogExp2(0x060913, 0.015);
+      AppState.three.scene = scene;
+
+      const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
+      camera.position.set(0, 18, 36);
+      AppState.three.camera = camera;
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      container.appendChild(renderer.domElement);
+      AppState.three.renderer = renderer;
+
+      const controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.05;
+      controls.maxPolarAngle = Math.PI / 2 + 0.05;
+      controls.minDistance = 5;
+      controls.maxDistance = 140;
+      AppState.three.controls = controls;
+
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+      scene.add(ambientLight);
+
+      const dirLight = new THREE.DirectionalLight(0x00f2fe, 1.2);
+      dirLight.position.set(20, 40, 20);
+      scene.add(dirLight);
+
+      const purpleLight = new THREE.PointLight(0xa855f7, 1.5, 60);
+      purpleLight.position.set(-20, 15, -10);
+      scene.add(purpleLight);
+
+      createStarfield(scene);
+      buildSimulation_DopplerEffect();
+
+      window.addEventListener('resize', onWindowResize);
+      animateThree();
+    }
+
+    function createStarfield(scene) {
+      const starsGeo = new THREE.BufferGeometry();
+      const count = 1200;
+      const positions = new Float32Array(count * 3);
+      for (let i = 0; i < count * 3; i += 3) {
+        positions[i] = (Math.random() - 0.5) * 300;
+        positions[i + 1] = (Math.random() - 0.5) * 200 + 20;
+        positions[i + 2] = (Math.random() - 0.5) * 300;
+      }
+      starsGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      const starsMat = new THREE.PointsMaterial({
+        color: 0x88ccff,
+        size: 0.75,
+        transparent: true,
+        opacity: 0.6
+      });
+      const starField = new THREE.Points(starsGeo, starsMat);
+      scene.add(starField);
+    }
+
+    function onWindowResize() {
+      const container = document.getElementById('threeContainer');
+      if (!container || !AppState.three.renderer || !AppState.three.camera) return;
+      const width = container.clientWidth;
+      const height = container.clientHeight;
+      AppState.three.camera.aspect = width / height;
+      AppState.three.camera.updateProjectionMatrix();
+      AppState.three.renderer.setSize(width, height);
+    }
+
+    function clearSimObjects() {
+      const scene = AppState.three.scene;
+      const objs = AppState.three.objects;
+      for (let key in objs) {
+        if (objs[key]) {
+          scene.remove(objs[key]);
+          if (objs[key].geometry) objs[key].geometry.dispose();
+          if (objs[key].material) {
+            if (Array.isArray(objs[key].material)) {
+              objs[key].material.forEach(m => m.dispose());
+            } else {
+              objs[key].material.dispose();
+            }
+          }
+        }
+      }
+      AppState.three.objects = {};
+    }
+
+    // =========================================================================
+    // SIMULATION 0: RELATIVISTIC DOPPLER EFFECT (ALL CONDITIONS)
+    // =========================================================================
+    function buildSimulation_DopplerEffect() {
+      clearSimObjects();
+      const scene = AppState.three.scene;
+      const group = new THREE.Group();
+
+      // Spatial Grid
+      const gridHelper = new THREE.GridHelper(60, 60, 0x00f2fe, 0x1e293b);
+      gridHelper.position.y = -2;
+      group.add(gridHelper);
+
+      // Moving Light Source (Glowing Star / Emitter)
+      const emitterGeo = new THREE.SphereGeometry(1.2, 32, 32);
+      const emitterMat = new THREE.MeshStandardMaterial({
+        color: 0x10b981, // Rest green 550 nm
+        emissive: 0x059669,
+        roughness: 0.2
+      });
+      const emitter = new THREE.Mesh(emitterGeo, emitterMat);
+      emitter.position.set(0, 1, 0);
+      group.add(emitter);
+
+      // Stationary Observer at origin / front
+      const obsGeo = new THREE.CylinderGeometry(0.8, 0.8, 1.5, 16);
+      const obsMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.8 });
+      const observer = new THREE.Mesh(obsGeo, obsMat);
+      observer.position.set(15, -1.2, 0);
+      group.add(observer);
+
+      // Observer Sensor Disc
+      const discGeo = new THREE.RingGeometry(1.5, 2.5, 32);
+      const discMat = new THREE.MeshBasicMaterial({ color: 0x00f2fe, side: THREE.DoubleSide });
+      const sensorDisc = new THREE.Mesh(discGeo, discMat);
+      sensorDisc.rotation.y = Math.PI / 2;
+      sensorDisc.position.set(15, 1, 0);
+      group.add(sensorDisc);
+
+      // Wavefront Rings (Expanding circular pulses)
+      const waveCount = 10;
+      const waves = [];
+      for (let i = 0; i < waveCount; i++) {
+        const ringGeo = new THREE.RingGeometry(0.5, 0.7, 48);
+        const ringMat = new THREE.MeshBasicMaterial({
+          color: 0x10b981,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.7
+        });
+        const ring = new THREE.Mesh(ringGeo, ringMat);
+        ring.rotation.x = Math.PI / 2;
+        ring.position.set(0, 0.1, 0);
+        ring.userData = {
+          birthTime: (i / waveCount) * 4,
+          originX: 0,
+          originZ: 0,
+          radius: 0.5,
+          colorHex: 0x10b981
+        };
+        group.add(ring);
+        waves.push(ring);
+      }
+
+      scene.add(group);
+      AppState.three.objects = {
+        group,
+        emitter,
+        emitterMat,
+        observer,
+        sensorDisc,
+        waves
+      };
+
+      AppState.three.camera.position.set(0, 24, 30);
+      AppState.three.controls.target.set(0, 0, 0);
+
+      updateSimControlsUI('sim-doppler-effect');
+    }
+
+    // Helper: Convert Wavelength (nm) to RGB
+    function wavelengthToColorHex(lambda) {
+      let r = 0, g = 0, b = 0;
+      if (lambda >= 380 && lambda < 440) {
+        r = -(lambda - 440) / (440 - 380);
+        b = 1.0;
+      } else if (lambda >= 440 && lambda < 490) {
+        g = (lambda - 440) / (490 - 440);
+        b = 1.0;
+      } else if (lambda >= 490 && lambda < 510) {
+        g = 1.0;
+        b = -(lambda - 510) / (510 - 490);
+      } else if (lambda >= 510 && lambda < 580) {
+        r = (lambda - 510) / (580 - 510);
+        g = 1.0;
+      } else if (lambda >= 580 && lambda < 645) {
+        r = 1.0;
+        g = -(lambda - 645) / (645 - 580);
+      } else if (lambda >= 645 && lambda <= 780) {
+        r = 1.0;
+      } else if (lambda < 380) {
+        // Deep UV
+        r = 0.5; b = 1.0;
+      } else {
+        // Deep Infrared
+        r = 0.7;
+      }
+
+      let factor = 1.0;
+      if (lambda >= 380 && lambda < 420) factor = 0.3 + 0.7 * (lambda - 380) / (420 - 380);
+      else if (lambda >= 700 && lambda <= 780) factor = 0.3 + 0.7 * (780 - lambda) / (780 - 700);
+
+      const R = Math.round(r * factor * 255);
+      const G = Math.round(g * factor * 255);
+      const B = Math.round(b * factor * 255);
+      return (R << 16) | (G << 8) | B;
+    }
+
+    // =========================================================================
+    // SIMULATION 1: TIME DILATION & EINSTEIN LIGHT CLOCK
+    // =========================================================================
+    function buildSimulation_TimeDilation() {
+      clearSimObjects();
+      const scene = AppState.three.scene;
+      const group = new THREE.Group();
+
+      const gridHelper = new THREE.GridHelper(60, 60, 0x00f2fe, 0x1e293b);
+      gridHelper.position.y = -4;
+      group.add(gridHelper);
+
+      // CLOCK A: Stationary Rest Light Clock (Left: x = -11)
+      const restClockGroup = new THREE.Group();
+      restClockGroup.position.set(-11, 0, 0);
+
+      const mirrorGeo = new THREE.CylinderGeometry(2, 2, 0.4, 32);
+      const mirrorMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.9, roughness: 0.1 });
+      
+      const mirrorBottomA = new THREE.Mesh(mirrorGeo, mirrorMat);
+      mirrorBottomA.position.y = -3;
+      restClockGroup.add(mirrorBottomA);
+
+      const mirrorTopA = new THREE.Mesh(mirrorGeo, mirrorMat);
+      mirrorTopA.position.y = 7;
+      restClockGroup.add(mirrorTopA);
+
+      const rodGeo = new THREE.CylinderGeometry(0.1, 0.1, 10, 16);
+      const rodMat = new THREE.MeshStandardMaterial({ color: 0x475569 });
+      const rodA1 = new THREE.Mesh(rodGeo, rodMat); rodA1.position.set(-1.8, 2, 0); restClockGroup.add(rodA1);
+      const rodA2 = new THREE.Mesh(rodGeo, rodMat); rodA2.position.set(1.8, 2, 0); restClockGroup.add(rodA2);
+
+      const photonAGeo = new THREE.SphereGeometry(0.4, 16, 16);
+      const photonAMat = new THREE.MeshBasicMaterial({ color: 0x00f2fe });
+      const photonA = new THREE.Mesh(photonAGeo, photonAMat);
+      photonA.position.set(0, -3, 0);
+      restClockGroup.add(photonA);
+
+      group.add(restClockGroup);
+
+      // CLOCK B: Moving Light Clock (Right: moving along x)
+      const movingClockGroup = new THREE.Group();
+      movingClockGroup.position.set(5, 0, 0);
+
+      const mirrorMatB = new THREE.MeshStandardMaterial({ color: 0xa855f7, metalness: 0.9, roughness: 0.1 });
+      const mirrorBottomB = new THREE.Mesh(mirrorGeo, mirrorMatB);
+      mirrorBottomB.position.y = -3;
+      movingClockGroup.add(mirrorBottomB);
+
+      const mirrorTopB = new THREE.Mesh(mirrorGeo, mirrorMatB);
+      mirrorTopB.position.y = 7;
+      movingClockGroup.add(mirrorTopB);
+
+      const rodB1 = new THREE.Mesh(rodGeo, rodMat); rodB1.position.set(-1.8, 2, 0); movingClockGroup.add(rodB1);
+      const rodB2 = new THREE.Mesh(rodGeo, rodMat); rodB2.position.set(1.8, 2, 0); movingClockGroup.add(rodB2);
+
+      const photonBGeo = new THREE.SphereGeometry(0.4, 16, 16);
+      const photonBMat = new THREE.MeshBasicMaterial({ color: 0xa855f7 });
+      const photonB = new THREE.Mesh(photonBGeo, photonBMat);
+      photonB.position.set(0, -3, 0);
+      movingClockGroup.add(photonB);
+
+      group.add(movingClockGroup);
+
+      scene.add(group);
+      AppState.three.objects = {
+        group,
+        restClockGroup,
+        movingClockGroup,
+        photonA,
+        photonB
+      };
+
+      AppState.three.camera.position.set(0, 12, 32);
+      AppState.three.controls.target.set(0, 2, 0);
+
+      updateSimControlsUI('sim-time-dilation');
+    }
+
+    // =========================================================================
+    // SIMULATION 2: LORENTZ LENGTH CONTRACTION & SPACE GATES
+    // =========================================================================
+    function buildSimulation_LengthContraction() {
+      clearSimObjects();
+      const scene = AppState.three.scene;
+      const group = new THREE.Group();
+
+      const grid = new THREE.GridHelper(60, 60, 0x38bdf8, 0x1e293b);
+      grid.position.y = -3;
+      group.add(grid);
+
+      const gateGeo = new THREE.TorusGeometry(3.5, 0.15, 16, 32);
+      const gateMat1 = new THREE.MeshBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.8 });
+      const gateMat2 = new THREE.MeshBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.8 });
+      
+      const gate1 = new THREE.Mesh(gateGeo, gateMat1);
+      gate1.rotation.y = Math.PI / 2;
+      gate1.position.set(-8, 1, 0);
+      group.add(gate1);
+
+      const gate2 = new THREE.Mesh(gateGeo, gateMat2);
+      gate2.rotation.y = Math.PI / 2;
+      gate2.position.set(8, 1, 0);
+      group.add(gate2);
+
+      const shipGroup = new THREE.Group();
+
+      const hullGeo = new THREE.CylinderGeometry(1.2, 1.6, 10, 24);
+      hullGeo.rotateZ(Math.PI / 2);
+      const hullMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.85, roughness: 0.25 });
+      const hull = new THREE.Mesh(hullGeo, hullMat);
+      shipGroup.add(hull);
+
+      const noseGeo = new THREE.ConeGeometry(1.2, 4, 24);
+      noseGeo.rotateZ(-Math.PI / 2);
+      const noseMat = new THREE.MeshStandardMaterial({ color: 0x00f2fe, emissive: 0x004466, metalness: 0.9 });
+      const nose = new THREE.Mesh(noseGeo, noseMat);
+      nose.position.x = 5 + 2;
+      shipGroup.add(nose);
+
+      const wingGeo = new THREE.BoxGeometry(4, 0.2, 8.5);
+      const wingMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.7 });
+      const wings = new THREE.Mesh(wingGeo, wingMat);
+      wings.position.x = -1;
+      shipGroup.add(wings);
+
+      const thrusterGeo = new THREE.CylinderGeometry(0.9, 0.6, 1.2, 16);
+      thrusterGeo.rotateZ(Math.PI / 2);
+      const thrusterMat = new THREE.MeshBasicMaterial({ color: 0x00f2fe });
+      const thruster = new THREE.Mesh(thrusterGeo, thrusterMat);
+      thruster.position.x = -5.6;
+      shipGroup.add(thruster);
+
+      const wireGeo = new THREE.BoxGeometry(14, 3.2, 9);
+      const wireMat = new THREE.MeshBasicMaterial({ color: 0xa855f7, wireframe: true, transparent: true, opacity: 0.45 });
+      const wireEnvelope = new THREE.Mesh(wireGeo, wireMat);
+      shipGroup.add(wireEnvelope);
+
+      group.add(shipGroup);
+
+      scene.add(group);
+      AppState.three.objects = {
+        group,
+        shipGroup,
+        hull,
+        nose,
+        wings,
+        thruster,
+        wireEnvelope,
+        gate1,
+        gate2
+      };
+
+      AppState.three.camera.position.set(0, 14, 30);
+      AppState.three.controls.target.set(0, 1, 0);
+
+      updateSimControlsUI('sim-length-contraction');
+    }
+
+    // =========================================================================
+    // SIMULATION 3: RELATIVISTIC MASS & ACCELERATOR RING (m = γ m₀)
+    // =========================================================================
+    function buildSimulation_MassAccelerator() {
+      clearSimObjects();
+      const scene = AppState.three.scene;
+      const group = new THREE.Group();
+
+      const ringGeo = new THREE.TorusGeometry(14, 0.6, 16, 64);
+      const ringMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.8, roughness: 0.3 });
+      const ring = new THREE.Mesh(ringGeo, ringMat);
+      ring.rotation.x = Math.PI / 2;
+      group.add(ring);
+
+      const rfGeo = new THREE.CylinderGeometry(1.2, 1.2, 3, 16);
+      const rfMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, roughness: 0.2 });
+      const rfCavity = new THREE.Mesh(rfGeo, rfMat);
+      rfCavity.position.set(14, 0, 0);
+      group.add(rfCavity);
+
+      const magGeo = new THREE.BoxGeometry(2, 1.8, 1.8);
+      const magMat = new THREE.MeshStandardMaterial({ color: 0x3b82f6, metalness: 0.7 });
+      for (let i = 0; i < 8; i++) {
+        const angle = (i * Math.PI) / 4;
+        const mag = new THREE.Mesh(magGeo, magMat);
+        mag.position.set(Math.cos(angle) * 14, 0, Math.sin(angle) * 14);
+        mag.rotation.y = -angle;
+        group.add(mag);
+      }
+
+      const particleGeo = new THREE.SphereGeometry(0.6, 32, 32);
+      const particleMat = new THREE.MeshStandardMaterial({ color: 0x00f2fe, emissive: 0x0088cc, roughness: 0.1 });
+      const particle = new THREE.Mesh(particleGeo, particleMat);
+      group.add(particle);
+
+      const auraGeo = new THREE.SphereGeometry(1.2, 24, 24);
+      const auraMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b, wireframe: true, transparent: true, opacity: 0.6 });
+      const aura = new THREE.Mesh(auraGeo, auraMat);
+      group.add(aura);
+
+      scene.add(group);
+      AppState.three.objects = {
+        group,
+        ring,
+        rfCavity,
+        particle,
+        aura,
+        orbitAngle: 0
+      };
+
+      AppState.three.camera.position.set(0, 22, 28);
+      AppState.three.controls.target.set(0, 0, 0);
+
+      updateSimControlsUI('sim-mass-accelerator');
+    }
+
+    // =========================================================================
+    // SIMULATION 4: SPEED OF LIGHT INVARIANCE (Postulate II)
+    // =========================================================================
+    function buildSimulation_LightInvariance() {
+      clearSimObjects();
+      const scene = AppState.three.scene;
+      const group = new THREE.Group();
+
+      const gridHelperS = new THREE.GridHelper(50, 50, 0x00f2fe, 0x1e293b);
+      gridHelperS.position.y = 0;
+      group.add(gridHelperS);
+
+      const gridHelperSPrime = new THREE.GridHelper(50, 50, 0xa855f7, 0x332255);
+      gridHelperSPrime.position.y = 7;
+      group.add(gridHelperSPrime);
+
+      const originSGeo = new THREE.SphereGeometry(0.5, 16, 16);
+      const originSMat = new THREE.MeshStandardMaterial({ color: 0x00f2fe, emissive: 0x00a2be, roughness: 0.2 });
+      const originS = new THREE.Mesh(originSGeo, originSMat);
+      originS.position.set(0, 0.3, 0);
+      group.add(originS);
+
+      const originSPrimeGeo = new THREE.CylinderGeometry(0.6, 0.6, 0.4, 16);
+      const originSPrimeMat = new THREE.MeshStandardMaterial({ color: 0xa855f7, emissive: 0x7e22ce, roughness: 0.2 });
+      const originSPrime = new THREE.Mesh(originSPrimeGeo, originSPrimeMat);
+      originSPrime.position.set(0, 7.3, 0);
+      group.add(originSPrime);
+
+      const waveSphereSGeo = new THREE.SphereGeometry(1, 32, 32);
+      const waveSphereSMat = new THREE.MeshBasicMaterial({ color: 0x00f2fe, wireframe: true, transparent: true, opacity: 0.6 });
+      const waveSphereS = new THREE.Mesh(waveSphereSGeo, waveSphereSMat);
+      waveSphereS.scale.set(0.1, 0.1, 0.1);
+      group.add(waveSphereS);
+
+      const waveSphereSPrimeGeo = new THREE.SphereGeometry(1, 32, 32);
+      const waveSphereSPrimeMat = new THREE.MeshBasicMaterial({ color: 0xa855f7, wireframe: true, transparent: true, opacity: 0.6 });
+      const waveSphereSPrime = new THREE.Mesh(waveSphereSPrimeGeo, waveSphereSPrimeMat);
+      waveSphereSPrime.position.set(0, 7, 0);
+      waveSphereSPrime.scale.set(0.1, 0.1, 0.1);
+      group.add(waveSphereSPrime);
+
+      scene.add(group);
+      AppState.three.objects = {
+        group,
+        originS,
+        originSPrime,
+        waveSphereS,
+        waveSphereSPrime,
+        gridHelperSPrime
+      };
+
+      AppState.three.camera.position.set(0, 20, 32);
+      AppState.three.controls.target.set(0, 3.5, 0);
+
+      updateSimControlsUI('sim-light-invariance');
+    }
+
+    // Switch between Simulations
+    function activateSimulation(simKey) {
+      AppState.activeSimulation = simKey;
+      
+      const buttons = ['sim-doppler-effect', 'sim-time-dilation', 'sim-length-contraction', 'sim-mass-accelerator', 'sim-light-invariance'];
+      buttons.forEach(b => {
+        const btn = document.getElementById(`btn-${b}`);
+        if (btn) {
+          if (b === simKey) {
+            btn.className = "sim-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 transition";
+          } else {
+            btn.className = "sim-tab-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-200 transition";
+          }
+        }
+      });
+
+      if (simKey === 'sim-doppler-effect') buildSimulation_DopplerEffect();
+      else if (simKey === 'sim-time-dilation') buildSimulation_TimeDilation();
+      else if (simKey === 'sim-length-contraction') buildSimulation_LengthContraction();
+      else if (simKey === 'sim-mass-accelerator') buildSimulation_MassAccelerator();
+      else if (simKey === 'sim-light-invariance') buildSimulation_LightInvariance();
+    }
+
+    // Update UI Controls dynamically for active simulation
+    function updateSimControlsUI(simKey) {
+      const title = document.getElementById('simHudTitle');
+      const stats = document.getElementById('simHudStats');
+      const panelTitle = document.getElementById('controlPanelTitle');
+      const customControls = document.getElementById('simCustomControls');
+      const physText = document.getElementById('simPhysicsText');
+
+      if (simKey === 'sim-doppler-effect') {
+        title.textContent = '1. RELATIVISTIC DOPPLER EFFECT (ALL CONDITIONS)';
+        stats.textContent = 'ν = ν₀ √(1-β²) / (1 - β cos θ) • Longitudinal & Transverse';
+        panelTitle.innerHTML = `<i data-lucide="sliders" class="w-4 h-4 text-cyan-400"></i> Doppler Angle & Conditions`;
+        physText.textContent = 'In relativity, Doppler combines wave compression with emitter time dilation. When approaching (θ=0°), you observe a high-frequency blueshift. When receding (θ=180°), a redshift. At θ=90° (transverse), pure time dilation causes a pure transverse redshift (ν = ν₀/γ)!';
+        customControls.innerHTML = `
+          <div class="space-y-2">
+            <div class="flex justify-between text-xs font-mono">
+              <span class="text-slate-300">Observation Angle ($\theta$):</span>
+              <span id="hudDopplerAngle" class="text-cyan-400 font-bold">${AppState.dopplerAngleDeg}° (${getDopplerModeLabel(AppState.dopplerAngleDeg)})</span>
+            </div>
+            <div class="grid grid-cols-3 gap-1 text-[11px] font-mono">
+              <button onclick="setSimDopplerAngle(0)" class="px-2 py-1 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">0° (Head-on)</button>
+              <button onclick="setSimDopplerAngle(90)" class="px-2 py-1 rounded bg-purple-500/20 text-purple-300 border border-purple-500/40">90° (Transverse)</button>
+              <button onclick="setSimDopplerAngle(180)" class="px-2 py-1 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40">180° (Receding)</button>
+            </div>
+            <div class="p-2.5 rounded-lg bg-slate-950 border border-slate-800 font-mono text-[11px] space-y-1 mt-2">
+              <div class="flex justify-between text-slate-300"><span>Observed $\lambda$:</span><span id="hudDopplerLambda" class="text-cyan-300 font-bold">275 nm (UV/Blue)</span></div>
+              <div class="flex justify-between text-slate-300"><span>Frequency Ratio:</span><span id="hudDopplerRatio" class="text-emerald-400 font-bold">2.00×</span></div>
+            </div>
+          </div>
+        `;
+      } else if (simKey === 'sim-time-dilation') {
+        title.textContent = '2. TIME DILATION: EINSTEIN LIGHT CLOCK';
+        stats.textContent = 'Rest Clock (Left, Cyan) vs Moving Clock (Right, Purple) • Δt = γ Δt₀';
+        panelTitle.innerHTML = `<i data-lucide="sliders" class="w-4 h-4 text-cyan-400"></i> Light Clock Controls`;
+        physText.textContent = 'Because light speed c is absolute, the photon in the moving clock traces a longer diagonal zig-zag hypotenuse. Thus, stationary observers see the moving clock tick slower by factor γ!';
+        customControls.innerHTML = `
+          <div class="p-3 rounded-lg bg-slate-950 border border-slate-800 font-mono text-xs space-y-1.5">
+            <div class="flex justify-between text-slate-300"><span>Stationary Clock ($t_0$):</span><span id="hudRestClock" class="text-cyan-400 font-bold">0.00 ns</span></div>
+            <div class="flex justify-between text-slate-300"><span>Moving Clock ($t = \gamma t_0$):</span><span id="hudMovingClock" class="text-purple-400 font-bold">0.00 ns</span></div>
+            <div class="flex justify-between text-slate-300"><span>Dilation Factor ($\gamma$):</span><span id="hudDilationFactor" class="text-emerald-400 font-bold">1.667×</span></div>
+          </div>
+        `;
+      } else if (simKey === 'sim-length-contraction') {
+        title.textContent = '3. LORENTZ LENGTH CONTRACTION (L = L₀ / γ)';
+        stats.textContent = 'Rest Length L₀ = 14.0 m • Contraction strictly along X-axis';
+        panelTitle.innerHTML = `<i data-lucide="sliders" class="w-4 h-4 text-purple-400"></i> Spacecraft Controls`;
+        physText.textContent = 'As velocity v approaches c, physical length contracts along the axis of motion. Notice the wings and height (transverse y, z axes) remain completely unaltered!';
+        customControls.innerHTML = `
+          <div class="p-3 rounded-lg bg-slate-950 border border-slate-800 font-mono text-xs space-y-1.5">
+            <div class="flex justify-between text-slate-300"><span>Rest Length $L_0$:</span><span class="text-white font-bold">14.00 m</span></div>
+            <div class="flex justify-between text-slate-300"><span>Contracted Length $L$:</span><span id="hudSpacecraftLength" class="text-emerald-400 font-bold">8.40 m</span></div>
+            <div class="flex justify-between text-slate-300"><span>Contraction %:</span><span id="hudSpacecraftPct" class="text-purple-400 font-bold">60.0%</span></div>
+          </div>
+        `;
+      } else if (simKey === 'sim-mass-accelerator') {
+        title.textContent = '4. RELATIVISTIC MASS & SYNCHROTRON ACCELERATOR';
+        stats.textContent = 'm = γ m₀ • Total Energy E = γ m₀ c² • Work-Energy dK = c² dm';
+        panelTitle.innerHTML = `<i data-lucide="sliders" class="w-4 h-4 text-amber-400"></i> Accelerator Controls`;
+        physText.textContent = 'As a particle approaches c, applied accelerating voltage no longer produces large velocity gains—it increases the particle\'s relativistic mass and inertia exponentially!';
+        customControls.innerHTML = `
+          <div class="p-3 rounded-lg bg-slate-950 border border-slate-800 font-mono text-xs space-y-1.5">
+            <div class="flex justify-between text-slate-300"><span>Relativistic Mass ($m/m_0$):</span><span id="hudMassRatio" class="text-amber-400 font-bold">1.667×</span></div>
+            <div class="flex justify-between text-slate-300"><span>Kinetic Energy ($K/E_0$):</span><span id="hudKineticRatio" class="text-cyan-400 font-bold">0.667 ($66.7\%$)</span></div>
+            <div class="flex justify-between text-slate-300"><span>Total Energy ($E = mc^2$):</span><span id="hudTotalEnergy" class="text-emerald-400 font-bold">1.667 E₀</span></div>
+          </div>
+        `;
+      } else if (simKey === 'sim-light-invariance') {
+        title.textContent = '5. CONSTANCY OF THE SPEED OF LIGHT (POSTULATE II)';
+        stats.textContent = 'Frame S (Cyan Grid) vs Frame S\' (Purple Grid) • c = 3.0 × 10⁸ m/s';
+        panelTitle.innerHTML = `<i data-lucide="sliders" class="w-4 h-4 text-cyan-400"></i> Light Invariance Controls`;
+        physText.textContent = 'Even though Frame S\' is translating rapidly at velocity v, light spheres in BOTH frames expand symmetrically at identical speed c.';
+        customControls.innerHTML = `
+          <div class="p-3 rounded-lg bg-slate-950 border border-slate-800 font-mono text-xs text-slate-300">
+            <span class="text-cyan-400 font-semibold">Einstein 2nd Postulate:</span> Light speed is invariant in all inertial systems ($c' = c$).
+          </div>
+        `;
+      }
+
+      lucide.createIcons();
+      updateSimDynamicStats();
+      if (window.MathJax && window.MathJax.typesetPromise) {
+        window.MathJax.typesetPromise();
+      }
+    }
+
+    function getDopplerModeLabel(deg) {
+      if (deg === 0) return 'Blueshift';
+      if (deg === 90) return 'Transverse Redshift';
+      if (deg === 180) return 'Receding Redshift';
+      return 'Oblique Angle';
+    }
+
+    function setSimDopplerAngle(deg) {
+      AppState.dopplerAngleDeg = deg;
+      updateSimDynamicStats();
+      const angleEl = document.getElementById('hudDopplerAngle');
+      if (angleEl) angleEl.textContent = `${deg}° (${getDopplerModeLabel(deg)})`;
+    }
+
+    function updateSimDynamicStats() {
+      const gamma = AppState.gamma;
+      const beta = AppState.velocityBeta;
+      const invGamma = 1 / gamma;
+
+      // Doppler update
+      const rad = (AppState.dopplerAngleDeg * Math.PI) / 180;
+      const freqRatio = Math.sqrt(1 - beta * beta) / (1 - beta * Math.cos(rad));
+      const lambdaRest = 550; // nm
+      const lambdaObs = lambdaRest / freqRatio;
+
+      const dLamEl = document.getElementById('hudDopplerLambda');
+      const dRatEl = document.getElementById('hudDopplerRatio');
+      if (dLamEl) dLamEl.textContent = `${lambdaObs.toFixed(1)} nm (${lambdaObs < 500 ? 'Blueshift' : lambdaObs > 580 ? 'Redshift' : 'Green'})`;
+      if (dRatEl) dRatEl.textContent = `${freqRatio.toFixed(3)}×`;
+
+      const lenEl = document.getElementById('hudSpacecraftLength');
+      const pctEl = document.getElementById('hudSpacecraftPct');
+      if (lenEl) lenEl.textContent = `${(14.0 * invGamma).toFixed(2)} m`;
+      if (pctEl) pctEl.textContent = `${(invGamma * 100).toFixed(1)}%`;
+
+      const mEl = document.getElementById('hudMassRatio');
+      const kEl = document.getElementById('hudKineticRatio');
+      const eEl = document.getElementById('hudTotalEnergy');
+      if (mEl) mEl.textContent = `${gamma.toFixed(3)}×`;
+      if (kEl) kEl.textContent = `${(gamma - 1).toFixed(3)} (${((gamma - 1)*100).toFixed(1)}%)`;
+      if (eEl) eEl.textContent = `${gamma.toFixed(3)} E₀`;
+
+      const dilEl = document.getElementById('hudDilationFactor');
+      if (dilEl) dilEl.textContent = `${gamma.toFixed(3)}×`;
+    }
+
+    function toggleSimPlayback() {
+      AppState.isPlaying = !AppState.isPlaying;
+      const icon = document.getElementById('simPlayIcon');
+      const text = document.getElementById('simPlayText');
+      if (AppState.isPlaying) {
+        icon.setAttribute('data-lucide', 'pause');
+        text.textContent = 'Pause';
+      } else {
+        icon.setAttribute('data-lucide', 'play');
+        text.textContent = 'Play';
+      }
+      lucide.createIcons();
+    }
+
+    function resetCurrentSimulation() {
+      AppState.simTime = 0;
+      document.getElementById('simTimeDisplay').textContent = '0.00 ns';
+      activateSimulation(AppState.activeSimulation);
+    }
+
+    function emitPulseTrigger() {
+      AppState.simTime = 0;
+      playRelativisticBlip(0.95);
+    }
+
+    // Main 3D Animation Loop
+    function animateThree() {
+      AppState.three.animationFrameId = requestAnimationFrame(animateThree);
+
+      if (AppState.three.controls) {
+        AppState.three.controls.update();
+      }
+
+      if (AppState.isPlaying) {
+        AppState.simTime += 0.016;
+        document.getElementById('simTimeDisplay').textContent = `${(AppState.simTime * 10).toFixed(2)} ns`;
+
+        const beta = AppState.velocityBeta;
+        const gamma = AppState.gamma;
+        const objs = AppState.three.objects;
+
+        // 0. Animation for Simulation 0: Relativistic Doppler Effect
+        if (AppState.activeSimulation === 'sim-doppler-effect' && objs.emitter && objs.waves) {
+          const moveSpeed = 6.0 * beta;
+          const rad = (AppState.dopplerAngleDeg * Math.PI) / 180;
+          
+          // Emitter position moving along chosen angle
+          const posX = (Math.cos(rad) * (AppState.simTime * moveSpeed)) % 40 - 20;
+          const posZ = (Math.sin(rad) * (AppState.simTime * moveSpeed)) % 40 - 20;
+          objs.emitter.position.set(posX, 1, posZ);
+
+          // Real-time Doppler shifted color for emitter
+          const freqRatio = Math.sqrt(1 - beta * beta) / (1 - beta * Math.cos(rad));
+          const lambdaObs = 550 / freqRatio;
+          const colorHex = wavelengthToColorHex(lambdaObs);
+          objs.emitterMat.color.setHex(colorHex);
+          objs.emitterMat.emissive.setHex(colorHex);
+
+          // Animate expanding wave rings
+          objs.waves.forEach((ring, idx) => {
+            const waveAge = (AppState.simTime * 2.5 + (idx * 0.4)) % 4.0;
+            ring.scale.set(waveAge * 4.5, waveAge * 4.5, 1);
+            ring.material.opacity = Math.max(0, 0.8 - waveAge / 4.0);
+
+            // Shift colors depending on forward vs backward quadrant
+            const ringColor = wavelengthToColorHex(550 / (Math.sqrt(1 - beta * beta) / (1 - beta * 0.9)));
+            ring.material.color.setHex(ringColor);
+          });
+        }
+
+        // 1. Animation for Simulation 1: Time Dilation Light Clock
+        if (AppState.activeSimulation === 'sim-time-dilation' && objs.photonA && objs.photonB) {
+          const clockSpeed = 3.0;
+          const mirrorHeight = 10;
+          
+          const bouncePhaseA = (AppState.simTime * clockSpeed) % 2;
+          const yA = bouncePhaseA < 1 ? -3 + bouncePhaseA * mirrorHeight : 7 - (bouncePhaseA - 1) * mirrorHeight;
+          objs.photonA.position.y = yA;
+
+          const movingClockX = (AppState.simTime * clockSpeed * beta * 3.5) % 40 - 20;
+          objs.movingClockGroup.position.x = movingClockX;
+
+          const bouncePhaseB = (AppState.simTime * (clockSpeed / gamma)) % 2;
+          const yB = bouncePhaseB < 1 ? -3 + bouncePhaseB * mirrorHeight : 7 - (bouncePhaseB - 1) * mirrorHeight;
+          objs.photonB.position.y = yB;
+
+          const restClockEl = document.getElementById('hudRestClock');
+          const movingClockEl = document.getElementById('hudMovingClock');
+          if (restClockEl) restClockEl.textContent = `${(AppState.simTime * 10).toFixed(2)} ns`;
+          if (movingClockEl) movingClockEl.textContent = `${((AppState.simTime * 10) / gamma).toFixed(2)} ns (Ticks Slower)`;
+        }
+
+        // 2. Animation for Simulation 2: Length Contraction Spacecraft
+        if (AppState.activeSimulation === 'sim-length-contraction' && objs.shipGroup) {
+          const invGamma = 1 / gamma;
+          objs.shipGroup.scale.x = invGamma;
+          objs.shipGroup.scale.y = 1.0;
+          objs.shipGroup.scale.z = 1.0;
+
+          const shipSpeed = 8.0 * beta + 1.0;
+          objs.shipGroup.position.x = (AppState.simTime * shipSpeed) % 40 - 20;
+          objs.shipGroup.position.y = 1 + Math.sin(AppState.simTime * 2) * 0.2;
+
+          if (objs.gate1 && objs.gate2) {
+            const shipX = objs.shipGroup.position.x;
+            objs.gate1.material.color.setHex(Math.abs(shipX - (-8)) < 4 ? 0x00f2fe : 0x10b981);
+            objs.gate2.material.color.setHex(Math.abs(shipX - 8) < 4 ? 0x00f2fe : 0x10b981);
+          }
+        }
+
+        // 3. Animation for Simulation 3: Relativistic Mass Accelerator
+        if (AppState.activeSimulation === 'sim-mass-accelerator' && objs.particle && objs.aura) {
+          objs.orbitAngle += (0.04 + beta * 0.08);
+          const orbitR = 14;
+          const px = Math.cos(objs.orbitAngle) * orbitR;
+          const pz = Math.sin(objs.orbitAngle) * orbitR;
+          
+          objs.particle.position.set(px, 0, pz);
+          objs.aura.position.set(px, 0, pz);
+
+          const auraScale = Math.min(3.5, 0.8 + gamma * 0.35);
+          objs.aura.scale.set(auraScale, auraScale, auraScale);
+          objs.aura.rotation.y += 0.05;
+        }
+
+        // 4. Animation for Simulation 4: Light Invariance
+        if (AppState.activeSimulation === 'sim-light-invariance' && objs.waveSphereS) {
+          const cSpeed = 6.0;
+          const radius = (AppState.simTime * cSpeed) % 22;
+          
+          objs.waveSphereS.scale.set(radius, radius, radius);
+          objs.waveSphereS.material.opacity = Math.max(0, 0.7 - radius / 25);
+
+          const sPrimeX = (AppState.simTime * cSpeed * beta) % 35 - 17;
+          objs.originSPrime.position.x = sPrimeX;
+          objs.gridHelperSPrime.position.x = sPrimeX;
+          objs.waveSphereSPrime.position.x = sPrimeX;
+          objs.waveSphereSPrime.scale.set(radius, radius, radius);
+          objs.waveSphereSPrime.material.opacity = Math.max(0, 0.7 - radius / 25);
+        }
+      }
+
+      if (AppState.three.renderer && AppState.three.scene && AppState.three.camera) {
+        AppState.three.renderer.render(AppState.three.scene, AppState.three.camera);
+      }
+    }
+
+    // =========================================================================
+    // RELATIVISTIC CHARTS (Chart.js)
+    // =========================================================================
+    let gammaChartInstance = null;
+    let quantitiesChartInstance = null;
+
+    function initCharts() {
+      const ctx1 = document.getElementById('gammaChart');
+      if (ctx1) {
+        const vLabels = [];
+        const gammaData = [];
+        for (let v = 0; v <= 0.98; v += 0.02) {
+          vLabels.push(v.toFixed(2));
+          gammaData.push(1 / Math.sqrt(1 - v * v));
+        }
+
+        gammaChartInstance = new Chart(ctx1, {
+          type: 'line',
+          data: {
+            labels: vLabels,
+            datasets: [{
+              label: 'γ(v)',
+              data: gammaData,
+              borderColor: '#00f2fe',
+              backgroundColor: 'rgba(0, 242, 254, 0.1)',
+              borderWidth: 2.5,
+              fill: true,
+              pointRadius: 0,
+              tension: 0.3
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: '#0f172a',
+                titleColor: '#00f2fe',
+                bodyColor: '#e2e8f0',
+                borderColor: '#38bdf8',
+                borderWidth: 1,
+                callbacks: {
+                  label: (ctx) => `v = ${ctx.label}c : γ = ${parseFloat(ctx.raw).toFixed(3)}`
+                }
+              }
+            },
+            scales: {
+              x: {
+                grid: { color: '#1e293b' },
+                ticks: { color: '#64748b', maxTicksLimit: 6, font: { family: 'Fira Code', size: 10 } },
+                title: { display: true, text: 'Velocity (v/c)', color: '#94a3b8', font: { size: 10 } }
+              },
+              y: {
+                max: 8,
+                grid: { color: '#1e293b' },
+                ticks: { color: '#64748b', font: { family: 'Fira Code', size: 10 } },
+                title: { display: true, text: 'Lorentz Factor γ', color: '#94a3b8', font: { size: 10 } }
+              }
+            }
+          }
+        });
+      }
+
+      const ctx2 = document.getElementById('quantitiesChart');
+      if (ctx2) {
+        const vLabels = [];
+        const lengthData = [];
+        const massData = [];
+        for (let v = 0; v <= 0.98; v += 0.02) {
+          vLabels.push(v.toFixed(2));
+          const g = 1 / Math.sqrt(1 - v * v);
+          lengthData.push(1 / g);
+          massData.push(g);
+        }
+
+        quantitiesChartInstance = new Chart(ctx2, {
+          type: 'line',
+          data: {
+            labels: vLabels,
+            datasets: [
+              {
+                label: 'Length Contraction L/L₀',
+                data: lengthData,
+                borderColor: '#10b981',
+                borderWidth: 2,
+                pointRadius: 0,
+                tension: 0.3
+              },
+              {
+                label: 'Relativistic Mass m/m₀',
+                data: massData,
+                borderColor: '#a855f7',
+                borderWidth: 2,
+                pointRadius: 0,
+                tension: 0.3
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                display: true,
+                labels: { color: '#94a3b8', font: { size: 10, family: 'Plus Jakarta Sans' }, boxWidth: 12 }
+              }
+            },
+            scales: {
+              x: {
+                grid: { color: '#1e293b' },
+                ticks: { color: '#64748b', maxTicksLimit: 6, font: { family: 'Fira Code', size: 10 } }
+              },
+              y: {
+                max: 6,
+                grid: { color: '#1e293b' },
+                ticks: { color: '#64748b', font: { family: 'Fira Code', size: 10 } }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    // =========================================================================
+    // CALCULATOR LOGIC
+    // =========================================================================
+
+    // Calculator 1: Coordinate Transform
+    function solveCoordinateCalc() {
+      const v = parseFloat(document.getElementById('calc1_v').value) || 0;
+      const x = parseFloat(document.getElementById('calc1_x').value) || 0;
+      const tMicro = parseFloat(document.getElementById('calc1_t').value) || 0;
+      
+      const c = 3.0e8;
+      const t = tMicro * 1e-6;
+      const beta = Math.min(0.9999, Math.max(0, v));
+      const gamma = 1 / Math.sqrt(1 - beta * beta);
+
+      const xPrime = gamma * (x - beta * c * t);
+      const tPrime = gamma * (t - (beta * x) / c);
+      const tPrimeMicro = tPrime * 1e6;
+
+      const s2 = (c * t) ** 2 - x ** 2;
+      const intervalType = s2 > 0 ? 'Timelike' : s2 < 0 ? 'Spacelike' : 'Lightlike';
+
+      document.getElementById('calc1_gammaOut').textContent = gamma.toFixed(4);
+      document.getElementById('calc1_xPrimeOut').textContent = `${xPrime.toFixed(2)} m (${(xPrime/1000).toFixed(3)} km)`;
+      document.getElementById('calc1_tPrimeOut').textContent = `${tPrimeMicro.toFixed(3)} µs`;
+      document.getElementById('calc1_s2Out').textContent = `${s2.toExponential(3)} m² (${intervalType})`;
+    }
+
+    // Calculator 2: Relativistic Doppler Effect
+    function solveDopplerCalc() {
+      const lambda0 = parseFloat(document.getElementById('calcDoppler_lambda0').value) || 550;
+      const beta = parseFloat(document.getElementById('calcDoppler_beta').value) || 0.60;
+      const thetaDeg = parseFloat(document.getElementById('calcDoppler_theta').value) || 0;
+
+      const b = Math.min(0.9999, Math.max(0, beta));
+      const rad = (thetaDeg * Math.PI) / 180;
+      const gamma = 1 / Math.sqrt(1 - b * b);
+
+      // Relativistic Doppler frequency ratio: nu / nu0 = sqrt(1 - b^2) / (1 - b cos(theta))
+      const freqRatio = Math.sqrt(1 - b * b) / (1 - b * Math.cos(rad));
+      const lambdaObs = lambda0 / freqRatio;
+      const z = (lambdaObs - lambda0) / lambda0;
+
+      const lambdaEl = document.getElementById('calcDoppler_lambdaOut');
+      const ratioEl = document.getElementById('calcDoppler_freqRatio');
+      const zEl = document.getElementById('calcDoppler_zOut');
+      const colorBox = document.getElementById('calcDoppler_colorBox');
+
+      if (lambdaEl) lambdaEl.textContent = `${lambdaObs.toFixed(1)} nm (${lambdaObs < 400 ? 'UV / Deep Violet' : lambdaObs < 500 ? 'Cyan / Blue' : lambdaObs < 580 ? 'Green / Yellow' : lambdaObs < 700 ? 'Orange / Red' : 'Infrared'})`;
+      if (ratioEl) ratioEl.textContent = `${freqRatio.toFixed(4)}× (${freqRatio > 1 ? 'Frequency Increase' : 'Frequency Decrease'})`;
+      if (zEl) zEl.textContent = `${z.toFixed(4)} (${z < 0 ? 'Blueshift' : z > 0 ? 'Redshift' : 'No Shift'})`;
+
+      if (colorBox) {
+        const hex = wavelengthToColorHex(lambdaObs).toString(16).padStart(6, '0');
+        colorBox.style.backgroundColor = `#${hex}`;
+      }
+    }
+
+    function setDopplerAnglePreset(deg) {
+      document.getElementById('calcDoppler_theta').value = deg;
+      solveDopplerCalc();
+    }
+
+    // Calculator 3: Relativistic Velocity Addition
+    function solveVelocityAddCalc() {
+      const v = parseFloat(document.getElementById('calc2_v').value) || 0;
+      const up = parseFloat(document.getElementById('calc2_up').value) || 0;
+
+      const uGal = up + v;
+      const uRel = (up + v) / (1 + (up * v));
+
+      document.getElementById('calc2_galOut').textContent = `${uGal.toFixed(3)} c ${uGal >= 1.0 ? '(Violates c!)' : ''}`;
+      document.getElementById('calc2_relOut').textContent = `${uRel.toFixed(4)} c (Strictly < c)`;
+      document.getElementById('calc2_barRel').style.width = `${Math.min(100, uRel * 100)}%`;
+    }
+
+    // Calculator 4: High Energy Collider & Binomial Expansion
+    function solveColliderCalc() {
+      const m0MeV = parseFloat(document.getElementById('calc3_m0').value) || 0.511;
+      const kGeV = parseFloat(document.getElementById('calc3_K').value) || 50;
+
+      const m0GeV = m0MeV / 1000;
+      const gamma = 1 + (kGeV / m0GeV);
+      
+      const deltaVc = 1 / (2 * gamma * gamma);
+      const speedDiff = deltaVc * 3.0e8;
+      const speedDiffCm = speedDiff * 100;
+
+      document.getElementById('calc3_gamma').textContent = gamma.toLocaleString(undefined, { maximumFractionDigits: 1 });
+      document.getElementById('calc3_cv').textContent = `${speedDiff.toFixed(4)} m/s (${speedDiffCm.toFixed(2)} cm/s slower)`;
+    }
+
+    function setColliderPreset(type) {
+      if (type === 'electron-50gev') {
+        document.getElementById('calc3_m0').value = 0.511;
+        document.getElementById('calc3_K').value = 50;
+      } else if (type === 'lhc-proton-7tev') {
+        document.getElementById('calc3_m0').value = 938.272;
+        document.getElementById('calc3_K').value = 7000;
+      } else if (type === 'cosmic-muon') {
+        document.getElementById('calc3_m0').value = 105.66;
+        document.getElementById('calc3_K').value = 10;
+      }
+      solveColliderCalc();
+    }
+
+    // =========================================================================
+    // CONCEPT MASTERY QUIZ LOGIC
+    // =========================================================================
+    const quizQuestions = [
+      {
+        q: "In the Transverse Relativistic Doppler Effect (θ = 90°), what shift in frequency is observed for a source moving perpendicular to the line of sight?",
+        options: [
+          "Zero shift, identical to classical acoustics (ν = ν₀)",
+          "A pure redshift due to relativistic time dilation (ν = ν₀ / γ)",
+          "An extreme blueshift (ν = γ ν₀)",
+          "Infinitely high frequency"
+        ],
+        correct: 1,
+        explanation: "Because the moving source's internal clock runs slow by factor γ (time dilation), the received frequency is reduced to ν = ν₀/γ = ν₀√(1 - v²/c²), verified by Ives & Stilwell."
+      },
+      {
+        q: "According to Einstein's Second Postulate, if a laser pulse is fired forward from a starship moving at 0.9c, what speed does a stationary space station observer measure for the laser pulse?",
+        options: ["1.90 c", "1.00 c (Exactly c)", "0.90 c", "0.10 c"],
+        correct: 1,
+        explanation: "The speed of light in free space is invariant and identically equal to c in all inertial reference frames, regardless of source motion."
+      },
+      {
+        q: "Neutral pions created at rest have a proper half-life of 26 ns. When traveling at 0.913c in an accelerator, why is their measured lifetime 63.7 ns?",
+        options: [
+          "The accelerator magnets artificially heat the pions",
+          "Relativistic time dilation: moving clocks run slow by factor γ = 2.45",
+          "Space contraction makes the accelerator tube physically shorter",
+          "The detector's internal electronic clock sped up"
+        ],
+        correct: 1,
+        explanation: "As proven in Chapter 13, relative velocity dilates moving particle lifetimes by Δt = γ Δt₀ where γ = 1/√(1 - 0.913²) ≈ 2.45."
+      },
+      {
+        q: "A cylindrical spacecraft of rest length 108 m travels past Earth at 0.80c. What length does an Earth-based radar observer measure along its direction of motion?",
+        options: ["108 m", "135 m", "64.8 m (or ~65 m)", "39 m"],
+        correct: 2,
+        explanation: "Length contracts along the axis of motion according to L = L₀√(1 - v²/c²) = 108 × √(1 - 0.64) = 108 × 0.6 = 64.8 m."
+      },
+      {
+        q: "Why can no material body with non-zero rest mass (m₀ > 0) ever reach or exceed the speed of light c?",
+        options: [
+          "The work required is infinite because relativistic mass/energy m = γm₀ approaches infinity as v → c",
+          "Friction with space dust halts the acceleration",
+          "Electromagnetic fields cease to exert force at high speeds",
+          "Newton's third law stops functioning at 0.5c"
+        ],
+        correct: 0,
+        explanation: "As v → c, the Lorentz factor γ → ∞, requiring an infinite quantity of work and energy (E = γm₀c²) to accelerate a mass to the speed of light."
+      },
+      {
+        q: "For an ultra-relativistic 50 GeV electron beam (m₀c² = 0.511 MeV), by approximately how much does its speed differ from c in human units?",
+        options: ["150,000 km/s", "300 m/s", "About 1.56 cm/s", "0.0000000000 m/s"],
+        correct: 2,
+        explanation: "Using the binomial approximation from Sample Problem 7: c - v = 5.2 × 10⁻¹¹ c ≈ 0.0156 m/s = 1.56 cm/s!"
+      }
+    ];
+
+    let userAnswers = {};
+
+    function initQuiz() {
+      const container = document.getElementById('quizContainer');
+      if (!container) return;
+      container.innerHTML = '';
+
+      quizQuestions.forEach((item, qIdx) => {
+        const qCard = document.createElement('div');
+        qCard.className = "glass-card rounded-2xl p-5 border border-slate-800 space-y-3";
+        qCard.id = `quiz-card-${qIdx}`;
+
+        let optionsHtml = '';
+        item.options.forEach((opt, oIdx) => {
+          optionsHtml += `
+            <button onclick="handleQuizAnswer(${qIdx}, ${oIdx})" id="q${qIdx}_opt${oIdx}" class="w-full text-left px-4 py-3 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-slate-700/60 text-xs font-medium text-slate-200 transition flex items-center justify-between">
+              <span>${String.fromCharCode(65 + oIdx)}. ${opt}</span>
+              <span class="indicator w-4 h-4 rounded-full border border-slate-600 flex items-center justify-center text-[10px]"></span>
+            </button>
+          `;
+        });
+
+        qCard.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-mono text-cyan-400 font-bold">QUESTION ${qIdx + 1} OF ${quizQuestions.length}</span>
+            <span id="qFeedback_${qIdx}" class="text-xs font-mono"></span>
+          </div>
+          <p class="text-sm font-semibold text-white leading-relaxed">${item.q}</p>
+          <div class="space-y-2 pt-1">
+            ${optionsHtml}
+          </div>
+          <div id="qExpl_${qIdx}" class="hidden p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-300">
+            <span class="font-bold text-cyan-400">Explanation:</span> ${item.explanation}
+          </div>
+        `;
+        container.appendChild(qCard);
+      });
+    }
+
+    function handleQuizAnswer(qIdx, selectedIdx) {
+      if (userAnswers[qIdx] !== undefined) return;
+      userAnswers[qIdx] = selectedIdx;
+
+      const q = quizQuestions[qIdx];
+      const isCorrect = selectedIdx === q.correct;
+      const feedbackEl = document.getElementById(`qFeedback_${qIdx}`);
+      const explEl = document.getElementById(`qExpl_${qIdx}`);
+
+      q.options.forEach((_, oIdx) => {
+        const btn = document.getElementById(`q${qIdx}_opt${oIdx}`);
+        if (oIdx === q.correct) {
+          btn.className = "w-full text-left px-4 py-3 rounded-xl bg-emerald-500/20 border border-emerald-500 text-xs font-bold text-emerald-300 transition flex items-center justify-between";
+        } else if (oIdx === selectedIdx && !isCorrect) {
+          btn.className = "w-full text-left px-4 py-3 rounded-xl bg-rose-500/20 border border-rose-500 text-xs font-medium text-rose-300 transition flex items-center justify-between";
+        } else {
+          btn.classList.add('opacity-40');
+        }
+      });
+
+      if (isCorrect) {
+        feedbackEl.innerHTML = `<span class="text-emerald-400 font-bold flex items-center gap-1"><i data-lucide="check-circle" class="w-3.5 h-3.5"></i> Correct</span>`;
+        playRelativisticBlip(1.2);
+      } else {
+        feedbackEl.innerHTML = `<span class="text-rose-400 font-bold flex items-center gap-1"><i data-lucide="x-circle" class="w-3.5 h-3.5"></i> Incorrect</span>`;
+        playRelativisticBlip(0.3);
+      }
+
+      explEl.classList.remove('hidden');
+      lucide.createIcons();
+
+      let score = 0;
+      for (let k in userAnswers) {
+        if (userAnswers[k] === quizQuestions[k].correct) score++;
+      }
+      document.getElementById('quizScoreBadge').textContent = `Score: ${score} / ${quizQuestions.length}`;
+
+      if (Object.keys(userAnswers).length === quizQuestions.length && score >= 4) {
+        confetti({
+          particleCount: 120,
+          spread: 80,
+          origin: { y: 0.6 }
+        });
+      }
+    }
+
+    function resetQuiz() {
+      userAnswers = {};
+      document.getElementById('quizScoreBadge').textContent = `Score: 0 / ${quizQuestions.length}`;
+      initQuiz();
+    }
+  </script>
+</body>
+</html>

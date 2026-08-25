@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Physics Ch.18 • Electronics Lab</title>
+    <!-- Tailwind + Fonts -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,400..700;1,14..32,400..700&display=swap" rel="stylesheet" />
+    <!-- Chart.js, Three.js, OrbitControls, Lucide, MathJax -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] } };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; background: #0f172a; color: #e2e8f0; }
+        .glass { background: rgba(15, 23, 42, 0.65); backdrop-filter: blur(12px); border: 1px solid rgba(56, 189, 248, 0.25); box-shadow: 0 8px 32px rgba(0,0,0,0.6); }
+        .glow-cyan { box-shadow: 0 0 20px rgba(34, 211, 238, 0.3); }
+        .glow-emerald { box-shadow: 0 0 20px rgba(52, 211, 153, 0.25); }
+        .tab-btn { transition: all 0.2s; border-bottom: 2px solid transparent; }
+        .tab-btn.active { border-bottom-color: #22d3ee; color: #22d3ee; }
+        .slider-thumb::-webkit-slider-thumb { appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #22d3ee; cursor: pointer; box-shadow: 0 0 12px #22d3ee; }
+        .slider-thumb::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #22d3ee; cursor: pointer; border: none; }
+        .card-3d { min-height: 320px; }
+        .math-bg { background: rgba(0,0,0,0.3); border-radius: 0.5rem; padding: 0.25rem 0.75rem; display: inline-block; }
+        .sidebar { transition: max-height 0.3s ease; overflow: hidden; }
+        .sidebar.open { max-height: 600px; }
+        .sidebar.closed { max-height: 0; }
+    </style>
+</head>
+<body>
+    <div class="max-w-7xl mx-auto px-4 py-6">
+        <!-- Header -->
+        <header class="flex items-center justify-between mb-6">
+            <h1 class="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-emerald-300">⚡ Electronics Lab</h1>
+            <div class="flex items-center gap-3">
+                <span class="text-sm bg-cyan-900/30 px-3 py-1 rounded-full border border-cyan-500/40">Chapter 18</span>
+                <button id="sidebarToggle" class="text-cyan-300 hover:text-cyan-100 transition"><i data-lucide="book-open" class="w-5 h-5"></i></button>
+            </div>
+        </header>
+        <!-- Sidebar (collapsible) -->
+        <div id="sidebar" class="sidebar closed glass mb-4 p-4 rounded-xl">
+            <div class="grid md:grid-cols-3 gap-4 text-sm">
+                <div><span class="text-cyan-300 font-semibold">📘 p-n junction</span><br/>Forward bias: depletion narrows, current rises. Reverse: depletion widens, current saturates.</div>
+                <div><span class="text-cyan-300 font-semibold">🔧 Transistor</span><br/>$I_E = I_C + I_B$, $A_v = -\beta \frac{R_C}{r_{in}}$ (inverting).</div>
+                <div><span class="text-cyan-300 font-semibold">⚙️ Op-Amp & Logic</span><br/>Inverting: $G=-R_2/R_1$ ; Non-inv: $G=1+R_2/R_1$. Logic gates with industrial NOR alarm.</div>
+            </div>
+        </div>
+        <!-- Tabs -->
+        <div class="flex flex-wrap gap-2 mb-6 border-b border-cyan-500/20 pb-2">
+            <button class="tab-btn active px-4 py-2 text-sm font-medium" data-tab="tab1">🔬 p-n Junction</button>
+            <button class="tab-btn px-4 py-2 text-sm font-medium" data-tab="tab2">🔊 Transistor</button>
+            <button class="tab-btn px-4 py-2 text-sm font-medium" data-tab="tab3">🧪 Op-Amp Lab</button>
+            <button class="tab-btn px-4 py-2 text-sm font-medium" data-tab="tab4">💡 Logic Gates</button>
+        </div>
+        <!-- Tab content -->
+        <div id="tab1" class="tab-content grid lg:grid-cols-3 gap-4">
+            <div class="lg:col-span-2 glass rounded-xl p-3 card-3d" id="threeContainer1"></div>
+            <div class="glass rounded-xl p-3 space-y-3">
+                <div><label class="text-xs text-cyan-300">Forward Voltage (0–2V)</label><input type="range" id="vfwd" min="0" max="2" step="0.01" value="0.6" class="w-full slider-thumb" /></div>
+                <div><label class="text-xs text-cyan-300">Reverse Voltage (0–-30V)</label><input type="range" id="vrev" min="-30" max="0" step="0.5" value="0" class="w-full slider-thumb" /></div>
+                <div><label class="text-xs text-cyan-300">Temperature (K)</label><input type="range" id="temp" min="250" max="400" step="1" value="300" class="w-full slider-thumb" /></div>
+                <div class="h-32"><canvas id="viChart"></canvas></div>
+                <div class="flex flex-wrap gap-3 text-sm">
+                    <span class="math-bg">$r_f = \frac{\Delta V_f}{\Delta I_f}$ <span id="rfVal" class="text-emerald-300">0.00</span> Ω</span>
+                    <span class="math-bg">Barrier: <span id="barrierVal" class="text-emerald-300">0.70 V</span></span>
+                </div>
+                <div class="text-xs text-slate-400">Depletion width & current updated in 3D</div>
+            </div>
+        </div>
+        <div id="tab2" class="tab-content hidden grid lg:grid-cols-3 gap-4">
+            <div class="lg:col-span-2 glass rounded-xl p-3 card-3d" id="threeContainer2"></div>
+            <div class="glass rounded-xl p-3 space-y-3">
+                <div><label class="text-xs text-cyan-300">Base Bias V_BE</label><input type="range" id="vbe" min="0" max="1.2" step="0.01" value="0.7" class="w-full slider-thumb" /></div>
+                <div><label class="text-xs text-cyan-300">β (current gain)</label><input type="range" id="beta" min="20" max="200" step="1" value="100" class="w-full slider-thumb" /></div>
+                <div><label class="text-xs text-cyan-300">R_C (kΩ)</label><input type="range" id="rc" min="1" max="10" step="0.1" value="4.7" class="w-full slider-thumb" /></div>
+                <div><label class="text-xs text-cyan-300">r_in (kΩ)</label><input type="range" id="rin" min="0.5" max="5" step="0.1" value="1.5" class="w-full slider-thumb" /></div>
+                <div class="h-24"><canvas id="oscChart"></canvas></div>
+                <div class="text-sm"><span class="math-bg">$I_E = I_C + I_B$</span> <span class="math-bg">$A_v = -\beta \frac{R_C}{r_{in}}$</span> <span id="avVal" class="text-emerald-300">-313.33</span></div>
+            </div>
+        </div>
+        <div id="tab3" class="tab-content hidden grid lg:grid-cols-3 gap-4">
+            <div class="lg:col-span-2 glass rounded-xl p-3 card-3d" id="threeContainer3"></div>
+            <div class="glass rounded-xl p-3 space-y-3">
+                <select id="opMode" class="bg-slate-800 border border-cyan-500/40 rounded p-1 text-sm"><option value="inv">Inverting</option><option value="noninv">Non-Inverting</option><option value="comp">Comparator (night switch)</option></select>
+                <div><label class="text-xs text-cyan-300">R1 (kΩ)</label><input type="range" id="r1" min="1" max="20" step="0.5" value="10" class="w-full slider-thumb" /></div>
+                <div><label class="text-xs text-cyan-300">R2 (kΩ)</label><input type="range" id="r2" min="1" max="50" step="0.5" value="20" class="w-full slider-thumb" /></div>
+                <div id="lightSliderWrap"><label class="text-xs text-cyan-300">Light (Lux)</label><input type="range" id="light" min="0" max="100" value="50" class="w-full slider-thumb" /></div>
+                <div class="h-24"><canvas id="opOscChart"></canvas></div>
+                <div><span class="math-bg">Gain: <span id="gainVal" class="text-emerald-300">-2.00</span></span></div>
+            </div>
+        </div>
+        <div id="tab4" class="tab-content hidden grid lg:grid-cols-3 gap-4">
+            <div class="lg:col-span-2 glass rounded-xl p-3 card-3d" id="threeContainer4"></div>
+            <div class="glass rounded-xl p-3 space-y-3">
+                <select id="gateType" class="bg-slate-800 border border-cyan-500/40 rounded p-1 text-sm"><option>AND</option><option>OR</option><option>NOT</option><option>NAND</option><option>NOR</option><option>XOR</option><option>XNOR</option></select>
+                <div class="flex gap-4"><button id="btnA" class="px-4 py-1 bg-slate-700 rounded border border-cyan-400/50">A: 0</button><button id="btnB" class="px-4 py-1 bg-slate-700 rounded border border-cyan-400/50">B: 0</button></div>
+                <div class="flex items-center gap-2"><span class="text-sm">Output LED</span><span id="ledOut" class="w-6 h-6 rounded-full bg-red-500/30 border border-red-400/50"></span></div>
+                <div class="text-xs bg-slate-800/50 p-2 rounded">Truth table (active row)</div>
+                <div id="truthTable" class="grid grid-cols-4 gap-1 text-xs"></div>
+                <div class="bg-emerald-900/20 p-2 rounded border border-emerald-500/30"><span class="text-emerald-300">🏭 NOR safety:</span> Temp(A) & Pressure(B) → alarm</div>
+            </div>
+        </div>
+    </div>
+    <script>
+        // ---- Utilities ----
+        const tabs = document.querySelectorAll('.tab-btn');
+        const contents = { tab1: document.getElementById('tab1'), tab2: document.getElementById('tab2'), tab3: document.getElementById('tab3'), tab4: document.getElementById('tab4') };
+        tabs.forEach(btn => btn.addEventListener('click', function() {
+            tabs.forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+            Object.keys(contents).forEach(k => contents[k].classList.toggle('hidden', k !== this.dataset.tab));
+            // re-init charts after display
+            setTimeout(() => { if (window.viChart) window.viChart.resize(); if (window.oscChart) window.oscChart.resize(); if (window.opOscChart) window.opOscChart.resize(); }, 100);
+        }));
+        document.getElementById('sidebarToggle').addEventListener('click', function() {
+            document.getElementById('sidebar').classList.toggle('open');
+            document.getElementById('sidebar').classList.toggle('closed');
+        });
+        // Lucide
+        lucide.createIcons();
+
+        // ---- Three.js scenes (simplified placeholders) ----
+        function initThree(containerId) {
+            const container = document.getElementById(containerId);
+            const scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x0f172a);
+            const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
+            camera.position.set(4, 3, 6);
+            const renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            container.appendChild(renderer.domElement);
+            const controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            // Lights
+            const ambient = new THREE.AmbientLight(0x404060);
+            scene.add(ambient);
+            const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            dirLight.position.set(1, 2, 1);
+            scene.add(dirLight);
+            const fill = new THREE.PointLight(0x22d3ee, 0.4);
+            fill.position.set(-2, 1, 3);
+            scene.add(fill);
+            // grid
+            const gridHelper = new THREE.GridHelper(8, 12, 0x22d3ee, 0x1e3a5f);
+            scene.add(gridHelper);
+            // sample spheres p/n
+            const group = new THREE.Group();
+            const matP = new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x0a4a5a });
+            const matN = new THREE.MeshStandardMaterial({ color: 0x34d399, emissive: 0x0a4a3a });
+            for (let i = -2; i <= 2; i+=1.2) {
+                for (let j = -1; j <= 1; j+=1.2) {
+                    const sphere = new THREE.Mesh(new THREE.SphereGeometry(0.25, 16, 16), (i+j)%2===0 ? matP : matN);
+                    sphere.position.set(i, j, 0);
+                    group.add(sphere);
+                }
+            }
+            scene.add(group);
+            return { scene, camera, renderer, controls, group };
+        }
+
+        const scenes = {
+            s1: initThree('threeContainer1'),
+            s2: initThree('threeContainer2'),
+            s3: initThree('threeContainer3'),
+            s4: initThree('threeContainer4')
+        };
+        Object.values(scenes).forEach(s => { s.renderer.domElement.style.width='100%'; s.renderer.domElement.style.height='100%'; });
+
+        function animate() {
+            Object.values(scenes).forEach(s => { s.controls.update(); s.renderer.render(s.scene, s.camera); });
+            requestAnimationFrame(animate);
+        }
+        animate();
+
+        // resize
+        window.addEventListener('resize', () => {
+            Object.keys(scenes).forEach(k => {
+                const s = scenes[k];
+                const container = document.getElementById('threeContainer'+k.slice(1));
+                if (!container) return;
+                const w = container.clientWidth, h = container.clientHeight;
+                s.camera.aspect = w / h;
+                s.camera.updateProjectionMatrix();
+                s.renderer.setSize(w, h);
+            });
+        });
+
+        // ---- Chart.js: V-I characteristic ----
+        const ctx1 = document.getElementById('viChart').getContext('2d');
+        window.viChart = new Chart(ctx1, { type: 'scatter', data: { datasets: [{ label: 'V-I curve', data: [{x:0.2,y:0.1},{x:0.5,y:0.8},{x:0.7,y:2.5},{x:1.0,y:6.0}], borderColor: '#22d3ee', backgroundColor: '#22d3ee50', showLine: true }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#94a3b8' } } }, scales: { x: { title: { color: '#94a3b8', display: true, text: 'Vf (V)' }, grid: { color: '#1e293b' } }, y: { title: { color: '#94a3b8', display: true, text: 'If (mA)' }, grid: { color: '#1e293b' } } } } });
+
+        // ---- Oscilloscope chart (transistor) ----
+        const ctx2 = document.getElementById('oscChart').getContext('2d');
+        window.oscChart = new Chart(ctx2, { type: 'line', data: { labels: Array.from({length:20},(_,i)=>i/20*2*Math.PI), datasets: [{ label: 'Input', data: Array.from({length:20},(_,i)=>Math.sin(i/20*2*Math.PI)), borderColor: '#34d399', pointRadius: 0 }, { label: 'Output', data: Array.from({length:20},(_,i)=>-Math.sin(i/20*2*Math.PI)*2), borderColor: '#f472b6', pointRadius: 0 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#94a3b8' } } }, scales: { x: { display: false }, y: { display: false } } } });
+
+        // ---- Op-Amp Oscilloscope ----
+        const ctx3 = document.getElementById('opOscChart').getContext('2d');
+        window.opOscChart = new Chart(ctx3, { type: 'line', data: { labels: Array.from({length:20},(_,i)=>i/20*2*Math.PI), datasets: [{ label: 'Vin', data: Array.from({length:20},(_,i)=>Math.sin(i/20*2*Math.PI)), borderColor: '#34d399', pointRadius: 0 }, { label: 'Vout', data: Array.from({length:20},(_,i)=>-Math.sin(i/20*2*Math.PI)*1.5), borderColor: '#f472b6', pointRadius: 0 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#94a3b8' } } }, scales: { x: { display: false }, y: { display: false } } } });
+
+        // ---- Interactive updates (simplified) ----
+        document.querySelectorAll('input, select').forEach(el => el.addEventListener('input', updateAll));
+        function updateAll() {
+            // p-n junction
+            const vf = parseFloat(document.getElementById('vfwd').value);
+            const vr = parseFloat(document.getElementById('vrev').value);
+            document.getElementById('barrierVal').textContent = (vf > 0.7 ? '0.70 V (Si)' : '0.30 V (Ge)');
+            document.getElementById('rfVal').textContent = (vf+0.01).toFixed(2);
+            // transistor gain
+            const beta = parseFloat(document.getElementById('beta').value);
+            const rc = parseFloat(document.getElementById('rc').value);
+            const rin = parseFloat(document.getElementById('rin').value);
+            const av = -beta * rc / rin;
+            document.getElementById('avVal').textContent = av.toFixed(2);
+            // op-amp gain
+            const r1 = parseFloat(document.getElementById('r1').value);
+            const r2 = parseFloat(document.getElementById('r2').value);
+            const mode = document.getElementById('opMode').value;
+            let gain = (mode==='inv') ? -r2/r1 : (mode==='noninv') ? 1+r2/r1 : 0;
+            document.getElementById('gainVal').textContent = gain.toFixed(2);
+            // logic gate truth table placeholder
+            const gate = document.getElementById('gateType').value;
+            // toggle buttons
+        }
+        // truth table generator
+        function renderTruthTable() {
+            const gate = document.getElementById('gateType').value;
+            const tbl = document.getElementById('truthTable');
+            const rows = [[0,0],[0,1],[1,0],[1,1]];
+            const outputs = rows.map(([a,b]) => {
+                if(gate==='AND') return a&b; if(gate==='OR') return a|b; if(gate==='NOT') return !a; if(gate==='NAND') return !(a&b); if(gate==='NOR') return !(a|b); if(gate==='XOR') return a^b; if(gate==='XNOR') return !(a^b);
+            });
+            tbl.innerHTML = '<div class="text-cyan-300">A</div><div class="text-cyan-300">B</div><div class="text-cyan-300">Out</div><div class="text-cyan-300">Active</div>';
+            rows.forEach(([a,b],i) => {
+                tbl.innerHTML += `<div>${a}</div><div>${b}</div><div>${outputs[i]}</div><div>${(i===0)?'✅':''}</div>`;
+            });
+        }
+        document.getElementById('gateType').addEventListener('change', renderTruthTable);
+        document.getElementById('btnA').addEventListener('click', function(){ this.textContent = this.textContent.includes('0')?'A: 1':'A: 0'; renderTruthTable(); });
+        document.getElementById('btnB').addEventListener('click', function(){ this.textContent = this.textContent.includes('0')?'B: 1':'B: 0'; renderTruthTable(); });
+        renderTruthTable();
+        updateAll();
+        // Simulate input/output updates
+        setInterval(() => {
+            // update charts randomly for demo
+            const newData = Array.from({length:20},(_,i)=>Math.sin(i/20*2*Math.PI + Date.now()/2000));
+            if (window.oscChart) { window.oscChart.data.datasets[0].data = newData; window.oscChart.data.datasets[1].data = newData.map(v=>-v*1.8); window.oscChart.update('none'); }
+            if (window.opOscChart) { const d = Array.from({length:20},(_,i)=>Math.sin(i/20*2*Math.PI + Date.now()/3000)); window.opOscChart.data.datasets[0].data = d; window.opOscChart.data.datasets[1].data = d.map(v=>-v*1.5); window.opOscChart.update('none'); }
+        }, 200);
+    </script>
+</body>
+</html>

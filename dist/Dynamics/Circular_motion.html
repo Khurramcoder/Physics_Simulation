@@ -1,0 +1,1486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Circular Motion Lab — Physics Ch.5</title>
+
+<!-- CDN libraries (with JS-side fallback loaders below) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<script>
+  window.MathJax = {
+    tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] }
+  };
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+<style>
+  :root {
+    --c-bg: #0a0f1c; --c-red: #ff3e5f; --c-green: #39ff88;
+    --c-yellow: #ffd93d; --c-cyan: #22d3ee; --c-purple: #a78bfa;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; font-family: 'Inter', system-ui, sans-serif; background: var(--c-bg); color: #e2e8f0; }
+
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.5); }
+  ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.4); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.7); }
+
+  .text-glow-cyan { text-shadow: 0 0 8px rgba(34, 211, 238, 0.6); }
+  #webgl { width: 100%; height: 100%; display: block; }
+
+  .hud-panel {
+    backdrop-filter: blur(10px); background: rgba(15, 23, 42, 0.6);
+    border: 1px solid rgba(100, 116, 139, 0.2);
+    font-family: 'JetBrains Mono', 'Consolas', monospace; font-size: 12px;
+  }
+  .hud-val { color: #22d3ee; font-weight: 600; min-width: 72px; display: inline-block; text-align: right; }
+
+  input[type="range"] { -webkit-appearance: none; width: 100%; height: 4px; background: linear-gradient(90deg, #334155, #475569); border-radius: 2px; outline: none; }
+  input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; background: #22d3ee; border-radius: 50%; cursor: pointer; box-shadow: 0 0 8px rgba(34, 211, 238, 0.6); transition: transform 0.1s; }
+  input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+  input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; background: #22d3ee; border-radius: 50%; cursor: pointer; border: none; box-shadow: 0 0 8px rgba(34, 211, 238, 0.6); }
+
+  .toggle { position: relative; width: 36px; height: 20px; background: #334155; border-radius: 10px; cursor: pointer; transition: background 0.2s; flex-shrink: 0; }
+  .toggle.active { background: #22d3ee; box-shadow: 0 0 10px rgba(34, 211, 238, 0.5); }
+  .toggle::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; background: white; border-radius: 50%; transition: left 0.2s; }
+  .toggle.active::after { left: 18px; }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 6px; font-size: 13px; font-weight: 500; transition: all 0.15s; border: 1px solid rgba(100, 116, 139, 0.3); background: rgba(30, 41, 59, 0.6); cursor: pointer; user-select: none; color: #cbd5e1; }
+  .btn:hover { background: rgba(51, 65, 85, 0.8); border-color: rgba(100, 116, 139, 0.5); }
+  .btn.active { background: rgba(34, 211, 238, 0.15); border-color: rgba(34, 211, 238, 0.5); color: #22d3ee; }
+  .btn.primary { background: rgba(34, 211, 238, 0.15); border-color: rgba(34, 211, 238, 0.4); color: #22d3ee; }
+  .btn.primary:hover { background: rgba(34, 211, 238, 0.25); }
+
+  .mod-tab { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 8px; cursor: pointer; transition: all 0.15s; font-size: 13px; font-weight: 500; color: #94a3b8; border-left: 3px solid transparent; }
+  .mod-tab:hover { background: rgba(30, 41, 59, 0.5); color: #e2e8f0; }
+  .mod-tab.active { background: rgba(34, 211, 238, 0.08); color: #22d3ee; border-left-color: #22d3ee; }
+  .mod-tab .num { width: 22px; height: 22px; border-radius: 50%; background: rgba(100, 116, 139, 0.3); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; }
+  .mod-tab.active .num { background: rgba(34, 211, 238, 0.3); color: white; }
+
+  .theory-card { background: rgba(30, 41, 59, 0.5); border: 1px solid rgba(100, 116, 139, 0.2); border-radius: 8px; margin-bottom: 10px; overflow: hidden; }
+  .theory-header { padding: 12px 14px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 600; color: #e2e8f0; transition: background 0.15s; }
+  .theory-header:hover { background: rgba(51, 65, 85, 0.4); }
+  .theory-header .chevron { transition: transform 0.2s; color: #94a3b8; }
+  .theory-card.open .theory-header .chevron { transform: rotate(180deg); }
+  .theory-content { max-height: 0; overflow: hidden; transition: max-height 0.3s ease-out, padding 0.3s; padding: 0 14px; font-size: 12.5px; line-height: 1.6; color: #cbd5e1; }
+  .theory-card.open .theory-content { max-height: 800px; padding: 0 14px 14px; }
+
+  .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .bar-label { font-size: 11px; color: #94a3b8; min-width: 40px; }
+  .bar-track { flex: 1; height: 16px; background: rgba(51, 65, 85, 0.5); border-radius: 3px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 3px; transition: width 0.2s; display: flex; align-items: center; justify-content: flex-end; padding-right: 6px; font-size: 10px; color: white; font-weight: 600; min-width: 30px; }
+
+  .obj-picker { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .obj-btn { padding: 8px; border-radius: 6px; border: 1px solid rgba(100, 116, 139, 0.3); background: rgba(30, 41, 59, 0.4); cursor: pointer; font-size: 11px; text-align: center; transition: all 0.15s; color: #94a3b8; }
+  .obj-btn:hover { border-color: rgba(100, 116, 139, 0.6); color: #e2e8f0; }
+  .obj-btn.active { border-color: rgba(34, 211, 238, 0.6); background: rgba(34, 211, 238, 0.1); color: #22d3ee; }
+
+  .preset-btn { width: 100%; text-align: left; padding: 10px 12px; margin-bottom: 6px; border-radius: 6px; border: 1px solid rgba(100, 116, 139, 0.2); background: rgba(30, 41, 59, 0.4); cursor: pointer; transition: all 0.15s; display: flex; align-items: center; gap: 10px; color: #cbd5e1; }
+  .preset-btn:hover { background: rgba(51, 65, 85, 0.6); border-color: rgba(34, 211, 238, 0.3); }
+  .preset-btn .icon-wrap { width: 32px; height: 32px; border-radius: 6px; background: rgba(34, 211, 238, 0.1); display: flex; align-items: center; justify-content: center; color: #22d3ee; flex-shrink: 0; }
+  .preset-btn .preset-title { font-size: 12.5px; font-weight: 600; color: #e2e8f0; }
+  .preset-btn .preset-desc { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+
+  .sec-title { font-size: 10px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: #64748b; padding: 8px 14px 4px; }
+
+  mjx-container { display: inline-block !important; }
+  mjx-container[display="true"] { margin: 8px 0 !important; overflow-x: auto; }
+
+  .canvas-ctrl { backdrop-filter: blur(10px); background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(100, 116, 139, 0.2); border-radius: 8px; }
+  .eq-highlight { background: rgba(34, 211, 238, 0.08); border-left: 3px solid #22d3ee; padding: 8px 12px; margin: 8px 0; border-radius: 0 4px 4px 0; }
+  .vec-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 11px; }
+  .vec-legend span { display: flex; align-items: center; gap: 5px; }
+  .vec-dot { width: 8px; height: 8px; border-radius: 50%; }
+</style>
+</head>
+
+<body class="bg-slate-950">
+
+<div id="app" class="flex h-screen">
+
+  <!-- LEFT SIDEBAR -->
+  <aside class="w-56 flex-shrink-0 bg-slate-900 border-r border-slate-800 flex flex-col">
+    <div class="p-4 border-b border-slate-800">
+      <div class="flex items-center gap-2">
+        <div class="w-8 h-8 rounded-lg bg-cyan-500/20 flex items-center justify-center text-cyan-400">
+          <i data-lucide="atom" class="w-4 h-4"></i>
+        </div>
+        <div>
+          <div class="text-sm font-bold text-slate-100">Circular Motion Lab</div>
+          <div class="text-[10px] text-slate-500 uppercase tracking-wide">Physics · Chapter 5</div>
+        </div>
+      </div>
+    </div>
+
+    <nav class="flex-1 overflow-y-auto p-2 space-y-1">
+      <div class="sec-title">Modules</div>
+      <div class="mod-tab active" data-mod="1"><span class="num">1</span> Angular Kinematics</div>
+      <div class="mod-tab" data-mod="2"><span class="num">2</span> Centripetal Force</div>
+      <div class="mod-tab" data-mod="3"><span class="num">3</span> Moment of Inertia</div>
+      <div class="mod-tab" data-mod="4"><span class="num">4</span> Angular Momentum</div>
+      <div class="mod-tab" data-mod="5"><span class="num">5</span> Rolling Dynamics</div>
+    </nav>
+
+    <div class="p-4 border-t border-slate-800">
+      <div class="flex items-center gap-2 text-[11px] text-slate-500">
+        <i data-lucide="info" class="w-3 h-3"></i>
+        <span>Drag to orbit · scroll to zoom</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="flex-1 flex overflow-hidden">
+
+    <!-- Canvas 65% -->
+    <div id="canvas-area" class="relative bg-slate-950" style="width: 65%;">
+      <canvas id="webgl"></canvas>
+
+      <div class="absolute top-4 left-4 pointer-events-none">
+        <div id="module-title" class="text-lg font-bold text-slate-100 text-glow-cyan">Angular Kinematics</div>
+        <div id="module-subtitle" class="text-xs text-slate-400 mt-0.5">Vector directions and angular displacement</div>
+      </div>
+
+      <div class="absolute top-4 right-4 hud-panel rounded-lg px-3 py-2 pointer-events-none">
+        <div class="vec-legend">
+          <span><span class="vec-dot" style="background:var(--c-cyan)"></span>Position $\mathbf{r}$</span>
+          <span><span class="vec-dot" style="background:var(--c-green)"></span>Velocity $\mathbf{v}$</span>
+          <span><span class="vec-dot" style="background:var(--c-red)"></span>Acceleration $\mathbf{a}$</span>
+          <span><span class="vec-dot" style="background:var(--c-yellow)"></span>Angular $\mathbf{\omega}$</span>
+        </div>
+      </div>
+
+      <div class="absolute bottom-4 left-4 hud-panel rounded-lg px-4 py-3 space-y-1.5">
+        <div class="flex items-center gap-2"><span class="text-slate-400 w-12">$v$</span><span class="hud-val" id="hud-v">0.00</span><span class="text-slate-500 text-[10px]">m/s</span></div>
+        <div class="flex items-center gap-2"><span class="text-slate-400 w-12">$\omega$</span><span class="hud-val" id="hud-omega">0.00</span><span class="text-slate-500 text-[10px]">rad/s</span></div>
+        <div class="flex items-center gap-2"><span class="text-slate-400 w-12">$a_c$</span><span class="hud-val" id="hud-ac" style="color:var(--c-red)">0.00</span><span class="text-slate-500 text-[10px]">m/s²</span></div>
+        <div class="flex items-center gap-2"><span class="text-slate-400 w-12">$F_c$</span><span class="hud-val" id="hud-fc" style="color:var(--c-red)">0.00</span><span class="text-slate-500 text-[10px]">N</span></div>
+        <div class="flex items-center gap-2"><span class="text-slate-400 w-12">$L$</span><span class="hud-val" id="hud-L" style="color:var(--c-yellow)">0.00</span><span class="text-slate-500 text-[10px]">kg·m²/s</span></div>
+        <div class="flex items-center gap-2"><span class="text-slate-400 w-12">$K.E.$</span><span class="hud-val" id="hud-ke" style="color:var(--c-green)">0.00</span><span class="text-slate-500 text-[10px]">J</span></div>
+      </div>
+
+      <div class="absolute bottom-4 right-4 canvas-ctrl p-2 flex items-center gap-2">
+        <button id="btn-play" class="btn primary" title="Play/Pause"><i data-lucide="pause" class="w-4 h-4"></i></button>
+        <button id="btn-step" class="btn" title="Step"><i data-lucide="skip-forward" class="w-4 h-4"></i></button>
+        <button id="btn-reset-cam" class="btn" title="Reset Camera"><i data-lucide="maximize-2" class="w-4 h-4"></i></button>
+        <div class="w-px h-6 bg-slate-700"></div>
+        <button id="btn-toggle-vectors" class="btn active" title="Toggle Vectors"><i data-lucide="move-3d" class="w-4 h-4"></i></button>
+        <button id="btn-toggle-grid" class="btn active" title="Toggle Grid"><i data-lucide="grid-3x3" class="w-4 h-4"></i></button>
+      </div>
+    </div>
+
+    <!-- Right sidebar 35% -->
+    <aside class="w-[35%] bg-slate-900 border-l border-slate-800 flex flex-col overflow-hidden">
+      <div class="flex border-b border-slate-800 flex-shrink-0">
+        <button class="sidebar-tab-btn flex-1 py-3 text-xs font-semibold uppercase tracking-wide text-cyan-400 border-b-2 border-cyan-500" data-panel="controls">Controls</button>
+        <button class="sidebar-tab-btn flex-1 py-3 text-xs font-semibold uppercase tracking-wide text-slate-400 border-b-2 border-transparent" data-panel="theory">Theory</button>
+        <button class="sidebar-tab-btn flex-1 py-3 text-xs font-semibold uppercase tracking-wide text-slate-400 border-b-2 border-transparent" data-panel="presets">Presets</button>
+      </div>
+      <div class="flex-1 overflow-y-auto">
+        <div id="panel-controls" class="p-4"><div id="dynamic-controls"></div></div>
+        <div id="panel-theory" class="p-4 hidden"><div id="dynamic-theory"></div></div>
+        <div id="panel-presets" class="p-4 hidden"><div id="dynamic-presets"></div></div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<script>
+'use strict';
+
+/* =====================================================================
+   BOOT HARDENING — fatal error overlay + CDN fallbacks
+===================================================================== */
+window.__labReady = false;
+
+function showFatal(msg) {
+  var el = document.getElementById('fatal-overlay');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'fatal-overlay';
+    el.style.cssText = 'position:fixed;inset:0;background:rgba(2,6,23,0.94);z-index:9999;display:flex;align-items:center;justify-content:center;font-family:Consolas,monospace;color:#fca5a5;padding:2rem;text-align:center;';
+    document.body.appendChild(el);
+  }
+  el.innerHTML = '<div style="max-width:680px">' +
+    '<h2 style="color:#f87171;font-size:18px;margin:0 0 12px;">Lab failed to start</h2>' +
+    '<p style="font-size:13px;line-height:1.6;margin:0 0 8px;">' + String(msg).replace(/</g, '&lt;') + '</p>' +
+    '<p style="font-size:12px;color:#94a3b8;margin:0 0 16px;">The lab needs internet access for Three.js / MathJax / Tailwind CDNs.</p>' +
+    '<button onclick="location.reload()" style="padding:8px 18px;border:1px solid #f87171;border-radius:6px;background:transparent;color:#f87171;cursor:pointer;">Reload</button></div>';
+}
+
+window.addEventListener('error', function (e) {
+  if (!window.__labReady) {
+    showFatal('JavaScript error: ' + e.message + ' (line ' + e.lineno + ')');
+  }
+});
+
+function loadScript(url, cb) {
+  var s = document.createElement('script');
+  s.src = url;
+  s.onload = function () { cb(true); };
+  s.onerror = function () { cb(false); };
+  document.head.appendChild(s);
+}
+
+var THREE_CDNS = [
+  'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js',
+  'https://unpkg.com/three@0.128.0/build/three.min.js',
+  'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'
+];
+var ORBIT_CDNS = [
+  'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js',
+  'https://unpkg.com/three@0.128.0/examples/js/controls/OrbitControls.js'
+];
+
+function ensureThree(cb) {
+  if (window.THREE) { cb(); return; }
+  (function tryNext(i) {
+    if (i >= THREE_CDNS.length) { showFatal('Could not load Three.js from any CDN.'); return; }
+    loadScript(THREE_CDNS[i], function (ok) {
+      if (ok && window.THREE) cb();
+      else tryNext(i + 1);
+    });
+  })(0);
+}
+
+function ensureOrbit(cb) {
+  if (window.THREE && THREE.OrbitControls) { cb(); return; }
+  (function tryNext(i) {
+    if (i >= ORBIT_CDNS.length) { showFatal('Could not load OrbitControls from any CDN.'); return; }
+    loadScript(ORBIT_CDNS[i], function (ok) {
+      if (ok && THREE.OrbitControls) cb();
+      else tryNext(i + 1);
+    });
+  })(0);
+}
+
+/* =====================================================================
+   PHYSICS ENGINE
+===================================================================== */
+class PhysicsEngine {
+  constructor() { this.state = this.defaultState(); }
+
+  defaultState() {
+    return {
+      module: 1,
+      omega: 2.0, radius: 3.0, mass: 1.0,
+      theta: 0, time: 0,
+      showTriangle: true,
+      shape: 'disc', torque: 5.0, torqueApplied: false, torqueTimer: 0, angularVel3: 0,
+      armSpread: 1.0, mode4: 'skater', I_total: 0,
+      inclineAngle: 30, rollTime: 0, raceStarted: false,
+      aDisc: 3.27, aHoop: 2.45, winner: null
+    };
+  }
+
+  tangentialVelocity(w, r) { return w * r; }
+  centripetalAccel(v, r) { return r > 0 ? (v * v) / r : 0; }
+  centripetalForce(m, v, r) { return m * this.centripetalAccel(v, r); }
+  angularMomentum(m, v, r) { return m * v * r; }
+  kineticEnergy(m, v) { return 0.5 * m * v * v; }
+
+  momentOfInertia(shape, m, dim) {
+    if (shape === 'rod') return (1 / 12) * m * dim.L * dim.L;
+    if (shape === 'ring') return m * dim.r * dim.r;
+    if (shape === 'disc') return 0.5 * m * dim.r * dim.r;
+    if (shape === 'sphere') return (2 / 5) * m * dim.r * dim.r;
+    return m * dim.r * dim.r;
+  }
+
+  angularAcceleration(torque, I) { return I > 0 ? torque / I : 0; }
+
+  skaterMomentOfInertia(mass, armSpread) {
+    var I_body = 0.5 * mass * 0.3 * 0.3;
+    var armMass = mass * 0.15;
+    var armLength = 1.2 * (0.3 + 0.7 * armSpread);
+    return I_body + 2 * armMass * armLength * armLength;
+  }
+
+  rollingAcceleration(thetaDeg, k, g) {
+    g = g || 9.81;
+    var t = thetaDeg * Math.PI / 180;
+    return g * Math.sin(t) / (1 + k);
+  }
+
+  kFactor(shape) {
+    if (shape === 'disc') return 0.5;
+    if (shape === 'ring') return 1.0;
+    if (shape === 'sphere') return 0.4;
+    return 0.5;
+  }
+}
+
+/* =====================================================================
+   SCENE MANAGER
+===================================================================== */
+class SceneManager {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.scene = new THREE.Scene();
+
+    this.renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setClearColor(0x0a0f1c, 1);
+
+    this.camera = new THREE.PerspectiveCamera(50, 1, 0.1, 200);
+    this.camera.position.set(6, 5, 8);
+    this.defaultCamPos = this.camera.position.clone();
+    this.defaultTarget = new THREE.Vector3(0, 0, 0);
+
+    this.controls = new THREE.OrbitControls(this.camera, canvas);
+    this.controls.enableDamping = true;
+    this.controls.dampingFactor = 0.08;
+    this.controls.minDistance = 3;
+    this.controls.maxDistance = 60;
+
+    this.scene.add(new THREE.AmbientLight(0x64748b, 0.5));
+    var dir = new THREE.DirectionalLight(0xffffff, 0.8);
+    dir.position.set(5, 10, 5);
+    this.scene.add(dir);
+    var rim = new THREE.DirectionalLight(0x22d3ee, 0.3);
+    rim.position.set(-5, 5, -5);
+    this.scene.add(rim);
+
+    this.grid = new THREE.GridHelper(20, 20, 0x1e293b, 0x1e293b);
+    this.grid.material.transparent = true;
+    this.grid.material.opacity = 0.5;
+    this.scene.add(this.grid);
+
+    var axes = new THREE.AxesHelper(0.8);
+    axes.position.set(-4.5, 0.01, -4.5);
+    this.scene.add(axes);
+
+    this.moduleGroup = new THREE.Group();
+    this.scene.add(this.moduleGroup);
+    this.vectorsGroup = new THREE.Group();
+    this.scene.add(this.vectorsGroup);
+    this.showVectors = true;
+    this.arrowCache = {};
+  }
+
+  resize(w, h) {
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(w, h, false);
+  }
+
+  setCamera(pos, target) {
+    this.defaultCamPos = pos.clone();
+    this.defaultTarget = target.clone();
+    this.camera.position.copy(pos);
+    this.controls.target.copy(target);
+    this.controls.update();
+  }
+
+  resetCamera() {
+    this.camera.position.copy(this.defaultCamPos);
+    this.controls.target.copy(this.defaultTarget);
+    this.controls.update();
+  }
+
+  toggleVectors() { this.showVectors = !this.showVectors; this.vectorsGroup.visible = this.showVectors; }
+  toggleGrid() { this.grid.visible = !this.grid.visible; }
+
+  clearModule() {
+    while (this.moduleGroup.children.length) {
+      var c = this.moduleGroup.children[0];
+      this.moduleGroup.remove(c);
+      c.traverse(function (o) {
+        if (o.geometry) o.geometry.dispose();
+        if (o.material) {
+          if (Array.isArray(o.material)) o.material.forEach(function (m) { m.dispose(); });
+          else o.material.dispose();
+        }
+      });
+    }
+    while (this.vectorsGroup.children.length) this.vectorsGroup.remove(this.vectorsGroup.children[0]);
+    this.arrowCache = {};
+  }
+
+  createArrow(name, dir, origin, length, color, headLength, headWidth) {
+    headLength = headLength || 0.3;
+    headWidth = headWidth || 0.15;
+    dir = dir.clone().normalize();
+    if (length < 0.001) length = 0.001;
+    var arrow = this.arrowCache[name];
+    if (!arrow) {
+      arrow = new THREE.ArrowHelper(dir, origin, length, color, headLength, headWidth);
+      this.arrowCache[name] = arrow;
+      this.vectorsGroup.add(arrow);
+    } else {
+      arrow.position.copy(origin);
+      arrow.setDirection(dir);
+      arrow.setLength(length, headLength, headWidth);
+    }
+    arrow.visible = true;
+    return arrow;
+  }
+
+  createTrack(radius, color) {
+    var pts = [];
+    for (var i = 0; i <= 128; i++) {
+      var a = (i / 128) * Math.PI * 2;
+      pts.push(new THREE.Vector3(Math.cos(a) * radius, 0, Math.sin(a) * radius));
+    }
+    return new THREE.LineLoop(
+      new THREE.BufferGeometry().setFromPoints(pts),
+      new THREE.LineBasicMaterial({ color: color || 0x334155, transparent: true, opacity: 0.8 })
+    );
+  }
+
+  createParticle(radius, color, emissive) {
+    return new THREE.Mesh(
+      new THREE.SphereGeometry(radius || 0.2, 24, 24),
+      new THREE.MeshPhongMaterial({ color: color || 0x22d3ee, emissive: emissive || 0x0ea5e9, emissiveIntensity: 0.4, shininess: 80 })
+    );
+  }
+
+  createShape(shape, size) {
+    size = size || 1;
+    var geom;
+    if (shape === 'rod') geom = new THREE.BoxGeometry(size * 2.4, size * 0.08, size * 0.08);
+    else if (shape === 'ring') geom = new THREE.TorusGeometry(size, size * 0.08, 16, 64);
+    else if (shape === 'disc') geom = new THREE.CylinderGeometry(size, size, size * 0.15, 48);
+    else geom = new THREE.SphereGeometry(size, 32, 32);
+    return new THREE.Mesh(geom, new THREE.MeshPhongMaterial({
+      color: 0x22d3ee, emissive: 0x0369a1, emissiveIntensity: 0.3, shininess: 60
+    }));
+  }
+
+  /* ---------- MODULE 1 ---------- */
+  updateModule1(s) {
+    while (this.moduleGroup.children.length) this.moduleGroup.remove(this.moduleGroup.children[0]);
+
+    this.moduleGroup.add(this.createTrack(s.radius));
+    this.moduleGroup.add(new THREE.Mesh(
+      new THREE.SphereGeometry(0.1, 16, 16),
+      new THREE.MeshPhongMaterial({ color: 0xffffff, emissive: 0x444444 })
+    ));
+
+    var th = s.theta;
+    var x = Math.cos(th) * s.radius;
+    var z = Math.sin(th) * s.radius;
+
+    var p = this.createParticle(0.25);
+    p.position.set(x, 0, z);
+    this.moduleGroup.add(p);
+
+    var rod = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.02, 0.02, s.radius, 12),
+      new THREE.MeshPhongMaterial({ color: 0x64748b })
+    );
+    rod.position.set(x / 2, 0, z / 2);
+    rod.lookAt(x, 0, z);
+    rod.rotateX(Math.PI / 2);
+    this.moduleGroup.add(rod);
+
+    if (this.showVectors) {
+      this.createArrow('r', new THREE.Vector3(x, 0, z).normalize(), new THREE.Vector3(0, 0.05, 0), s.radius, 0x22d3ee);
+      var vMag = Math.abs(s.omega * s.radius);
+      if (vMag > 0.01) {
+        var sign = s.omega >= 0 ? 1 : -1;
+        this.createArrow('v', new THREE.Vector3(-Math.sin(th), 0, Math.cos(th)).multiplyScalar(sign), new THREE.Vector3(x, 0.1, z), vMag * 0.3, 0x39ff88);
+      }
+      if (Math.abs(s.omega) > 0.01) {
+        this.createArrow('omega', new THREE.Vector3(0, Math.sign(s.omega), 0), new THREE.Vector3(0, 0, 0), Math.abs(s.omega) * 0.4, 0xffd93d);
+      }
+      var arcA = Math.min(Math.abs(th), Math.PI * 0.8);
+      if (arcA > 0.1) {
+        var pts = [];
+        for (var i = 0; i <= 24; i++) {
+          var a = arcA * (i / 24);
+          pts.push(new THREE.Vector3(Math.cos(a) * s.radius * 0.4, 0.01, Math.sin(a) * s.radius * 0.4));
+        }
+        this.moduleGroup.add(new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints(pts),
+          new THREE.LineBasicMaterial({ color: 0xffd93d })
+        ));
+      }
+    }
+  }
+
+  /* ---------- MODULE 2 ---------- */
+  updateModule2(s) {
+    while (this.moduleGroup.children.length) this.moduleGroup.remove(this.moduleGroup.children[0]);
+
+    var r = s.radius, th = s.theta;
+    var x = Math.cos(th) * r, z = Math.sin(th) * r;
+
+    this.moduleGroup.add(this.createTrack(r));
+    this.moduleGroup.add(new THREE.Mesh(
+      new THREE.SphereGeometry(0.12, 16, 16),
+      new THREE.MeshPhongMaterial({ color: 0xffffff, emissive: 0x333333 })
+    ));
+
+    var p = this.createParticle(0.25);
+    p.position.set(x, 0, z);
+    this.moduleGroup.add(p);
+
+    if (this.showVectors) {
+      var ac = s.omega * s.omega * r;
+      if (ac > 0.01) {
+        this.createArrow('ac', new THREE.Vector3(-x, 0, -z).normalize(), new THREE.Vector3(x, 0.1, z), Math.min(ac * 0.15, 3), 0xff3e5f, 0.35, 0.2);
+      }
+      var vMag = Math.abs(s.omega * r);
+      if (vMag > 0.01) {
+        var sign = s.omega >= 0 ? 1 : -1;
+        this.createArrow('v', new THREE.Vector3(-Math.sin(th), 0, Math.cos(th)).multiplyScalar(sign), new THREE.Vector3(x, 0.1, z), vMag * 0.3, 0x39ff88);
+      }
+      this.createArrow('r', new THREE.Vector3(x, 0, z).normalize(), new THREE.Vector3(0, 0.05, 0), r, 0x22d3ee);
+    }
+
+    if (s.showTriangle) {
+      // Position triangle OAB (yellow)
+      var dT = 0.4;
+      var A = new THREE.Vector3(x, 0, z);
+      var B = new THREE.Vector3(Math.cos(th - dT) * r, 0, Math.sin(th - dT) * r);
+      var O = new THREE.Vector3(0, 0.02, 0);
+      this.moduleGroup.add(new THREE.LineLoop(
+        new THREE.BufferGeometry().setFromPoints([O, A, B, O]),
+        new THREE.LineBasicMaterial({ color: 0xffd93d, transparent: true, opacity: 0.7 })
+      ));
+      [O, A, B].forEach(function (pt) {
+        var d = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffd93d }));
+        d.position.copy(pt);
+        this.moduleGroup.add(d);
+      }, this);
+
+      // Velocity triangle PQR (green) + Δv (red)
+      var vScale = 0.4;
+      var sign2 = s.omega >= 0 ? 1 : -1;
+      var v1 = new THREE.Vector3(-Math.sin(th - dT), 0, Math.cos(th - dT)).multiplyScalar(sign2 * Math.abs(s.omega * r) * vScale);
+      var v2 = new THREE.Vector3(-Math.sin(th), 0, Math.cos(th)).multiplyScalar(sign2 * Math.abs(s.omega * r) * vScale);
+      var P = new THREE.Vector3(3, 0.02, -3);
+      var Q = P.clone().add(v1);
+      var R = P.clone().add(v2);
+      this.moduleGroup.add(new THREE.LineLoop(
+        new THREE.BufferGeometry().setFromPoints([P, Q, R, P]),
+        new THREE.LineBasicMaterial({ color: 0x39ff88, transparent: true, opacity: 0.9 })
+      ));
+      [P, Q, R].forEach(function (pt) {
+        var d = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), new THREE.MeshBasicMaterial({ color: 0x39ff88 }));
+        d.position.copy(pt);
+        this.moduleGroup.add(d);
+      }, this);
+      var dv = R.clone().sub(Q);
+      if (dv.length() > 0.05) {
+        this.moduleGroup.add(new THREE.ArrowHelper(dv.clone().normalize(), Q, dv.length(), 0xff3e5f, 0.2, 0.12));
+      }
+    }
+  }
+
+  /* ---------- MODULE 3 ---------- */
+  updateModule3(s) {
+    while (this.moduleGroup.children.length) this.moduleGroup.remove(this.moduleGroup.children[0]);
+
+    var shape = this.createShape(s.shape, 1.5);
+    shape.rotation.y = s.theta;
+    if (s.shape === 'disc') shape.rotation.x = Math.PI / 2;
+    this.moduleGroup.add(shape);
+
+    this.moduleGroup.add(new THREE.Mesh(
+      new THREE.CylinderGeometry(0.03, 0.03, 4, 8),
+      new THREE.MeshBasicMaterial({ color: 0xffd93d, transparent: true, opacity: 0.5 })
+    ));
+
+    if (this.showVectors) {
+      this.createArrow('omega', new THREE.Vector3(0, Math.sign(s.angularVel3) || 1, 0), new THREE.Vector3(0, 0, 0), Math.abs(s.angularVel3) * 0.5 + 0.5, 0xffd93d);
+      if (s.torqueApplied) {
+        this.createArrow('tau', new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 2.5, 0), 1.5, 0xa78bfa);
+      }
+    }
+
+    var self = this;
+    ['rod', 'ring', 'disc', 'sphere'].forEach(function (name, i) {
+      if (name === s.shape) return;
+      var mini = self.createShape(name, 0.5);
+      mini.material = mini.material.clone();
+      mini.material.transparent = true;
+      mini.material.opacity = 0.4;
+      mini.position.set((i - 1.5) * 3, 0, -5);
+      mini.rotation.y = s.theta * 0.5;
+      if (name === 'disc') mini.rotation.x = Math.PI / 2;
+      self.moduleGroup.add(mini);
+    });
+  }
+
+  /* ---------- MODULE 4 ---------- */
+  updateModule4(s) {
+    while (this.moduleGroup.children.length) this.moduleGroup.remove(this.moduleGroup.children[0]);
+    if (s.mode4 === 'skater') this.drawSkater(s);
+    else this.drawPointMass(s);
+  }
+
+  drawSkater(s) {
+    var body = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.4, 0.5, 1.5, 16),
+      new THREE.MeshPhongMaterial({ color: 0xa78bfa, emissive: 0x4c1d95, emissiveIntensity: 0.3 })
+    );
+    body.position.y = 1.5;
+    this.moduleGroup.add(body);
+
+    var head = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 16), new THREE.MeshPhongMaterial({ color: 0xfbbf24 }));
+    head.position.y = 2.6;
+    this.moduleGroup.add(head);
+
+    var armLength = 0.3 + 1.2 * s.armSpread;
+    var self = this;
+    [1, -1].forEach(function (side) {
+      var arm = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.08, 0.08, armLength, 8),
+        new THREE.MeshPhongMaterial({ color: 0x22d3ee })
+      );
+      arm.rotation.z = Math.PI / 2;
+      arm.position.x = side * (armLength / 2 + 0.4);
+      arm.position.y = 1.7;
+      var g = new THREE.Group();
+      g.add(arm);
+      g.rotation.y = s.theta;
+      self.moduleGroup.add(g);
+    });
+
+    if (this.showVectors) {
+      var L = Math.abs((s.I_total || 0) * s.omega);
+      this.createArrow('L', new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 0), Math.min(L * 0.5, 4), 0xffd93d);
+    }
+  }
+
+  drawPointMass(s) {
+    var r = Math.max(0.5, s.radius * s.armSpread);
+    var th = s.theta;
+    var x = Math.cos(th) * r, z = Math.sin(th) * r;
+
+    this.moduleGroup.add(this.createTrack(r));
+    var m = this.createParticle(0.3);
+    m.position.set(x, 0, z);
+    this.moduleGroup.add(m);
+    this.moduleGroup.add(new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 16), new THREE.MeshPhongMaterial({ color: 0xffffff })));
+
+    var rod = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, r, 12), new THREE.MeshPhongMaterial({ color: 0x64748b }));
+    rod.position.set(x / 2, 0, z / 2);
+    rod.lookAt(x, 0, z);
+    rod.rotateX(Math.PI / 2);
+    this.moduleGroup.add(rod);
+
+    if (this.showVectors) {
+      var v = Math.abs(s.omega * r);
+      var sign = s.omega >= 0 ? 1 : -1;
+      if (v > 0.01) {
+        this.createArrow('v', new THREE.Vector3(-Math.sin(th), 0, Math.cos(th)).multiplyScalar(sign), new THREE.Vector3(x, 0.1, z), v * 0.3, 0x39ff88);
+      }
+      this.createArrow('r', new THREE.Vector3(x, 0, z).normalize(), new THREE.Vector3(0, 0.05, 0), r, 0x22d3ee);
+      this.createArrow('L', new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 0), Math.min(Math.abs(s.mass * v * r) * 0.3, 3), 0xffd93d);
+    }
+  }
+
+  /* ---------- MODULE 5 : ramp pivoted at bottom edge, objects on surface ---------- */
+  updateModule5(s) {
+    while (this.moduleGroup.children.length) this.moduleGroup.remove(this.moduleGroup.children[0]);
+
+    var theta = s.inclineAngle * Math.PI / 180;
+    var L = 10, W = 4, T = 0.3, rObj = 0.45;
+    var H = L * Math.sin(theta);
+    var zB = (L * Math.cos(theta)) / 2;
+
+    var rampGeom = new THREE.BoxGeometry(W, T, L);
+    rampGeom.translate(0, 0, -L / 2);
+    var ramp = new THREE.Mesh(rampGeom, new THREE.MeshPhongMaterial({ color: 0x475569, shininess: 30 }));
+    ramp.rotation.x = theta;
+    ramp.position.set(0, 0, zB);
+    this.moduleGroup.add(ramp);
+    ramp.updateMatrixWorld(true);
+
+    var maxS = L - 1.2;
+
+    var startLine = new THREE.Mesh(new THREE.BoxGeometry(W, 0.02, 0.12), new THREE.MeshBasicMaterial({ color: 0x22d3ee }));
+    startLine.position.set(0, T / 2 + 0.011, -L + 0.6);
+    ramp.add(startLine);
+    var finishLine = new THREE.Mesh(new THREE.BoxGeometry(W, 0.02, 0.12), new THREE.MeshBasicMaterial({ color: 0xf8fafc }));
+    finishLine.position.set(0, T / 2 + 0.011, -L + 0.6 + maxS);
+    ramp.add(finishLine);
+
+    var sD = Math.min(0.5 * s.aDisc * s.rollTime * s.rollTime, maxS);
+    var sH = Math.min(0.5 * s.aHoop * s.rollTime * s.rollTime, maxS);
+    var vD = Math.min(s.aDisc * s.rollTime, Math.sqrt(2 * s.aDisc * maxS));
+    var vH = Math.min(s.aHoop * s.rollTime, Math.sqrt(2 * s.aHoop * maxS));
+
+    if (s.raceStarted) {
+      if (!s.winner && sD >= maxS) s.winner = 'DISC';
+      else if (!s.winner && sH >= maxS) s.winner = 'HOOP';
+      if (sD >= maxS && sH >= maxS) s.raceStarted = false;
+    }
+
+    var surfaceY = T / 2 + rObj;
+
+    var disc = new THREE.Mesh(
+      new THREE.CylinderGeometry(rObj, rObj, 0.3, 32),
+      new THREE.MeshPhongMaterial({ color: 0x39ff88, emissive: 0x052e16, emissiveIntensity: 0.4 })
+    );
+    var qRollD = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), sD / rObj);
+    var qBaseD = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2);
+    disc.quaternion.copy(qRollD).multiply(qBaseD);
+    disc.position.copy(ramp.localToWorld(new THREE.Vector3(1.1, surfaceY, -L + 0.6 + sD)));
+    this.moduleGroup.add(disc);
+
+    var hoop = new THREE.Mesh(
+      new THREE.TorusGeometry(rObj, 0.09, 16, 48),
+      new THREE.MeshPhongMaterial({ color: 0xff3e5f, emissive: 0x7f1d1d, emissiveIntensity: 0.4 })
+    );
+    var qRollH = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), sH / rObj);
+    var qBaseH = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2);
+    hoop.quaternion.copy(qRollH).multiply(qBaseH);
+    hoop.position.copy(ramp.localToWorld(new THREE.Vector3(-1.1, surfaceY, -L + 0.6 + sH)));
+    this.moduleGroup.add(hoop);
+
+    if (this.showVectors) {
+      var downhill = new THREE.Vector3(0, -Math.sin(theta), Math.cos(theta));
+      if (vD > 0.1) this.createArrow('v_disc', downhill, disc.position.clone(), Math.min(vD * 0.3, 2), 0x39ff88, 0.3, 0.15);
+      if (vH > 0.1) this.createArrow('v_hoop', downhill, hoop.position.clone(), Math.min(vH * 0.3, 2), 0xff3e5f, 0.3, 0.15);
+      this.createArrow('g', new THREE.Vector3(0, -1, 0), new THREE.Vector3(W / 2 + 1.5, H * 0.8, -L * Math.cos(theta) * 0.4), 1.5, 0x94a3b8);
+    }
+  }
+
+  render() {
+    this.controls.update();
+    this.renderer.render(this.scene, this.camera);
+  }
+}
+
+/* =====================================================================
+   UI CONTROLLER
+===================================================================== */
+class UIController {
+  constructor(app) {
+    this.app = app;
+    this.elements = {};
+    this.conserveL = true;
+    this._mod3Timer = null;
+  }
+
+  init() {
+    this.elements = {
+      hudV: document.getElementById('hud-v'),
+      hudOmega: document.getElementById('hud-omega'),
+      hudAc: document.getElementById('hud-ac'),
+      hudFc: document.getElementById('hud-fc'),
+      hudL: document.getElementById('hud-L'),
+      hudKe: document.getElementById('hud-ke'),
+      moduleTitle: document.getElementById('module-title'),
+      moduleSubtitle: document.getElementById('module-subtitle'),
+      dynamicControls: document.getElementById('dynamic-controls'),
+      dynamicTheory: document.getElementById('dynamic-theory'),
+      dynamicPresets: document.getElementById('dynamic-presets')
+    };
+    this.setupGlobalListeners();
+    this.refreshIcons();
+  }
+
+  refreshIcons() {
+    if (window.lucide && lucide.createIcons) { try { lucide.createIcons(); } catch (e) {} }
+  }
+
+  typeset(el) {
+    if (window.MathJax && MathJax.typesetPromise) {
+      try {
+        if (MathJax.typesetClear) MathJax.typesetClear([el]);
+        MathJax.typesetPromise([el]).catch(function () {});
+      } catch (e) {}
+    }
+  }
+
+  setupGlobalListeners() {
+    var self = this;
+    document.getElementById('btn-play').addEventListener('click', function () { self.app.togglePlay(); });
+    document.getElementById('btn-step').addEventListener('click', function () { self.app.step(); });
+    document.getElementById('btn-reset-cam').addEventListener('click', function () { self.app.sceneManager.resetCamera(); });
+    document.getElementById('btn-toggle-vectors').addEventListener('click', function (e) {
+      self.app.sceneManager.toggleVectors();
+      e.currentTarget.classList.toggle('active');
+    });
+    document.getElementById('btn-toggle-grid').addEventListener('click', function (e) {
+      self.app.sceneManager.toggleGrid();
+      e.currentTarget.classList.toggle('active');
+    });
+
+    document.querySelectorAll('.mod-tab').forEach(function (tab) {
+      tab.addEventListener('click', function () { self.app.switchModule(parseInt(tab.dataset.mod, 10)); });
+    });
+
+    document.querySelectorAll('.sidebar-tab-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () { self.switchSidebarPanel(btn.dataset.panel); });
+    });
+
+    document.getElementById('dynamic-theory').addEventListener('click', function (e) {
+      var header = e.target.closest('.theory-header');
+      if (header) header.parentElement.classList.toggle('open');
+    });
+  }
+
+  switchSidebarPanel(panel) {
+    document.querySelectorAll('.sidebar-tab-btn').forEach(function (b) {
+      var on = b.dataset.panel === panel;
+      b.classList.toggle('border-cyan-500', on);
+      b.classList.toggle('text-cyan-400', on);
+      b.classList.toggle('border-transparent', !on);
+    });
+    ['controls', 'theory', 'presets'].forEach(function (p) {
+      document.getElementById('panel-' + p).classList.toggle('hidden', p !== panel);
+    });
+  }
+
+  updateHUD(s) {
+    var v, omega, ac, fc, L = 0, ke = 0;
+    if (s.module === 5) {
+      v = Math.min(s.aDisc * s.rollTime, 99);
+      var vH = Math.min(s.aHoop * s.rollTime, 99);
+      omega = v / 0.45;
+      ac = s.aDisc;
+      fc = s.mass * ac;
+      ke = 0.75 * s.mass * v * v + s.mass * vH * vH;
+      L = s.mass * v * 0.45 + s.mass * vH * 0.45;
+    } else {
+      omega = s.omega;
+      v = this.app.physics.tangentialVelocity(s.omega, s.radius);
+      ac = this.app.physics.centripetalAccel(v, s.radius);
+      fc = this.app.physics.centripetalForce(s.mass, v, s.radius);
+      if (s.module === 3) {
+        var I3 = this.app.physics.momentOfInertia(s.shape, s.mass, this.getShapeDim(s.shape));
+        L = I3 * s.angularVel3;
+        ke = 0.5 * I3 * s.angularVel3 * s.angularVel3;
+      } else if (s.module === 4) {
+        L = (s.I_total || 0) * s.omega;
+        ke = 0.5 * (s.I_total || 0) * s.omega * s.omega;
+      } else {
+        L = this.app.physics.angularMomentum(s.mass, v, s.radius);
+        ke = this.app.physics.kineticEnergy(s.mass, v);
+      }
+    }
+    this.elements.hudV.textContent = Math.abs(v).toFixed(2);
+    this.elements.hudOmega.textContent = omega.toFixed(2);
+    this.elements.hudAc.textContent = Math.abs(ac).toFixed(2);
+    this.elements.hudFc.textContent = Math.abs(fc).toFixed(2);
+    this.elements.hudL.textContent = Math.abs(L).toFixed(2);
+    this.elements.hudKe.textContent = Math.abs(ke).toFixed(2);
+  }
+
+  getShapeDim(shape) {
+    if (shape === 'rod') return { L: 2.4, r: 0 };
+    return { r: 1.5, L: 0 };
+  }
+
+  updateModuleHeader(mod) {
+    var titles = {
+      1: ['Angular Kinematics', 'Vector directions and angular displacement'],
+      2: ['Centripetal Force', 'Geometric proof via similar isosceles triangles'],
+      3: ['Moment of Inertia', 'Rotational analogue: $\\tau = I\\alpha$'],
+      4: ['Angular Momentum', 'Conservation law: $L = I\\omega = \\text{const}$'],
+      5: ['Rolling Dynamics', 'Disc vs. Hoop race on an incline']
+    };
+    this.elements.moduleTitle.textContent = titles[mod][0];
+    this.elements.moduleSubtitle.innerHTML = titles[mod][1];
+    this.typeset(this.elements.moduleSubtitle);
+  }
+
+  renderModuleControls(mod) {
+    var c = this.elements.dynamicControls;
+    c.innerHTML = '';
+    if (mod === 1) this.renderMod1Controls(c);
+    else if (mod === 2) this.renderMod2Controls(c);
+    else if (mod === 3) this.renderMod3Controls(c);
+    else if (mod === 4) this.renderMod4Controls(c);
+    else this.renderMod5Controls(c);
+    this.typeset(c);
+    this.refreshIcons();
+  }
+
+  renderModuleTheory(mod) {
+    var c = this.elements.dynamicTheory;
+    c.innerHTML = '';
+    if (mod === 1) this.renderMod1Theory(c);
+    else if (mod === 2) this.renderMod2Theory(c);
+    else if (mod === 3) this.renderMod3Theory(c);
+    else if (mod === 4) this.renderMod4Theory(c);
+    else this.renderMod5Theory(c);
+    this.typeset(c);
+    this.refreshIcons();
+  }
+
+  renderModulePresets(mod) {
+    var c = this.elements.dynamicPresets;
+    c.innerHTML = '';
+    if (mod === 1) this.renderMod1Presets(c);
+    else if (mod === 2) this.renderMod2Presets(c);
+    else if (mod === 3) this.renderMod3Presets(c);
+    else if (mod === 4) this.renderMod4Presets(c);
+    else this.renderMod5Presets(c);
+    this.typeset(c);
+    this.refreshIcons();
+  }
+
+  /* ------------ controls ------------ */
+  makeSlider(id, label, min, max, step, value, unit) {
+    return '<div>' +
+      '<div class="flex justify-between mb-1">' +
+      '<span class="text-xs text-slate-400">' + label + '</span>' +
+      '<span class="text-xs text-cyan-400 font-mono" id="' + id + '-val">' + value + (unit ? ' ' + unit : '') + '</span></div>' +
+      '<input type="range" id="slider-' + id + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + value + '"></div>';
+  }
+
+  bindSliders(container) {
+    var self = this;
+    container.querySelectorAll('input[type="range"]').forEach(function (slider) {
+      var id = slider.id.replace('slider-', '');
+      slider.addEventListener('input', function (e) {
+        var val = parseFloat(e.target.value);
+        var valEl = document.getElementById(id + '-val');
+        if (valEl) {
+          var unit = valEl.textContent.replace(/[\d.-]+/, '').trim();
+          valEl.textContent = val + (unit ? ' ' + unit : '');
+        }
+        self.app.onSliderChange(id, val);
+      });
+    });
+  }
+
+  renderMod1Controls(c) {
+    var s = this.app.physics.state;
+    c.innerHTML = '<div class="mb-4"><div class="sec-title !p-0 mb-2">Parameters</div><div class="space-y-3">' +
+      this.makeSlider('omega', 'Angular Velocity $\\omega$', -10, 10, 0.1, s.omega, 'rad/s') +
+      this.makeSlider('radius', 'Radius $r$', 1, 5, 0.1, s.radius, 'm') +
+      this.makeSlider('mass', 'Mass $m$', 0.1, 5, 0.1, s.mass, 'kg') +
+      '</div></div>';
+    this.bindSliders(c);
+  }
+
+  renderMod2Controls(c) {
+    var s = this.app.physics.state;
+    c.innerHTML = '<div class="mb-4"><div class="sec-title !p-0 mb-2">Orbital Parameters</div><div class="space-y-3">' +
+      this.makeSlider('omega', 'Angular Velocity $\\omega$', 0.5, 8, 0.1, Math.abs(s.omega), 'rad/s') +
+      this.makeSlider('radius', 'Radius $r$', 1, 5, 0.1, s.radius, 'm') +
+      this.makeSlider('mass', 'Mass $m$', 0.1, 5, 0.1, s.mass, 'kg') +
+      '</div>' +
+      '<div class="mt-3 flex items-center justify-between">' +
+      '<span class="text-xs text-slate-300">Show Velocity Triangle</span>' +
+      '<div class="toggle ' + (s.showTriangle ? 'active' : '') + '" id="toggle-triangle"></div></div></div>';
+    this.bindSliders(c);
+    var self = this;
+    document.getElementById('toggle-triangle').addEventListener('click', function (e) {
+      self.app.physics.state.showTriangle = !self.app.physics.state.showTriangle;
+      e.currentTarget.classList.toggle('active');
+    });
+  }
+
+  renderMod3Controls(c) {
+    var s = this.app.physics.state;
+    var cur = s.shape;
+    c.innerHTML = '<div class="mb-4"><div class="sec-title !p-0 mb-2">Shape Selection</div>' +
+      '<div class="obj-picker mb-3">' +
+      '<div class="obj-btn ' + (cur === 'rod' ? 'active' : '') + '" data-shape="rod">Thin Rod<br><span class="text-[9px] text-slate-500">$I = \\frac{1}{12}mL^2$</span></div>' +
+      '<div class="obj-btn ' + (cur === 'ring' ? 'active' : '') + '" data-shape="ring">Thin Ring<br><span class="text-[9px] text-slate-500">$I = mr^2$</span></div>' +
+      '<div class="obj-btn ' + (cur === 'disc' ? 'active' : '') + '" data-shape="disc">Solid Disc<br><span class="text-[9px] text-slate-500">$I = \\frac{1}{2}mr^2$</span></div>' +
+      '<div class="obj-btn ' + (cur === 'sphere' ? 'active' : '') + '" data-shape="sphere">Sphere<br><span class="text-[9px] text-slate-500">$I = \\frac{2}{5}mr^2$</span></div>' +
+      '</div><div class="space-y-3">' +
+      this.makeSlider('mass', 'Mass $m$', 0.5, 5, 0.1, s.mass, 'kg') +
+      this.makeSlider('torque', 'Torque $\\tau$', 0.5, 20, 0.5, s.torque, 'N·m') +
+      '</div>' +
+      '<button class="btn primary w-full mt-3" id="btn-apply-torque"><i data-lucide="zap" class="w-3 h-3"></i>Apply Torque Pulse</button>' +
+      '<div id="shape-info" class="mt-3 text-xs text-slate-400 bg-slate-800/50 rounded p-3 border border-slate-700"></div></div>';
+    this.bindSliders(c);
+
+    var self = this;
+    c.querySelectorAll('.obj-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        c.querySelectorAll('.obj-btn').forEach(function (b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        self.app.physics.state.shape = btn.dataset.shape;
+        self.app.physics.state.angularVel3 = 0;
+        self.app.physics.state.theta = 0;
+      });
+    });
+    document.getElementById('btn-apply-torque').addEventListener('click', function () {
+      self.app.physics.state.torqueApplied = true;
+      self.app.physics.state.torqueTimer = 0.5;
+    });
+
+    if (this._mod3Timer) clearInterval(this._mod3Timer);
+    this._mod3Timer = setInterval(function () {
+      var el = document.getElementById('shape-info');
+      if (!el) { clearInterval(self._mod3Timer); self._mod3Timer = null; return; }
+      var st = self.app.physics.state;
+      var I = self.app.physics.momentOfInertia(st.shape, st.mass, self.getShapeDim(st.shape));
+      var alpha = self.app.physics.angularAcceleration(st.torque, I);
+      el.innerHTML = '<div><strong class="text-slate-300">Shape:</strong> ' + st.shape + '</div>' +
+        '<div><strong class="text-slate-300">I =</strong> <span class="text-cyan-400">' + I.toFixed(3) + '</span> kg·m²</div>' +
+        '<div><strong class="text-slate-300">ω =</strong> <span class="text-yellow-400">' + st.angularVel3.toFixed(2) + '</span> rad/s</div>' +
+        '<div><strong class="text-slate-300">α = τ/I =</strong> <span class="text-red-400">' + alpha.toFixed(2) + '</span> rad/s²</div>';
+    }, 100);
+  }
+
+  renderMod4Controls(c) {
+    var s = this.app.physics.state;
+    c.innerHTML = '<div class="mb-4"><div class="sec-title !p-0 mb-2">Simulation Mode</div>' +
+      '<div class="obj-picker mb-3">' +
+      '<div class="obj-btn ' + (s.mode4 === 'skater' ? 'active' : '') + '" data-mode="skater">Ice Skater</div>' +
+      '<div class="obj-btn ' + (s.mode4 === 'pointmass' ? 'active' : '') + '" data-mode="pointmass">Point Mass</div>' +
+      '</div><div class="space-y-3">' +
+      this.makeSlider('mass', 'Mass $m$', 0.5, 5, 0.1, s.mass, 'kg') +
+      this.makeSlider('armSpread', 'Arm Spread / Radius', 0.1, 1, 0.01, s.armSpread, '') +
+      '<div class="flex items-center justify-between text-xs"><span class="text-slate-400">Conserve $L$?</span>' +
+      '<div class="toggle ' + (this.conserveL ? 'active' : '') + '" id="toggle-conserve"></div></div></div>' +
+      '<div class="mt-4 bg-slate-800/40 rounded-lg p-3 border border-slate-700">' +
+      '<div class="text-[10px] uppercase tracking-wide text-slate-500 font-semibold mb-2">Live Values</div>' +
+      '<div class="bar-row"><span class="bar-label">I</span><div class="bar-track"><div class="bar-fill" id="bar-I" style="background:#22d3ee;width:50%">--</div></div></div>' +
+      '<div class="bar-row"><span class="bar-label">ω</span><div class="bar-track"><div class="bar-fill" id="bar-omega" style="background:#ffd93d;width:50%">--</div></div></div>' +
+      '<div class="bar-row"><span class="bar-label">L=Iω</span><div class="bar-track"><div class="bar-fill" id="bar-L" style="background:#a78bfa;width:50%">--</div></div></div>' +
+      '</div></div>';
+    this.bindSliders(c);
+    var self = this;
+    c.querySelectorAll('.obj-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        c.querySelectorAll('.obj-btn').forEach(function (b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        self.app.physics.state.mode4 = btn.dataset.mode;
+      });
+    });
+    document.getElementById('toggle-conserve').addEventListener('click', function (e) {
+      self.conserveL = !self.conserveL;
+      e.currentTarget.classList.toggle('active');
+    });
+  }
+
+  renderMod5Controls(c) {
+    var s = this.app.physics.state;
+    c.innerHTML = '<div class="mb-4"><div class="sec-title !p-0 mb-2">Incline Parameters</div><div class="space-y-3">' +
+      this.makeSlider('inclineAngle', 'Incline Angle $\\theta$', 5, 60, 1, s.inclineAngle, '°') +
+      this.makeSlider('mass', 'Mass $m$', 0.5, 5, 0.1, s.mass, 'kg') +
+      '</div>' +
+      '<div class="flex gap-2 mt-3">' +
+      '<button class="btn primary flex-1" id="btn-start-race"><i data-lucide="play" class="w-3 h-3"></i>Start Race</button>' +
+      '<button class="btn flex-1" id="btn-reset-race"><i data-lucide="rotate-ccw" class="w-3 h-3"></i>Reset</button></div>' +
+      '<div id="race-status" class="mt-3 bg-slate-800/50 rounded p-3 border border-slate-700 text-xs"></div></div>';
+    this.bindSliders(c);
+    var self = this;
+    document.getElementById('btn-start-race').addEventListener('click', function () {
+      self.app.physics.state.raceStarted = true;
+      self.app.physics.state.rollTime = 0;
+      self.app.physics.state.winner = null;
+    });
+    document.getElementById('btn-reset-race').addEventListener('click', function () {
+      self.app.physics.state.raceStarted = false;
+      self.app.physics.state.rollTime = 0;
+      self.app.physics.state.winner = null;
+    });
+  }
+
+  /* ------------ theory ------------ */
+  theoryCard(title, content, open) {
+    return '<div class="theory-card ' + (open ? 'open' : '') + '">' +
+      '<div class="theory-header"><span>' + title + '</span><i data-lucide="chevron-down" class="w-4 h-4 chevron"></i></div>' +
+      '<div class="theory-content">' + content + '</div></div>';
+  }
+
+  renderMod1Theory(c) {
+    var h = '';
+    h += this.theoryCard('Arc Length & Radians',
+      '<p>For a particle on a circular path of radius $r$, the arc length $s$ is proportional to the central angle $\\theta$ (radians):</p>' +
+      '<div class="eq-highlight">$$s = r\\theta$$</div>' +
+      '<p><strong>One radian</strong> is the angle subtended when $s = r$.</p>', true);
+    h += this.theoryCard('Unit Conversions',
+      '<p>A complete revolution equals $2\\pi$ radians or $360°$:</p>' +
+      '<div class="eq-highlight">$$1\\text{ rev} = 2\\pi\\text{ rad} = 360°$$</div>' +
+      '<div class="math-scroll">$$1\\text{ rad} = \\frac{180°}{\\pi} \\approx 57.3°$$</div>');
+    h += this.theoryCard('Tangential Velocity',
+      '<p>Differentiate $s = r\\theta$ with respect to time:</p>' +
+      '<div class="math-scroll">$$v = \\frac{ds}{dt} = r\\frac{d\\theta}{dt}$$</div>' +
+      '<div class="eq-highlight">$$v = r\\omega$$</div>' +
+      '<p>The velocity vector is always perpendicular to $\\mathbf{r}$, tangent to the path.</p>');
+    h += this.theoryCard('Angular Velocity Vector',
+      '<p>$\\mathbf{\\omega}$ is a pseudovector along the rotation axis (right-hand rule):</p>' +
+      '<div class="eq-highlight">$$\\mathbf{v} = \\mathbf{\\omega} \\times \\mathbf{r}$$</div>' +
+      '<p>Curl your right-hand fingers along the rotation; the thumb points along $\\mathbf{\\omega}$.</p>');
+    c.innerHTML = h;
+  }
+
+  renderMod2Theory(c) {
+    var h = '';
+    h += this.theoryCard('Centripetal Acceleration',
+      '<p>Uniform circular motion has constant speed but changing velocity direction, requiring a center-directed acceleration:</p>' +
+      '<div class="eq-highlight">$$a_c = \\frac{v^2}{r} = r\\omega^2$$</div>', true);
+    h += this.theoryCard('Geometric Proof: Similar Triangles',
+      '<p><strong>Position triangle $\\Delta OAB$:</strong> two sides $r$, apex angle $\\Delta\\theta$.</p>' +
+      '<p><strong>Velocity triangle $\\Delta PQR$:</strong> two sides $v$, apex angle $\\Delta\\theta$.</p>' +
+      '<div class="eq-highlight">$$\\Delta OAB \\sim \\Delta PQR$$</div>' +
+      '<div class="math-scroll">$$\\frac{|\\Delta\\mathbf{v}|}{v} = \\frac{|\\Delta\\mathbf{r}|}{r}$$</div>' +
+      '<p>Divide by $\\Delta t$ and let $\\Delta t \\to 0$:</p>' +
+      '<div class="eq-highlight">$$a_c = \\frac{v^2}{r}$$</div>');
+    h += this.theoryCard('Centripetal Force',
+      '<p>By Newton\'s second law:</p>' +
+      '<div class="eq-highlight">$$F_c = ma_c = \\frac{mv^2}{r} = mr\\omega^2$$</div>' +
+      '<p>Supplied by tension, gravity, or friction. If it vanishes, the object flies off tangentially.</p>');
+    c.innerHTML = h;
+  }
+
+  renderMod3Theory(c) {
+    var h = '';
+    h += this.theoryCard('Newton\'s 2nd Law (Rotational)',
+      '<p>The rotational analogue of $F = ma$ is:</p><div class="eq-highlight">$$\\tau = I\\alpha$$</div>', true);
+    h += this.theoryCard('Moments of Inertia',
+      '<ul class="space-y-1 my-2">' +
+      '<li><strong>Thin rod (center):</strong> $I = \\frac{1}{12}mL^2$</li>' +
+      '<li><strong>Thin ring / hoop:</strong> $I = mr^2$</li>' +
+      '<li><strong>Solid disc:</strong> $I = \\frac{1}{2}mr^2$</li>' +
+      '<li><strong>Solid sphere:</strong> $I = \\frac{2}{5}mr^2$</li></ul>' +
+      '<p><em>Mass farther from the axis contributes more to $I$.</em></p>');
+    h += this.theoryCard('General Definition',
+      '<p>For a continuous body:</p><div class="eq-highlight">$$I = \\int r^2\\, dm$$</div>');
+    h += this.theoryCard('Parallel Axis Theorem',
+      '<div class="math-scroll">$$I = I_{cm} + md^2$$</div>');
+    c.innerHTML = h;
+  }
+
+  renderMod4Theory(c) {
+    var h = '';
+    h += this.theoryCard('Angular Momentum',
+      '<p>For a point mass about an origin:</p>' +
+      '<div class="eq-highlight">$$\\mathbf{L} = \\mathbf{r} \\times \\mathbf{p} = m(\\mathbf{r} \\times \\mathbf{v})$$</div>' +
+      '<p>For circular motion: $L = mvr = mr^2\\omega = I\\omega$.</p>', true);
+    h += this.theoryCard('Conservation Law',
+      '<p>Since $\\frac{d\\mathbf{L}}{dt} = \\boldsymbol{\\tau}_{net}$, if $\\tau_{net} = 0$:</p>' +
+      '<div class="eq-highlight">$$I_1\\omega_1 = I_2\\omega_2$$</div>');
+    h += this.theoryCard('The Ice Skater Effect',
+      '<p>Arms in: $I \\downarrow \\Rightarrow \\omega \\uparrow$, and</p>' +
+      '<div class="math-scroll">$$K.E._{rot} = \\frac{L^2}{2I}$$</div>' +
+      '<p>so kinetic energy increases — the extra energy is muscular work.</p>');
+    c.innerHTML = h;
+  }
+
+  renderMod5Theory(c) {
+    var h = '';
+    h += this.theoryCard('Rolling Without Slipping',
+      '<p>The contact point is instantaneously at rest:</p><div class="eq-highlight">$$v = r\\omega$$</div>', true);
+    h += this.theoryCard('Total Kinetic Energy',
+      '<div class="math-scroll">$$K.E._{total} = \\frac{1}{2}mv^2 + \\frac{1}{2}I\\omega^2$$</div>' +
+      '<p>With $I = kmr^2$ and $\\omega = v/r$:</p>' +
+      '<div class="eq-highlight">$$K.E._{total} = \\frac{1}{2}mv^2(1+k)$$</div>' +
+      '<p><strong>Disc:</strong> $k=\\tfrac12 \\Rightarrow \\tfrac34 mv^2$. <strong>Hoop:</strong> $k=1 \\Rightarrow mv^2$.</p>');
+    h += this.theoryCard('Acceleration Down an Incline',
+      '<div class="eq-highlight">$$a = \\frac{g\\sin\\theta}{1+k}$$</div>' +
+      '<div class="math-scroll">$$\\frac{a_{disc}}{a_{hoop}} = \\frac{4}{3} \\approx 1.33$$</div>' +
+      '<p><strong>The solid disc always wins.</strong></p>');
+    h += this.theoryCard('Race Time',
+      '<div class="math-scroll">$$t = \\sqrt{\\frac{2s}{a}}$$</div>' +
+      '<p>Independent of mass and radius (uniform density, no slip).</p>');
+    c.innerHTML = h;
+  }
+
+  /* ------------ presets ------------ */
+  presetBtn(icon, title, desc) {
+    return '<button class="preset-btn">' +
+      '<div class="icon-wrap"><i data-lucide="' + icon + '" class="w-4 h-4"></i></div>' +
+      '<div><div class="preset-title">' + title + '</div>' +
+      '<div class="preset-desc">' + desc + '</div></div></button>';
+  }
+
+  bindPresetActions(container, actions) {
+    var self = this;
+    container.querySelectorAll('.preset-btn').forEach(function (btn, i) {
+      btn.addEventListener('click', function () {
+        if (actions[i]) actions[i].call(self);
+        self.refreshIcons();
+      });
+    });
+  }
+
+  set(patch) {
+    Object.assign(this.app.physics.state, patch);
+    this.app.physics.state.I_total = this.app.computeI4(this.app.physics.state.armSpread);
+    this.app.ui.renderModuleControls(this.app.physics.state.module);
+  }
+
+  renderMod1Presets(c) {
+    c.innerHTML = '<div class="sec-title !p-0 mb-2">Real-World Scenarios</div>' +
+      this.presetBtn('wind', 'Wind Turbine', '15 RPM, long blade') +
+      this.presetBtn('car', 'Car on Circular Track', 'Fast orbit') +
+      this.presetBtn('loader', 'Centrifuge', '3000 RPM equivalent') +
+      this.presetBtn('orbit', 'Slow Orbit', 'Very low ω');
+    this.bindPresetActions(c, [
+      function () { this.set({ omega: 15 * 2 * Math.PI / 60, radius: 5 }); },
+      function () { this.set({ omega: 4, radius: 5 }); },
+      function () { this.set({ omega: 10, radius: 1.5 }); },
+      function () { this.set({ omega: 0.5, radius: 4.5 }); }
+    ]);
+  }
+
+  renderMod2Presets(c) {
+    c.innerHTML = '<div class="sec-title !p-0 mb-2">Real-World Scenarios</div>' +
+      this.presetBtn('car', 'Car on Curved Road', 'Friction provides $F_c$') +
+      this.presetBtn('atom', 'Electron Orbit', 'Electrostatic $F_c$') +
+      this.presetBtn('orbit', 'Satellite in Orbit', 'Gravity provides $F_c$');
+    this.bindPresetActions(c, [
+      function () { this.set({ omega: 2, radius: 3, mass: 1.5 }); },
+      function () { this.set({ omega: 8, radius: 1.5, mass: 0.3 }); },
+      function () { this.set({ omega: 1, radius: 4, mass: 2 }); }
+    ]);
+  }
+
+  renderMod3Presets(c) {
+    c.innerHTML = '<div class="sec-title !p-0 mb-2">Engineering Examples</div>' +
+      this.presetBtn('circle', 'Car Tire', 'Solid cylinder') +
+      this.presetBtn('circle', 'Bicycle Wheel', 'Approximated as hoop') +
+      this.presetBtn('circle', 'Baseball', 'Solid sphere') +
+      this.presetBtn('minus', 'Propeller Blade', 'Thin rod');
+    this.bindPresetActions(c, [
+      function () { this.set({ shape: 'disc', mass: 2 }); },
+      function () { this.set({ shape: 'ring', mass: 1 }); },
+      function () { this.set({ shape: 'sphere', mass: 1 }); },
+      function () { this.set({ shape: 'rod', mass: 3 }); }
+    ]);
+  }
+
+  renderMod4Presets(c) {
+    c.innerHTML = '<div class="sec-title !p-0 mb-2">Conservation Demos</div>' +
+      this.presetBtn('users', 'Olympic Diver', 'Tuck position') +
+      this.presetBtn('snowflake', 'Ice Skater Spin', 'Arms pulled in') +
+      this.presetBtn('orbit', 'Collapsing Gas Cloud', 'Planet formation');
+    this.bindPresetActions(c, [
+      function () { this.set({ mode4: 'skater', armSpread: 0.3, mass: 3 }); },
+      function () { this.set({ mode4: 'skater', armSpread: 0.15, mass: 2 }); },
+      function () { this.set({ mode4: 'pointmass', armSpread: 0.4, mass: 2 }); }
+    ]);
+  }
+
+  renderMod5Presets(c) {
+    c.innerHTML = '<div class="sec-title !p-0 mb-2">Rolling Races</div>' +
+      this.presetBtn('mountain', 'Gentle Slope', '10° incline') +
+      this.presetBtn('mountain', 'Moderate Slope', '30° incline') +
+      this.presetBtn('alert-triangle', 'Steep Slope', '45° incline');
+    this.bindPresetActions(c, [
+      function () { this.set({ inclineAngle: 10 }); },
+      function () { this.set({ inclineAngle: 30 }); },
+      function () { this.set({ inclineAngle: 45 }); }
+    ]);
+  }
+
+  updateModule4Chart(s) {
+    var barI = document.getElementById('bar-I');
+    if (!barI) return;
+    var I = s.I_total || 0;
+    var w = Math.abs(s.omega);
+    var L = I * w;
+    var maxVal = Math.max(I, w, L, 0.001);
+    function setBar(el, val) {
+      el.style.width = Math.max(8, (val / maxVal) * 100) + '%';
+      el.textContent = val.toFixed(2);
+    }
+    setBar(barI, I);
+    setBar(document.getElementById('bar-omega'), w);
+    setBar(document.getElementById('bar-L'), L);
+  }
+
+  updateRaceStatus(s) {
+    var el = document.getElementById('race-status');
+    if (!el) return;
+    var maxS = 10 - 1.2;
+    var t = s.rollTime;
+    var sD = Math.min(0.5 * s.aDisc * t * t, maxS);
+    var sH = Math.min(0.5 * s.aHoop * t * t, maxS);
+    var vD = Math.min(s.aDisc * t, Math.sqrt(2 * s.aDisc * maxS));
+    var vH = Math.min(s.aHoop * t, Math.sqrt(2 * s.aHoop * maxS));
+
+    var winner = s.winner
+      ? '<div class="mt-2 text-center text-xs font-bold ' + (s.winner === 'DISC' ? 'text-green-400' : 'text-red-400') + '">🏁 ' + s.winner + ' wins the race!</div>'
+      : (s.raceStarted ? '' : '<div class="mt-2 text-center text-[11px] text-slate-500">Press “Start Race”</div>');
+
+    el.innerHTML = '<div class="grid grid-cols-2 gap-2">' +
+      '<div class="p-2 rounded bg-green-500/10 border border-green-500/30">' +
+      '<div class="text-green-400 text-[10px] font-bold">DISC</div>' +
+      '<div class="text-xs text-slate-200 mt-1">a = ' + s.aDisc.toFixed(2) + ' m/s²</div>' +
+      '<div class="text-xs text-slate-400">v = ' + vD.toFixed(2) + ' m/s</div>' +
+      '<div class="text-xs text-slate-400">s = ' + sD.toFixed(2) + ' m</div></div>' +
+      '<div class="p-2 rounded bg-red-500/10 border border-red-500/30">' +
+      '<div class="text-red-400 text-[10px] font-bold">HOOP</div>' +
+      '<div class="text-xs text-slate-200 mt-1">a = ' + s.aHoop.toFixed(2) + ' m/s²</div>' +
+      '<div class="text-xs text-slate-400">v = ' + vH.toFixed(2) + ' m/s</div>' +
+      '<div class="text-xs text-slate-400">s = ' + sH.toFixed(2) + ' m</div></div></div>' +
+      '<div class="mt-2 text-[11px] text-slate-500 text-center">Disc is ' + (s.aDisc / s.aHoop).toFixed(2) + '× faster</div>' +
+      winner;
+  }
+}
+
+/* =====================================================================
+   APP
+===================================================================== */
+class App {
+  constructor() {
+    this.physics = new PhysicsEngine();
+    this.canvas = document.getElementById('webgl');
+    this.sceneManager = new SceneManager(this.canvas);
+    this.ui = new UIController(this);
+    this.lastTime = performance.now();
+    this.paused = false;
+  }
+
+  init() {
+    this.ui.init();
+    this.resize();
+    var self = this;
+    window.addEventListener('resize', function () { self.resize(); });
+    this.switchModule(1);
+    this.animate();
+
+    // Re-icon whenever lucide arrives late
+    setInterval(function () {
+      if (window.lucide && document.querySelector('i[data-lucide]')) self.ui.refreshIcons();
+    }, 400);
+  }
+
+  resize() {
+    var box = document.getElementById('canvas-area');
+    this.sceneManager.resize(box.clientWidth, box.clientHeight);
+  }
+
+  switchModule(mod) {
+    var s = this.physics.state;
+    s.module = mod;
+    s.theta = 0; s.angularVel3 = 0; s.rollTime = 0;
+    s.raceStarted = false; s.torqueApplied = false; s.torqueTimer = 0; s.winner = null;
+    s.I_total = this.computeI4(s.armSpread);
+    s.aDisc = this.physics.rollingAcceleration(s.inclineAngle, this.physics.kFactor('disc'));
+    s.aHoop = this.physics.rollingAcceleration(s.inclineAngle, this.physics.kFactor('ring'));
+
+    document.querySelectorAll('.mod-tab').forEach(function (t) {
+      t.classList.toggle('active', parseInt(t.dataset.mod, 10) === mod);
+    });
+
+    this.ui.updateModuleHeader(mod);
+    this.ui.renderModuleControls(mod);
+    this.ui.renderModuleTheory(mod);
+    this.ui.renderModulePresets(mod);
+
+    this.sceneManager.clearModule();
+
+    var cams = {
+      1: [[6, 5, 8], [0, 0, 0]],
+      2: [[6, 5, 8], [0, 0, 0]],
+      3: [[0, 6, 9], [0, 0, 0]],
+      4: [[5, 4, 8], [0, 1.5, 0]],
+      5: [[11, 6, 13], [0, 2, 0]]
+    };
+    var cfg = cams[mod];
+    this.sceneManager.setCamera(
+      new THREE.Vector3(cfg[0][0], cfg[0][1], cfg[0][2]),
+      new THREE.Vector3(cfg[1][0], cfg[1][1], cfg[1][2])
+    );
+    this.ui.refreshIcons();
+  }
+
+  togglePlay() {
+    this.paused = !this.paused;
+    document.getElementById('btn-play').innerHTML = this.paused
+      ? '<i data-lucide="play" class="w-4 h-4"></i>'
+      : '<i data-lucide="pause" class="w-4 h-4"></i>';
+    this.ui.refreshIcons();
+  }
+
+  step() { this.update(0.05); }
+
+  onSliderChange(id, value) {
+    var s = this.physics.state;
+    if (id === 'armSpread') {
+      var prevI = s.I_total || this.computeI4(s.armSpread);
+      var prevOmega = s.omega;
+      s.armSpread = value;
+      var newI = this.computeI4(value);
+      if (this.ui.conserveL && prevI && prevOmega) s.omega = (prevI * prevOmega) / newI;
+      s.I_total = newI;
+    } else {
+      s[id] = value;
+    }
+    if (s.module === 4) s.I_total = this.computeI4(s.armSpread);
+    if (s.module === 5) {
+      s.aDisc = this.physics.rollingAcceleration(s.inclineAngle, this.physics.kFactor('disc'));
+      s.aHoop = this.physics.rollingAcceleration(s.inclineAngle, this.physics.kFactor('ring'));
+    }
+  }
+
+  computeI4(armSpread) {
+    return this.physics.skaterMomentOfInertia(this.physics.state.mass, armSpread);
+  }
+
+  update(dt) {
+    var s = this.physics.state;
+    s.time += dt;
+
+    if (s.module === 1) {
+      s.theta = (s.theta + s.omega * dt) % (Math.PI * 2);
+      this.sceneManager.updateModule1(s);
+    } else if (s.module === 2) {
+      s.theta += Math.abs(s.omega) * dt;
+      this.sceneManager.updateModule2(s);
+    } else if (s.module === 3) {
+      if (s.torqueApplied && s.torqueTimer > 0) {
+        s.torqueTimer -= dt;
+        var I = this.physics.momentOfInertia(s.shape, s.mass, this.ui.getShapeDim(s.shape));
+        s.angularVel3 += this.physics.angularAcceleration(s.torque, I) * dt;
+        if (s.torqueTimer <= 0) s.torqueApplied = false;
+      }
+      s.theta += s.angularVel3 * dt;
+      this.sceneManager.updateModule3(s);
+    } else if (s.module === 4) {
+      if (!s.I_total) s.I_total = this.computeI4(s.armSpread);
+      s.theta += s.omega * dt;
+      this.sceneManager.updateModule4(s);
+      this.ui.updateModule4Chart(s);
+    } else {
+      s.aDisc = this.physics.rollingAcceleration(s.inclineAngle, this.physics.kFactor('disc'));
+      s.aHoop = this.physics.rollingAcceleration(s.inclineAngle, this.physics.kFactor('ring'));
+      if (s.raceStarted) s.rollTime += dt;
+      this.sceneManager.updateModule5(s);
+      this.ui.updateRaceStatus(s);
+    }
+    this.ui.updateHUD(s);
+  }
+
+  animate() {
+    var now = performance.now();
+    var dt = Math.min((now - this.lastTime) / 1000, 0.1);
+    this.lastTime = now;
+    if (!this.paused) this.update(dt);
+    else this.ui.updateHUD(this.physics.state);
+    this.sceneManager.render();
+    var self = this;
+    requestAnimationFrame(function () { self.animate(); });
+  }
+}
+
+/* =====================================================================
+   RESILIENT BOOTSTRAP
+===================================================================== */
+(function bootstrap() {
+  function start() {
+    ensureThree(function () {
+      ensureOrbit(function () {
+        try {
+          window.app = new App();
+          window.app.init();
+          window.__labReady = true;
+        } catch (err) {
+          showFatal('Startup error: ' + err.message);
+        }
+      });
+    });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start);
+  } else {
+    start();
+  }
+})();
+</script>
+</body>
+</html>

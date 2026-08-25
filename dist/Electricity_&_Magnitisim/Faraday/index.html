@@ -1,0 +1,3294 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Faraday's Law & Electromagnetic Induction | Interactive Physics Lab</title>
+  
+  <!-- Tailwind CSS CDN with arbitrary value support -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              dark: '#050811',
+              card: '#0c1222',
+              cardBorder: '#1e293b',
+              cyan: '#00f2fe',
+              electric: '#38bdf8',
+              purple: '#a855f7',
+              emerald: '#10b981',
+              amber: '#f59e0b',
+              rose: '#f43f5e',
+            }
+          },
+          fontFamily: {
+            sans: ['Outfit', 'Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          boxShadow: {
+            'glow-cyan': '0 0 25px -5px rgba(0, 242, 254, 0.4)',
+            'glow-purple': '0 0 25px -5px rgba(168, 85, 247, 0.4)',
+            'glow-emerald': '0 0 25px -5px rgba(16, 185, 129, 0.4)',
+            'glow-amber': '0 0 25px -5px rgba(245, 158, 11, 0.4)',
+            'glow-rose': '0 0 25px -5px rgba(244, 63, 94, 0.4)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Three.js & OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- MathJax 3 with TeX configuration -->
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']],
+        processEscapes: true
+      },
+      options: {
+        skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre']
+      },
+      startup: {
+        pageReady: () => {
+          return MathJax.startup.defaultPageReady();
+        }
+      }
+    };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" id="MathJax-script" async></script>
+
+  <style>
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #070d1d;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #334155;
+    }
+    
+    /* Glassmorphism Classes */
+    .glass-panel {
+      background: rgba(12, 18, 34, 0.78);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(56, 189, 248, 0.15);
+    }
+    
+    .glass-card {
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .glass-card:hover {
+      border-color: rgba(56, 189, 248, 0.35);
+      transform: translateY(-2px);
+    }
+
+    /* Range slider custom styling */
+    input[type=range] {
+      -webkit-appearance: none;
+      background: #1e293b;
+      border-radius: 9999px;
+      height: 6px;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      height: 18px;
+      width: 18px;
+      border-radius: 50%;
+      background: #00f2fe;
+      cursor: pointer;
+      box-shadow: 0 0 10px #00f2fe;
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+    input[type=range]::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+    }
+
+    /* Animations */
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 0.4; transform: scale(1); }
+      50% { opacity: 0.9; transform: scale(1.05); }
+    }
+    .animate-pulse-glow {
+      animation: pulseGlow 3s infinite ease-in-out;
+    }
+
+    @keyframes fluxFlow {
+      0% { stroke-dashoffset: 24; }
+      100% { stroke-dashoffset: 0; }
+    }
+    .flux-stream {
+      stroke-dasharray: 6 6;
+      animation: fluxFlow 1.2s linear infinite;
+    }
+
+    /* Tab active indicator */
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(0, 242, 254, 0.2) 0%, rgba(168, 85, 247, 0.2) 100%);
+      border-color: #00f2fe;
+      color: #ffffff;
+      box-shadow: 0 0 20px -5px rgba(0, 242, 254, 0.3);
+    }
+
+    /* 3D Canvas Container */
+    .three-canvas-container {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 480px;
+      background: radial-gradient(circle at center, #0a1128 0%, #050811 100%);
+      border-radius: 1rem;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body class="bg-[#050811] text-slate-100 font-sans min-h-screen flex flex-col selection:bg-cyan-500 selection:text-black">
+
+  <!-- TOP APP HEADER -->
+  <header class="glass-panel sticky top-0 z-50 border-b border-slate-800/80 px-4 lg:px-8 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="relative flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-400 via-blue-600 to-purple-600 shadow-glow-cyan">
+        <i data-lucide="zap" class="w-5 h-5 text-white"></i>
+        <span class="absolute -top-1 -right-1 flex h-3 w-3">
+          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75"></span>
+          <span class="relative inline-flex rounded-full h-3 w-3 bg-cyan-500"></span>
+        </span>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-mono tracking-widest px-2 py-0.5 rounded bg-cyan-950/80 text-cyan-400 border border-cyan-700/50">CH-36 • B.Sc. PHYSICS</span>
+          <span class="hidden sm:inline-block text-xs text-slate-400">Halliday, Resnick & Krane</span>
+        </div>
+        <h1 class="text-lg lg:text-xl font-bold bg-gradient-to-r from-white via-cyan-200 to-purple-300 bg-clip-text text-transparent">
+          Faraday's Law & Electromagnetic Induction
+        </h1>
+      </div>
+    </div>
+
+    <!-- Top Action Controls -->
+    <div class="flex items-center gap-3">
+      <!-- Sound toggle -->
+      <button id="soundToggleBtn" onclick="toggleAudio()" class="p-2 rounded-lg bg-slate-900 border border-slate-700 hover:border-cyan-400 text-slate-300 hover:text-cyan-300 transition-colors flex items-center gap-1.5 text-xs">
+        <i data-lucide="volume-2" id="soundIcon" class="w-4 h-4 text-cyan-400"></i>
+        <span class="hidden md:inline" id="soundText">Audio: ON</span>
+      </button>
+
+      <!-- Quick Reset simulation button -->
+      <button onclick="resetCurrentSimulation()" class="p-2 rounded-lg bg-slate-900 border border-slate-700 hover:border-purple-400 text-slate-300 hover:text-purple-300 transition-colors flex items-center gap-1.5 text-xs">
+        <i data-lucide="rotate-ccw" class="w-4 h-4 text-purple-400"></i>
+        <span class="hidden md:inline">Reset Sim</span>
+      </button>
+
+      <!-- Fullscreen Toggle -->
+      <button onclick="toggleFullScreen()" class="p-2 rounded-lg bg-slate-900 border border-slate-700 hover:border-cyan-400 text-slate-300 hover:text-cyan-300 transition-colors" title="Toggle Fullscreen">
+        <i data-lucide="maximize" class="w-4 h-4"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN WRAPPER WITH SIDEBAR & CONTENT -->
+  <div class="flex-1 flex overflow-hidden">
+
+    <!-- SIDEBAR NAVIGATION -->
+    <aside id="sidebarNav" class="glass-panel w-72 lg:w-80 flex-shrink-0 border-r border-slate-800/80 flex flex-col p-4 gap-2 overflow-y-auto hidden md:flex">
+      <div class="text-[11px] font-mono tracking-wider text-slate-400 uppercase px-2 mb-1 flex items-center justify-between">
+        <span>Learning Modules</span>
+        <span class="text-cyan-400 font-bold">5 Subsections</span>
+      </div>
+
+      <!-- Navigation Buttons -->
+      <button onclick="switchTab('overview')" id="tab-overview" class="tab-btn active flex items-center gap-3 px-3.5 py-3 rounded-xl border border-transparent text-slate-300 text-sm font-medium transition-all text-left group hover:bg-slate-800/60">
+        <div class="p-2 rounded-lg bg-cyan-950/60 text-cyan-400 border border-cyan-700/40 group-hover:border-cyan-400">
+          <i data-lucide="book-open" class="w-4 h-4"></i>
+        </div>
+        <div>
+          <div class="font-semibold text-white group-hover:text-cyan-300">1. Module Overview</div>
+          <div class="text-xs text-slate-400">Key principles, flux & laws</div>
+        </div>
+      </button>
+
+      <button onclick="switchTab('sim-magnet')" id="tab-sim-magnet" class="tab-btn flex items-center gap-3 px-3.5 py-3 rounded-xl border border-transparent text-slate-300 text-sm font-medium transition-all text-left group hover:bg-slate-800/60">
+        <div class="p-2 rounded-lg bg-purple-950/60 text-purple-400 border border-purple-700/40 group-hover:border-purple-400">
+          <i data-lucide="magnet" class="w-4 h-4"></i>
+        </div>
+        <div>
+          <div class="font-semibold text-white group-hover:text-purple-300">2. Magnet & Loop (3D)</div>
+          <div class="text-xs text-slate-400">Faraday, Lenz & Ammeter</div>
+        </div>
+      </button>
+
+      <button onclick="switchTab('sim-rail')" id="tab-sim-rail" class="tab-btn flex items-center gap-3 px-3.5 py-3 rounded-xl border border-transparent text-slate-300 text-sm font-medium transition-all text-left group hover:bg-slate-800/60">
+        <div class="p-2 rounded-lg bg-emerald-950/60 text-emerald-400 border border-emerald-700/40 group-hover:border-emerald-400">
+          <i data-lucide="sliders" class="w-4 h-4"></i>
+        </div>
+        <div>
+          <div class="font-semibold text-white group-hover:text-emerald-300">3. Motional EMF & Rail (3D)</div>
+          <div class="text-xs text-slate-400">Lorentz force & Energy balance</div>
+        </div>
+      </button>
+
+      <button onclick="switchTab('sim-circular-e')" id="tab-sim-circular-e" class="tab-btn flex items-center gap-3 px-3.5 py-3 rounded-xl border border-transparent text-slate-300 text-sm font-medium transition-all text-left group hover:bg-slate-800/60">
+        <div class="p-2 rounded-lg bg-amber-950/60 text-amber-400 border border-amber-700/40 group-hover:border-amber-400">
+          <i data-lucide="orbit" class="w-4 h-4"></i>
+        </div>
+        <div>
+          <div class="font-semibold text-white group-hover:text-amber-300">4. Induced Electric Field (3D)</div>
+          <div class="text-xs text-slate-400">Non-conservative circular E-field</div>
+        </div>
+      </button>
+
+      <button onclick="switchTab('sim-eddy')" id="tab-sim-eddy" class="tab-btn flex items-center gap-3 px-3.5 py-3 rounded-xl border border-transparent text-slate-300 text-sm font-medium transition-all text-left group hover:bg-slate-800/60">
+        <div class="p-2 rounded-lg bg-rose-950/60 text-rose-400 border border-rose-700/40 group-hover:border-rose-400">
+          <i data-lucide="flame" class="w-4 h-4"></i>
+        </div>
+        <div>
+          <div class="font-semibold text-white group-hover:text-rose-300">5. Eddy Currents & Damping</div>
+          <div class="text-xs text-slate-400">Magnetic braking & Induction heating</div>
+        </div>
+      </button>
+
+      <div class="my-2 border-t border-slate-800/80"></div>
+
+      <div class="text-[11px] font-mono tracking-wider text-slate-400 uppercase px-2 mb-1">
+        Mathematical Core
+      </div>
+
+      <button onclick="switchTab('derivations')" id="tab-derivations" class="tab-btn flex items-center gap-3 px-3.5 py-2.5 rounded-xl border border-transparent text-slate-300 text-sm font-medium transition-all text-left group hover:bg-slate-800/60">
+        <div class="p-2 rounded-lg bg-blue-950/60 text-blue-400 border border-blue-700/40 group-hover:border-blue-400">
+          <i data-lucide="file-text" class="w-4 h-4"></i>
+        </div>
+        <div>
+          <div class="font-semibold text-white group-hover:text-blue-300">Derivations (LaTeX)</div>
+          <div class="text-xs text-slate-400">Integral, differential, Stokes'</div>
+        </div>
+      </button>
+
+      <button onclick="switchTab('calculator')" id="tab-calculator" class="tab-btn flex items-center gap-3 px-3.5 py-2.5 rounded-xl border border-transparent text-slate-300 text-sm font-medium transition-all text-left group hover:bg-slate-800/60">
+        <div class="p-2 rounded-lg bg-indigo-950/60 text-indigo-400 border border-indigo-700/40 group-hover:border-indigo-400">
+          <i data-lucide="calculator" class="w-4 h-4"></i>
+        </div>
+        <div>
+          <div class="font-semibold text-white group-hover:text-indigo-300">Physics Calculators</div>
+          <div class="text-xs text-slate-400">Motional & E-field Solvers</div>
+        </div>
+      </button>
+
+      <button onclick="switchTab('quiz')" id="tab-quiz" class="tab-btn flex items-center gap-3 px-3.5 py-2.5 rounded-xl border border-transparent text-slate-300 text-sm font-medium transition-all text-left group hover:bg-slate-800/60">
+        <div class="p-2 rounded-lg bg-teal-950/60 text-teal-400 border border-teal-700/40 group-hover:border-teal-400">
+          <i data-lucide="check-circle" class="w-4 h-4"></i>
+        </div>
+        <div>
+          <div class="font-semibold text-white group-hover:text-teal-300">Exam Practice & Quiz</div>
+          <div class="text-xs text-slate-400">Graded H.R.K problems</div>
+        </div>
+      </button>
+
+      <!-- Status Card at sidebar bottom -->
+      <div class="mt-auto p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 text-xs flex flex-col gap-2">
+        <div class="flex items-center justify-between text-slate-400">
+          <span>Active Engine</span>
+          <span class="text-emerald-400 font-mono flex items-center gap-1">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span> 60 FPS WebGL
+          </span>
+        </div>
+        <div class="text-[11px] text-slate-400">
+          Rotate 3D with <kbd class="px-1 py-0.5 bg-slate-800 rounded text-slate-300">Left-Drag</kbd>, Pan with <kbd class="px-1 py-0.5 bg-slate-800 rounded text-slate-300">Right-Drag</kbd>, Zoom with <kbd class="px-1 py-0.5 bg-slate-800 rounded text-slate-300">Scroll</kbd>.
+        </div>
+      </div>
+    </aside>
+
+    <!-- MOBILE NAVIGATION DROPDOWN -->
+    <div class="md:hidden glass-panel border-b border-slate-800 p-2 fixed bottom-0 left-0 right-0 z-40 flex justify-around">
+      <button onclick="switchTab('overview')" class="p-2 text-cyan-400 flex flex-col items-center text-[10px]">
+        <i data-lucide="book-open" class="w-5 h-5"></i><span>Overview</span>
+      </button>
+      <button onclick="switchTab('sim-magnet')" class="p-2 text-purple-400 flex flex-col items-center text-[10px]">
+        <i data-lucide="magnet" class="w-5 h-5"></i><span>Magnet</span>
+      </button>
+      <button onclick="switchTab('sim-rail')" class="p-2 text-emerald-400 flex flex-col items-center text-[10px]">
+        <i data-lucide="sliders" class="w-5 h-5"></i><span>Rail</span>
+      </button>
+      <button onclick="switchTab('sim-circular-e')" class="p-2 text-amber-400 flex flex-col items-center text-[10px]">
+        <i data-lucide="orbit" class="w-5 h-5"></i><span>E-Field</span>
+      </button>
+      <button onclick="switchTab('derivations')" class="p-2 text-blue-400 flex flex-col items-center text-[10px]">
+        <i data-lucide="file-text" class="w-5 h-5"></i><span>Math</span>
+      </button>
+      <button onclick="switchTab('calculator')" class="p-2 text-indigo-400 flex flex-col items-center text-[10px]">
+        <i data-lucide="calculator" class="w-5 h-5"></i><span>Solver</span>
+      </button>
+    </div>
+
+    <!-- MAIN VIEWPORT CONTENT AREA -->
+    <main class="flex-1 overflow-y-auto p-4 lg:p-6 pb-20 md:pb-6 space-y-6">
+
+      <!-- ========================================================================= -->
+      <!-- SECTION 1: MODULE OVERVIEW & CORE PRINCIPLES -->
+      <!-- ========================================================================= -->
+      <section id="section-overview" class="space-y-6">
+        <!-- Hero Banner -->
+        <div class="relative overflow-hidden rounded-2xl glass-panel p-6 lg:p-8 border border-cyan-500/20 bg-gradient-to-r from-slate-950 via-slate-900 to-indigo-950/40">
+          <div class="absolute -right-10 -bottom-10 w-80 h-80 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
+          <div class="absolute -left-10 -top-10 w-80 h-80 bg-purple-500/10 rounded-full blur-3xl pointer-events-none"></div>
+          
+          <div class="relative z-10 max-w-4xl space-y-4">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-950/80 border border-cyan-700/60 text-cyan-300 text-xs font-mono">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> FUNDAMENTAL ELECTROMAGNETISM
+            </div>
+            <h2 class="text-2xl lg:text-4xl font-extrabold text-white tracking-tight">
+              Faraday’s Law & The Physics of Induction
+            </h2>
+            <p class="text-slate-300 text-sm lg:text-base leading-relaxed">
+              In 1831, Michael Faraday and Joseph Henry discovered that a changing magnetic flux through a conducting loop induces an electromotive force ($\mathcal{E}$) and electric current, even without any battery. This cornerstone discovery connects electricity and magnetism, giving birth to electric generators, transformers, induction motors, and Maxwell’s unified electromagnetic theory.
+            </p>
+            <div class="flex flex-wrap gap-3 pt-2">
+              <button onclick="switchTab('sim-magnet')" class="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-black font-semibold text-sm shadow-glow-cyan transition-all flex items-center gap-2">
+                <i data-lucide="play" class="w-4 h-4 fill-black"></i> Launch 3D Magnet Simulation
+              </button>
+              <button onclick="switchTab('sim-rail')" class="px-4 py-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-emerald-400 text-slate-200 hover:text-white text-sm transition-all flex items-center gap-2">
+                <i data-lucide="activity" class="w-4 h-4 text-emerald-400"></i> Motional EMF Experiment
+              </button>
+              <button onclick="switchTab('derivations')" class="px-4 py-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-purple-400 text-slate-200 hover:text-white text-sm transition-all flex items-center gap-2">
+                <i data-lucide="book" class="w-4 h-4 text-purple-400"></i> Read Complete Derivations
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5 Interactive Concept Cards Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+          
+          <!-- Card 1: Magnetic Flux -->
+          <div class="glass-card rounded-2xl p-5 border border-cyan-500/20 flex flex-col justify-between group">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-mono text-cyan-400 bg-cyan-950/60 px-2.5 py-1 rounded-md border border-cyan-800/40">36.1 FLUX</span>
+                <div class="p-2 rounded-lg bg-cyan-900/30 text-cyan-300 group-hover:scale-110 transition-transform">
+                  <i data-lucide="grid" class="w-5 h-5"></i>
+                </div>
+              </div>
+              <h3 class="text-lg font-bold text-white mb-1 group-hover:text-cyan-300 transition-colors">Magnetic Flux ($\Phi_B$)</h3>
+              <p class="text-xs text-slate-300 leading-relaxed mb-3">
+                The total number of magnetic field lines penetrating normally through a surface area $A$. A scalar measure of magnetic presence.
+              </p>
+              <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 text-center font-mono text-cyan-300 text-sm mb-3">
+                $$\Phi_B = \iint_S \mathbf{B} \cdot d\mathbf{A} = B A \cos\theta$$
+              </div>
+            </div>
+            <div class="text-[11px] text-slate-400 flex items-center justify-between pt-2 border-t border-slate-800/80">
+              <span>SI Unit: <strong>Weber (Wb = T·m²)</strong></span>
+              <span class="text-cyan-400 font-medium">Scalar Quantity</span>
+            </div>
+          </div>
+
+          <!-- Card 2: Faraday's Law -->
+          <div class="glass-card rounded-2xl p-5 border border-purple-500/20 flex flex-col justify-between group">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-mono text-purple-400 bg-purple-950/60 px-2.5 py-1 rounded-md border border-purple-800/40">36.2 FARADAY</span>
+                <div class="p-2 rounded-lg bg-purple-900/30 text-purple-300 group-hover:scale-110 transition-transform">
+                  <i data-lucide="zap" class="w-5 h-5"></i>
+                </div>
+              </div>
+              <h3 class="text-lg font-bold text-white mb-1 group-hover:text-purple-300 transition-colors">Faraday's Law of Induction</h3>
+              <p class="text-xs text-slate-300 leading-relaxed mb-3">
+                The induced EMF in any closed circuit is directly proportional to the negative time rate of change of magnetic flux through the loop.
+              </p>
+              <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 text-center font-mono text-purple-300 text-sm mb-3">
+                $$\mathcal{E} = -N \frac{d\Phi_B}{dt}$$
+              </div>
+            </div>
+            <div class="text-[11px] text-slate-400 flex items-center justify-between pt-2 border-t border-slate-800/80">
+              <span>$N = \text{Turns count}$</span>
+              <span class="text-purple-400 font-medium">Negative sign = Lenz's Law</span>
+            </div>
+          </div>
+
+          <!-- Card 3: Lenz's Law & Energy Conservation -->
+          <div class="glass-card rounded-2xl p-5 border border-emerald-500/20 flex flex-col justify-between group">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-mono text-emerald-400 bg-emerald-950/60 px-2.5 py-1 rounded-md border border-emerald-800/40">36.3 LENZ'S LAW</span>
+                <div class="p-2 rounded-lg bg-emerald-900/30 text-emerald-300 group-hover:scale-110 transition-transform">
+                  <i data-lucide="shield-alert" class="w-5 h-5"></i>
+                </div>
+              </div>
+              <h3 class="text-lg font-bold text-white mb-1 group-hover:text-emerald-300 transition-colors">Lenz's Law & Energy Conservation</h3>
+              <p class="text-xs text-slate-300 leading-relaxed mb-3">
+                The direction of induced current is always such that its own magnetic field opposes the original change in flux that created it.
+              </p>
+              <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 text-center font-mono text-emerald-300 text-sm mb-3">
+                $$P_{\text{mechanical}} = P_{\text{Joule heating}} = \frac{B^2 l^2 v^2}{R}$$
+              </div>
+            </div>
+            <div class="text-[11px] text-slate-400 flex items-center justify-between pt-2 border-t border-slate-800/80">
+              <span>Prevents perpetual energy</span>
+              <span class="text-emerald-400 font-medium">1st Law Thermodynamics</span>
+            </div>
+          </div>
+
+          <!-- Card 4: Motional EMF -->
+          <div class="glass-card rounded-2xl p-5 border border-amber-500/20 flex flex-col justify-between group">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-mono text-amber-400 bg-amber-950/60 px-2.5 py-1 rounded-md border border-amber-800/40">36.4 MOTIONAL EMF</span>
+                <div class="p-2 rounded-lg bg-amber-900/30 text-amber-300 group-hover:scale-110 transition-transform">
+                  <i data-lucide="sliders" class="w-5 h-5"></i>
+                </div>
+              </div>
+              <h3 class="text-lg font-bold text-white mb-1 group-hover:text-amber-300 transition-colors">Motional Induction</h3>
+              <p class="text-xs text-slate-300 leading-relaxed mb-3">
+                When a conductor of length $l$ moves at speed $v$ through a perpendicular field $B$, Lorentz magnetic forces on charge carriers establish potential difference.
+              </p>
+              <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 text-center font-mono text-amber-300 text-sm mb-3">
+                $$\mathcal{E} = -B l v \quad \Longrightarrow \quad I = \frac{B l v}{R}$$
+              </div>
+            </div>
+            <div class="text-[11px] text-slate-400 flex items-center justify-between pt-2 border-t border-slate-800/80">
+              <span>Retarding Force: $F_B = I l B$</span>
+              <span class="text-amber-400 font-medium">Dynamic Equilibrium</span>
+            </div>
+          </div>
+
+          <!-- Card 5: Non-conservative Induced E-Field -->
+          <div class="glass-card rounded-2xl p-5 border border-rose-500/20 flex flex-col justify-between group">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-mono text-rose-400 bg-rose-950/60 px-2.5 py-1 rounded-md border border-rose-800/40">36.5 INDUCED E-FIELD</span>
+                <div class="p-2 rounded-lg bg-rose-900/30 text-rose-300 group-hover:scale-110 transition-transform">
+                  <i data-lucide="orbit" class="w-5 h-5"></i>
+                </div>
+              </div>
+              <h3 class="text-lg font-bold text-white mb-1 group-hover:text-rose-300 transition-colors">Non-Conservative Electric Fields</h3>
+              <p class="text-xs text-slate-300 leading-relaxed mb-3">
+                A changing magnetic field creates concentric closed loops of electric field. Unlike electrostatic fields, this induced electric field is non-conservative!
+              </p>
+              <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 text-center font-mono text-rose-300 text-sm mb-3">
+                $$\oint \mathbf{E} \cdot d\mathbf{r} = -\frac{d\Phi_B}{dt} \neq 0, \quad \nabla \times \mathbf{E} = -\frac{\partial \mathbf{B}}{\partial t}$$
+              </div>
+            </div>
+            <div class="text-[11px] text-slate-400 flex items-center justify-between pt-2 border-t border-slate-800/80">
+              <span>No potential $V$ defined</span>
+              <span class="text-rose-400 font-medium">Maxwell-Faraday Equation</span>
+            </div>
+          </div>
+
+          <!-- Card 6: Eddy Currents -->
+          <div class="glass-card rounded-2xl p-5 border border-cyan-500/20 flex flex-col justify-between group">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-mono text-cyan-400 bg-cyan-950/60 px-2.5 py-1 rounded-md border border-cyan-800/40">36.6 EDDY CURRENTS</span>
+                <div class="p-2 rounded-lg bg-cyan-900/30 text-cyan-300 group-hover:scale-110 transition-transform">
+                  <i data-lucide="flame" class="w-5 h-5"></i>
+                </div>
+              </div>
+              <h3 class="text-lg font-bold text-white mb-1 group-hover:text-cyan-300 transition-colors">Eddy Currents & Applications</h3>
+              <p class="text-xs text-slate-300 leading-relaxed mb-3">
+                Whirlpool-like circulating currents induced in bulk metallic conductors moving through magnetic gradients. Used in magnetic brakes and induction cooktops.
+              </p>
+              <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 text-center font-mono text-cyan-300 text-sm mb-3">
+                $$\text{Dissipation: } P = \int \mathbf{J} \cdot \mathbf{E} \, dV = \frac{1}{\sigma}\int J^2 dV$$
+              </div>
+            </div>
+            <div class="text-[11px] text-slate-400 flex items-center justify-between pt-2 border-t border-slate-800/80">
+              <span>Laminated cores reduce losses</span>
+              <span class="text-cyan-400 font-medium">Induction Furnaces</span>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Quick Summary Table from B.Sc. Textbook -->
+        <div class="glass-panel rounded-2xl p-6 border border-slate-800">
+          <h3 class="text-base font-bold text-white mb-3 flex items-center gap-2">
+            <i data-lucide="table" class="w-4 h-4 text-cyan-400"></i> Summary of Chapter 36 Core Relations (H.R.K Syllabus)
+          </h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border-collapse font-sans">
+              <thead>
+                <tr class="border-b border-slate-700 bg-slate-900/60 text-slate-300">
+                  <th class="p-3 font-semibold">Physical Quantity</th>
+                  <th class="p-3 font-semibold">Symbol & Formula</th>
+                  <th class="p-3 font-semibold">SI Unit</th>
+                  <th class="p-3 font-semibold">Physical Significance</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800/60 text-slate-300">
+                <tr class="hover:bg-slate-800/30">
+                  <td class="p-3 font-medium text-white">Magnetic Flux</td>
+                  <td class="p-3 font-mono text-cyan-300">$\Phi_B = \int \mathbf{B} \cdot d\mathbf{A} = B A \cos\theta$</td>
+                  <td class="p-3 font-mono">Weber ($\text{Wb} = \text{T}\cdot\text{m}^2$)</td>
+                  <td class="p-3">Total normal magnetic field penetrating area $A$</td>
+                </tr>
+                <tr class="hover:bg-slate-800/30">
+                  <td class="p-3 font-medium text-white">Faraday's Induced EMF</td>
+                  <td class="p-3 font-mono text-purple-300">$\mathcal{E} = -N \frac{d\Phi_B}{dt}$</td>
+                  <td class="p-3 font-mono">Volt ($\text{V} = \text{J/C}$)</td>
+                  <td class="p-3">Electromotive force driving induced current in circuit</td>
+                </tr>
+                <tr class="hover:bg-slate-800/30">
+                  <td class="p-3 font-medium text-white">Motional EMF</td>
+                  <td class="p-3 font-mono text-emerald-300">$\mathcal{E} = -B l v$</td>
+                  <td class="p-3 font-mono">Volt ($\text{V}$)</td>
+                  <td class="p-3">EMF created by translation of conductor in transverse field</td>
+                </tr>
+                <tr class="hover:bg-slate-800/30">
+                  <td class="p-3 font-medium text-white">Retarding Magnetic Force</td>
+                  <td class="p-3 font-mono text-amber-300">$F_B = I l B = \frac{B^2 l^2 v}{R}$</td>
+                  <td class="p-3 font-mono">Newton ($\text{N}$)</td>
+                  <td class="p-3">Lorentz retarding force opposing mechanical motion</td>
+                </tr>
+                <tr class="hover:bg-slate-800/30">
+                  <td class="p-3 font-medium text-white">Induced Electric Field</td>
+                  <td class="p-3 font-mono text-rose-300">$E = \frac{1}{2\pi r}\left|\frac{d\Phi_B}{dt}\right|$</td>
+                  <td class="p-3 font-mono">$\text{V/m}$ or $\text{N/C}$</td>
+                  <td class="p-3">Non-conservative vortex field with $\oint \mathbf{E}\cdot d\mathbf{r} \neq 0$</td>
+                </tr>
+                <tr class="hover:bg-slate-800/30">
+                  <td class="p-3 font-medium text-white">Maxwell-Faraday Equation</td>
+                  <td class="p-3 font-mono text-cyan-300">$\nabla \times \mathbf{E} = -\frac{\partial \mathbf{B}}{\partial t}$</td>
+                  <td class="p-3 font-mono">$\text{V/m}^2$</td>
+                  <td class="p-3">Differential formulation via Stokes' theorem</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================================= -->
+      <!-- SECTION 2: 3D SIMULATION A: BAR MAGNET & LOOP INDUCTION -->
+      <!-- ========================================================================= -->
+      <section id="section-sim-magnet" class="hidden space-y-6">
+        <!-- Visualizer Card -->
+        <div class="glass-panel rounded-2xl p-5 border border-purple-500/20 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+            <div>
+              <div class="inline-flex items-center gap-1.5 text-xs font-mono text-purple-400 bg-purple-950/60 px-2.5 py-0.5 rounded border border-purple-800/40">
+                <i data-lucide="zap" class="w-3.5 h-3.5"></i> SIMULATION 36.2 & 36.3
+              </div>
+              <h2 class="text-xl font-bold text-white mt-1">Bar Magnet & Conducting Loop (Faraday & Lenz's Law)</h2>
+              <p class="text-xs text-slate-400">Observe magnetic field lines, flux changes, Lenz's opposing magnetic pole, and galvanometer needle deflection in real-time.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="magnetOscillateBtn" onclick="toggleMagnetOscillation()" class="px-3.5 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-medium text-xs shadow-glow-purple transition-all flex items-center gap-1.5">
+                <i data-lucide="play" class="w-3.5 h-3.5"></i> <span>Auto-Oscillate</span>
+              </button>
+              <button onclick="flipMagnetPolarity()" class="px-3.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700 hover:border-purple-400 text-slate-200 text-xs transition-all flex items-center gap-1.5">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> <span>Flip Magnet (N ⇄ S)</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Main 3D Viewport & HUD Layout -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            
+            <!-- 3D Canvas Viewport (8 Cols) -->
+            <div class="lg:col-span-8 relative">
+              <div id="magnetCanvasContainer" class="three-canvas-container h-[460px] border border-slate-800">
+                <!-- Live 3D Overlay Badges -->
+                <div class="absolute top-3 left-3 z-10 flex flex-col gap-1.5 pointer-events-none">
+                  <div class="px-3 py-1.5 rounded-lg bg-slate-950/80 backdrop-blur border border-cyan-500/40 text-xs font-mono flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse"></span>
+                    <span>Magnet Position: <strong id="hudMagnetPos" class="text-cyan-300">0.00 cm</strong></span>
+                  </div>
+                  <div class="px-3 py-1.5 rounded-lg bg-slate-950/80 backdrop-blur border border-purple-500/40 text-xs font-mono flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-purple-400"></span>
+                    <span>Magnet Speed $v$: <strong id="hudMagnetVel" class="text-purple-300">0.00 cm/s</strong></span>
+                  </div>
+                </div>
+
+                <!-- Lenz Law Face Indicator Badge -->
+                <div class="absolute top-3 right-3 z-10 pointer-events-none">
+                  <div id="lenzFaceBadge" class="px-3 py-1.5 rounded-lg bg-slate-950/85 backdrop-blur border border-emerald-500/40 text-xs font-mono text-center">
+                    <span class="text-slate-400 text-[10px] block">LOOP INDUCED POLE</span>
+                    <span id="lenzFaceText" class="text-emerald-300 font-bold">NO INDUCTION ($v = 0$)</span>
+                  </div>
+                </div>
+
+                <!-- 3D Galvanometer Needle Visual HUD in canvas bottom -->
+                <div class="absolute bottom-3 left-3 right-3 z-10 flex items-center justify-between px-4 py-2 rounded-xl bg-slate-950/90 backdrop-blur border border-slate-800 pointer-events-none">
+                  <!-- Galvanometer Needle Dial -->
+                  <div class="flex items-center gap-3">
+                    <div class="relative w-28 h-12 bg-slate-900 rounded-lg border border-slate-700 flex flex-col items-center justify-end pb-1 overflow-hidden">
+                      <div class="absolute top-1 text-[9px] font-mono text-slate-400 flex justify-between w-full px-2">
+                        <span>-G</span><span>0</span><span>+G</span>
+                      </div>
+                      <!-- Dial Arc Scale -->
+                      <div class="w-20 h-8 border-t-2 border-slate-600 rounded-t-full relative">
+                        <!-- Needle Pivot -->
+                        <div id="galvanoNeedle" class="absolute bottom-0 left-1/2 w-0.5 h-7 bg-rose-500 origin-bottom transform -translate-x-1/2 rotate-0 transition-transform duration-75 shadow-glow-rose"></div>
+                      </div>
+                      <span class="text-[9px] font-mono text-cyan-300">GALVANOMETER</span>
+                    </div>
+                    <div>
+                      <div class="text-[10px] text-slate-400 font-mono">CURRENT DIRECTION</div>
+                      <div id="hudCurrentDirection" class="text-xs font-bold text-white">None (Zero)</div>
+                    </div>
+                  </div>
+
+                  <!-- Live Stats -->
+                  <div class="flex gap-4 font-mono text-right">
+                    <div>
+                      <div class="text-[10px] text-slate-400">FLUX $\Phi_B$</div>
+                      <div id="hudFluxVal" class="text-sm font-bold text-cyan-300">0.00 mWb</div>
+                    </div>
+                    <div>
+                      <div class="text-[10px] text-slate-400">INDUCED EMF $\mathcal{E}$</div>
+                      <div id="hudEmfVal" class="text-sm font-bold text-purple-300">0.00 mV</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Controls & Real-Time Chart (4 Cols) -->
+            <div class="lg:col-span-4 flex flex-col gap-4">
+              <!-- Sliders & Interactive Controls -->
+              <div class="glass-card rounded-xl p-4 space-y-3.5 border border-slate-800">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center justify-between">
+                  <span>Interactive Parameters</span>
+                  <span class="text-purple-400 font-mono text-[10px]">Real-Time Physics</span>
+                </h4>
+
+                <!-- Slider 1: Magnet Position X -->
+                <div class="space-y-1">
+                  <div class="flex justify-between text-xs">
+                    <label class="text-slate-300 font-medium">Magnet Position ($x$):</label>
+                    <span id="sliderPosVal" class="font-mono text-cyan-300">0.0 cm</span>
+                  </div>
+                  <input type="range" id="sliderMagnetPos" min="-18" max="18" step="0.1" value="-8" class="w-full" oninput="onMagnetSliderMove(this.value)" />
+                  <div class="flex justify-between text-[10px] text-slate-400 font-mono">
+                    <span>-18 cm (Left)</span>
+                    <span>0 (Center)</span>
+                    <span>+18 cm (Right)</span>
+                  </div>
+                </div>
+
+                <!-- Slider 2: Push/Pull Velocity v -->
+                <div class="space-y-1">
+                  <div class="flex justify-between text-xs">
+                    <label class="text-slate-300 font-medium">Push Velocity ($v$):</label>
+                    <span id="sliderVelVal" class="font-mono text-purple-300">0.0 cm/s</span>
+                  </div>
+                  <input type="range" id="sliderMagnetVel" min="-15" max="15" step="0.5" value="0" class="w-full" oninput="onMagnetVelChange(this.value)" />
+                </div>
+
+                <!-- Slider 3: Loop Turns (N) -->
+                <div class="space-y-1">
+                  <div class="flex justify-between text-xs">
+                    <label class="text-slate-300 font-medium">Coil Turns ($N$):</label>
+                    <span id="sliderTurnsVal" class="font-mono text-emerald-300">5 turns</span>
+                  </div>
+                  <input type="range" id="sliderLoopTurns" min="1" max="25" step="1" value="5" class="w-full" oninput="onLoopTurnsChange(this.value)" />
+                </div>
+
+                <!-- Slider 4: Magnet Strength / Dipole moment -->
+                <div class="space-y-1">
+                  <div class="flex justify-between text-xs">
+                    <label class="text-slate-300 font-medium">Magnet Field Strength ($B_0$):</label>
+                    <span id="sliderB0Val" class="font-mono text-amber-300">1.2 T</span>
+                  </div>
+                  <input type="range" id="sliderMagnetStrength" min="0.2" max="3.0" step="0.1" value="1.2" class="w-full" oninput="onMagnetStrengthChange(this.value)" />
+                </div>
+
+                <!-- Quick Action Buttons -->
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                  <button onclick="pulsePushMagnet(1)" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 hover:border-cyan-400 text-[11px] text-slate-200 transition-colors flex items-center justify-center gap-1">
+                    <i data-lucide="arrow-right" class="w-3.5 h-3.5 text-cyan-400"></i> Push Magnet &rarr;
+                  </button>
+                  <button onclick="pulsePushMagnet(-1)" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 hover:border-cyan-400 text-[11px] text-slate-200 transition-colors flex items-center justify-center gap-1">
+                    <i data-lucide="arrow-left" class="w-3.5 h-3.5 text-cyan-400"></i> &larr; Pull Magnet
+                  </button>
+                </div>
+              </div>
+
+              <!-- Real-time Chart.js Graph -->
+              <div class="glass-card rounded-xl p-3 flex-1 flex flex-col justify-between border border-slate-800">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="text-xs font-bold text-slate-300">Live Waveform $\mathcal{E}(t)$ vs $\Phi(t)$</span>
+                  <span class="text-[10px] font-mono text-slate-400">Chart.js</span>
+                </div>
+                <div class="w-full h-36 relative">
+                  <canvas id="magnetWaveformChart"></canvas>
+                </div>
+              </div>
+
+            </div>
+
+          </div>
+
+          <!-- Explanation Panel for Faraday & Lenz -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+            <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800 text-xs space-y-1">
+              <div class="font-bold text-cyan-400 flex items-center gap-1.5">
+                <i data-lucide="arrow-right-circle" class="w-4 h-4"></i> Approaching North Pole ($v > 0$)
+              </div>
+              <p class="text-slate-300">Flux through loop increases ($\frac{d\Phi_B}{dt} > 0$). Loop induces a <strong>North Pole</strong> on its approaching face to repel the incoming magnet (Lenz's Law). Current flows counter-clockwise from the magnet's perspective.</p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800 text-xs space-y-1">
+              <div class="font-bold text-purple-400 flex items-center gap-1.5">
+                <i data-lucide="pause-circle" class="w-4 h-4"></i> Stationary Magnet ($v = 0$)
+              </div>
+              <p class="text-slate-300">Even though strong magnetic field passes through the coil, the flux is constant ($\frac{d\Phi_B}{dt} = 0$). Hence, induced EMF is <strong>strictly zero</strong>. Galvanometer needle rests at zero.</p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800 text-xs space-y-1">
+              <div class="font-bold text-rose-400 flex items-center gap-1.5">
+                <i data-lucide="arrow-left-circle" class="w-4 h-4"></i> Withdrawing North Pole ($v < 0$)
+              </div>
+              <p class="text-slate-300">Flux through loop decreases ($\frac{d\Phi_B}{dt} < 0$). Loop induces a <strong>South Pole</strong> to attract and oppose the retreating magnet. Induced current and needle deflection reverse direction!</p>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ========================================================================= -->
+      <!-- SECTION 3: 3D SIMULATION B: MOTIONAL EMF & SLIDING RAIL -->
+      <!-- ========================================================================= -->
+      <section id="section-sim-rail" class="hidden space-y-6">
+        <div class="glass-panel rounded-2xl p-5 border border-emerald-500/20 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+            <div>
+              <div class="inline-flex items-center gap-1.5 text-xs font-mono text-emerald-400 bg-emerald-950/60 px-2.5 py-0.5 rounded border border-emerald-800/40">
+                <i data-lucide="sliders" class="w-3.5 h-3.5"></i> SIMULATION 36.4 & 36.3.1
+              </div>
+              <h2 class="text-xl font-bold text-white mt-1">Motional EMF & Sliding Rail System (Power Conservation)</h2>
+              <p class="text-xs text-slate-400">Conducting rod of length $l$ moving with velocity $v$ in uniform magnetic field $B$ on conducting rails with resistance $R$.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="railMotionToggleBtn" onclick="toggleRailMotion()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-xs shadow-glow-emerald transition-all flex items-center gap-1.5">
+                <i data-lucide="play" class="w-3.5 h-3.5"></i> <span id="railMotionBtnText">Continuous Motion</span>
+              </button>
+              <button onclick="toggleFieldDirection()" class="px-3.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700 hover:border-emerald-400 text-slate-200 text-xs transition-all flex items-center gap-1.5">
+                <i data-lucide="arrow-down-up" class="w-3.5 h-3.5"></i> <span id="fieldDirBtnText">Field: Into Page ($\otimes$)</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Main Layout: 3D Viewport & HUD Controls -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            
+            <!-- 3D Canvas (8 Cols) -->
+            <div class="lg:col-span-8 relative">
+              <div id="railCanvasContainer" class="three-canvas-container h-[480px] border border-slate-800">
+                
+                <!-- Live Energy Conservation Gauge Overlay -->
+                <div class="absolute top-3 left-3 z-10 flex flex-col gap-2 pointer-events-none max-w-sm">
+                  <div class="px-3.5 py-2 rounded-xl bg-slate-950/90 backdrop-blur border border-emerald-500/40 text-xs font-mono space-y-1 shadow-lg">
+                    <div class="flex items-center justify-between text-slate-300">
+                      <span class="flex items-center gap-1.5 font-bold text-emerald-300">
+                        <i data-lucide="shield-check" class="w-4 h-4"></i> Energy Conservation
+                      </span>
+                      <span class="text-[10px] text-emerald-400 font-mono">100.0% MATCH</span>
+                    </div>
+                    <div class="flex items-center justify-between text-[11px]">
+                      <span class="text-slate-400">Mechanical Input $P_{\text{mech}} = F_{\text{app}} v$:</span>
+                      <span id="hudPMech" class="font-bold text-cyan-300">0.00 W</span>
+                    </div>
+                    <div class="flex items-center justify-between text-[11px]">
+                      <span class="text-slate-400">Electrical Joule Heat $P_{\text{diss}} = I^2 R$:</span>
+                      <span id="hudPDiss" class="font-bold text-emerald-300">0.00 W</span>
+                    </div>
+                    <!-- Progress Bar for Energy Balance -->
+                    <div class="w-full bg-slate-800 rounded-full h-1.5 overflow-hidden mt-1">
+                      <div id="energyMatchBar" class="bg-gradient-to-r from-cyan-400 to-emerald-400 h-full w-full transition-all"></div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Real-time Computed Values HUD Bottom Overlay -->
+                <div class="absolute bottom-3 left-3 right-3 z-10 grid grid-cols-2 sm:grid-cols-4 gap-2 px-3 py-2.5 rounded-xl bg-slate-950/95 backdrop-blur border border-slate-800 pointer-events-none">
+                  <div class="p-2 rounded-lg bg-slate-900/80 border border-slate-800 font-mono">
+                    <div class="text-[10px] text-slate-400">INDUCED EMF ($\mathcal{E}$)</div>
+                    <div id="railHudEmf" class="text-sm font-bold text-cyan-300">0.00 V</div>
+                    <div class="text-[9px] text-slate-400">$\mathcal{E} = -B l v$</div>
+                  </div>
+                  <div class="p-2 rounded-lg bg-slate-900/80 border border-slate-800 font-mono">
+                    <div class="text-[10px] text-slate-400">INDUCED CURRENT ($I$)</div>
+                    <div id="railHudCurrent" class="text-sm font-bold text-emerald-300">0.00 A</div>
+                    <div class="text-[9px] text-slate-400">$I = \mathcal{E} / R$</div>
+                  </div>
+                  <div class="p-2 rounded-lg bg-slate-900/80 border border-slate-800 font-mono">
+                    <div class="text-[10px] text-slate-400">LORENTZ FORCE ($F_B$)</div>
+                    <div id="railHudFb" class="text-sm font-bold text-amber-300">0.00 N</div>
+                    <div class="text-[9px] text-slate-400">Opposes motion</div>
+                  </div>
+                  <div class="p-2 rounded-lg bg-slate-900/80 border border-slate-800 font-mono">
+                    <div class="text-[10px] text-slate-400">APPLIED FORCE ($F_{\text{app}}$)</div>
+                    <div id="railHudFapp" class="text-sm font-bold text-rose-300">0.00 N</div>
+                    <div class="text-[9px] text-slate-400">Maintains constant $v$</div>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+
+            <!-- Dynamic Rail Sliders & Graphs (4 Cols) -->
+            <div class="lg:col-span-4 flex flex-col gap-4">
+              <div class="glass-card rounded-xl p-4 space-y-3 border border-slate-800">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center justify-between">
+                  <span>Rail Parameters</span>
+                  <span class="text-emerald-400 font-mono text-[10px]">Adjust Variables</span>
+                </h4>
+
+                <!-- Slider: Bar Velocity v -->
+                <div class="space-y-1">
+                  <div class="flex justify-between text-xs">
+                    <label class="text-slate-300 font-medium">Bar Velocity ($v$):</label>
+                    <span id="railSliderVelVal" class="font-mono text-cyan-300">2.50 m/s</span>
+                  </div>
+                  <input type="range" id="railSliderVel" min="-8" max="8" step="0.1" value="2.5" class="w-full" oninput="updateRailParameters()" />
+                  <div class="flex justify-between text-[10px] text-slate-400 font-mono">
+                    <span>-8.0 m/s (Left)</span>
+                    <span>0</span>
+                    <span>+8.0 m/s (Right)</span>
+                  </div>
+                </div>
+
+                <!-- Slider: Magnetic Field B -->
+                <div class="space-y-1">
+                  <div class="flex justify-between text-xs">
+                    <label class="text-slate-300 font-medium">Magnetic Field ($B$):</label>
+                    <span id="railSliderBVal" class="font-mono text-emerald-300">1.50 T</span>
+                  </div>
+                  <input type="range" id="railSliderB" min="0.1" max="4.0" step="0.1" value="1.5" class="w-full" oninput="updateRailParameters()" />
+                </div>
+
+                <!-- Slider: Bar Length / Rail Width l -->
+                <div class="space-y-1">
+                  <div class="flex justify-between text-xs">
+                    <label class="text-slate-300 font-medium">Bar Length ($l$):</label>
+                    <span id="railSliderLVal" class="font-mono text-amber-300">0.80 m</span>
+                  </div>
+                  <input type="range" id="railSliderL" min="0.2" max="1.5" step="0.05" value="0.8" class="w-full" oninput="updateRailParameters()" />
+                </div>
+
+                <!-- Slider: Resistance R -->
+                <div class="space-y-1">
+                  <div class="flex justify-between text-xs">
+                    <label class="text-slate-300 font-medium">Circuit Resistance ($R$):</label>
+                    <span id="railSliderRVal" class="font-mono text-rose-300">4.00 &Omega;</span>
+                  </div>
+                  <input type="range" id="railSliderR" min="0.5" max="15.0" step="0.5" value="4.0" class="w-full" oninput="updateRailParameters()" />
+                </div>
+
+                <!-- Mode Selectors -->
+                <div class="pt-1 flex gap-2">
+                  <button onclick="setRailPreset('high-b')" class="flex-1 py-1.5 rounded-lg bg-slate-900 border border-slate-700 hover:border-cyan-400 text-[10px] text-slate-300 transition-colors">
+                    High Field (Strong Brake)
+                  </button>
+                  <button onclick="setRailPreset('low-r')" class="flex-1 py-1.5 rounded-lg bg-slate-900 border border-slate-700 hover:border-emerald-400 text-[10px] text-slate-300 transition-colors">
+                    Low $R$ (High Power)
+                  </button>
+                </div>
+              </div>
+
+              <!-- Power Chart -->
+              <div class="glass-card rounded-xl p-3 flex-1 flex flex-col justify-between border border-slate-800">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="text-xs font-bold text-slate-300">Power $P$ vs Velocity $v$ Curve</span>
+                  <span class="text-[10px] font-mono text-emerald-400">$P \propto v^2$</span>
+                </div>
+                <div class="w-full h-36 relative">
+                  <canvas id="railPowerChart"></canvas>
+                </div>
+              </div>
+
+            </div>
+
+          </div>
+
+          <!-- Theoretical Physics Note -->
+          <div class="p-4 rounded-xl bg-slate-900/80 border border-emerald-500/20 text-xs space-y-2">
+            <div class="font-bold text-emerald-400 flex items-center gap-1.5">
+              <i data-lucide="check-circle" class="w-4 h-4"></i> Proof of Energy Conservation in Motional Induction
+            </div>
+            <p class="text-slate-300 leading-relaxed">
+              When the bar is moved with velocity $\mathbf{v}$ to the right, mobile conduction electrons experience downward magnetic Lorentz force $\mathbf{F}_m = -e(\mathbf{v}\times\mathbf{B})$, establishing an induced current counter-clockwise. This current in turn experiences a leftward retarding force $\mathbf{F}_B = I(\mathbf{l}\times\mathbf{B}) = \frac{B^2 l^2 v}{R}\hat{i}$. To maintain steady speed $v$, the external agent must pull with $F_{\text{app}} = +F_B$, doing work at rate $P_{\text{mech}} = F_{\text{app}}v = \frac{B^2 l^2 v^2}{R}$. This mechanical work transforms 100% into electrical Joule heat $P_{\text{diss}} = I^2 R = \frac{B^2 l^2 v^2}{R}$.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================================= -->
+      <!-- SECTION 4: 3D SIMULATION C: INDUCED CIRCULAR ELECTRIC FIELD -->
+      <!-- ========================================================================= -->
+      <section id="section-sim-circular-e" class="hidden space-y-6">
+        <div class="glass-panel rounded-2xl p-5 border border-amber-500/20 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+            <div>
+              <div class="inline-flex items-center gap-1.5 text-xs font-mono text-amber-400 bg-amber-950/60 px-2.5 py-0.5 rounded border border-amber-800/40">
+                <i data-lucide="orbit" class="w-3.5 h-3.5"></i> SIMULATION 36.5 (MAXWELL-FARADAY)
+              </div>
+              <h2 class="text-xl font-bold text-white mt-1">Induced Circular Electric Field in Time-Varying Magnetic Field</h2>
+              <p class="text-xs text-slate-400">Explore the non-electrostatic circular vector field $\mathbf{E}$ created by changing magnetic field $\frac{dB}{dt}$ inside and outside the core radius $R$.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="toggleEFieldWaveform()" class="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-black font-semibold text-xs shadow-glow-amber transition-all flex items-center gap-1.5">
+                <i data-lucide="activity" class="w-3.5 h-3.5"></i> <span id="eFieldWaveBtnText">AC Sine Wave $B(t)$</span>
+              </button>
+              <button onclick="spawnTestCharges()" class="px-3.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700 hover:border-amber-400 text-slate-200 text-xs transition-all flex items-center gap-1.5">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> <span>Release Test Charges</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 3D Canvas + Controls -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            
+            <!-- 3D Canvas (8 Cols) -->
+            <div class="lg:col-span-8 relative">
+              <div id="circularECanvasContainer" class="three-canvas-container h-[480px] border border-slate-800">
+                <!-- Top Overlays -->
+                <div class="absolute top-3 left-3 z-10 flex flex-col gap-1.5 pointer-events-none">
+                  <div class="px-3 py-1.5 rounded-lg bg-slate-950/85 backdrop-blur border border-amber-500/40 text-xs font-mono">
+                    <span>Field Rate $\frac{dB}{dt}$: <strong id="hudDbDtVal" class="text-amber-300">+2.00 T/s</strong></span>
+                  </div>
+                  <div class="px-3 py-1.5 rounded-lg bg-slate-950/85 backdrop-blur border border-cyan-500/40 text-xs font-mono">
+                    <span>Probe Radius $r$: <strong id="hudProbeRadius" class="text-cyan-300">3.50 cm</strong> (<span id="hudRegionLabel" class="text-emerald-400">Inside Core</span>)</span>
+                  </div>
+                </div>
+
+                <!-- Bottom Computed E-Field Magnitude Display -->
+                <div class="absolute bottom-3 left-3 right-3 z-10 flex items-center justify-between px-4 py-3 rounded-xl bg-slate-950/95 backdrop-blur border border-slate-800 pointer-events-none">
+                  <div>
+                    <div class="text-[10px] text-slate-400 font-mono">ELECTRIC FIELD MAGNITUDE AT PROBE $r$</div>
+                    <div id="hudEFieldMag" class="text-lg font-bold text-amber-300 font-mono">0.0350 V/m</div>
+                  </div>
+                  <div class="text-right font-mono">
+                    <div class="text-[10px] text-slate-400">CLOSED LINE INTEGRAL $\oint \mathbf{E}\cdot d\mathbf{r}$</div>
+                    <div id="hudLineIntegralVal" class="text-sm font-bold text-purple-300">0.0077 V (&ne; 0)</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Controls (4 Cols) -->
+            <div class="lg:col-span-4 flex flex-col gap-4">
+              <div class="glass-card rounded-xl p-4 space-y-3.5 border border-slate-800">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center justify-between">
+                  <span>Field Generator Controls</span>
+                  <span class="text-amber-400 font-mono text-[10px]">Non-Conservative</span>
+                </h4>
+
+                <!-- Slider 1: dB/dt -->
+                <div class="space-y-1">
+                  <div class="flex justify-between text-xs">
+                    <label class="text-slate-300 font-medium">Rate of Change ($\frac{dB}{dt}$):</label>
+                    <span id="sliderDbDtVal" class="font-mono text-amber-300">+2.0 T/s</span>
+                  </div>
+                  <input type="range" id="sliderDbDt" min="-8.0" max="8.0" step="0.2" value="2.0" class="w-full" oninput="updateEFieldParams()" />
+                  <div class="flex justify-between text-[10px] text-slate-400 font-mono">
+                    <span>-8.0 T/s (Decreasing)</span>
+                    <span>0</span>
+                    <span>+8.0 T/s (Increasing)</span>
+                  </div>
+                </div>
+
+                <!-- Slider 2: Core Solenoid Radius R -->
+                <div class="space-y-1">
+                  <div class="flex justify-between text-xs">
+                    <label class="text-slate-300 font-medium">Core Radius ($R_{\text{core}}$):</label>
+                    <span id="sliderCoreRVal" class="font-mono text-purple-300">5.0 cm</span>
+                  </div>
+                  <input type="range" id="sliderCoreR" min="2.0" max="8.0" step="0.5" value="5.0" class="w-full" oninput="updateEFieldParams()" />
+                </div>
+
+                <!-- Slider 3: Probe Radius r -->
+                <div class="space-y-1">
+                  <div class="flex justify-between text-xs">
+                    <label class="text-slate-300 font-medium">Observation Radius ($r$):</label>
+                    <span id="sliderProbeRVal" class="font-mono text-cyan-300">3.5 cm</span>
+                  </div>
+                  <input type="range" id="sliderProbeR" min="0.5" max="12.0" step="0.1" value="3.5" class="w-full" oninput="updateEFieldParams()" />
+                  <div class="flex justify-between text-[10px] text-slate-400 font-mono">
+                    <span>0.5 cm</span>
+                    <span>$R_{\text{core}}$ = 5.0</span>
+                    <span>12.0 cm (Outside)</span>
+                  </div>
+                </div>
+
+                <!-- Particle charge sign -->
+                <div class="pt-1 flex gap-2">
+                  <button onclick="setTestChargeSign(1)" class="flex-1 py-1.5 rounded-lg bg-slate-900 border border-slate-700 hover:border-amber-400 text-[11px] text-slate-300 transition-colors flex items-center justify-center gap-1">
+                    <span class="text-rose-400 font-bold">+q</span> Positive Charges
+                  </button>
+                  <button onclick="setTestChargeSign(-1)" class="flex-1 py-1.5 rounded-lg bg-slate-900 border border-slate-700 hover:border-cyan-400 text-[11px] text-slate-300 transition-colors flex items-center justify-center gap-1">
+                    <span class="text-cyan-400 font-bold">-e</span> Electrons
+                  </button>
+                </div>
+              </div>
+
+              <!-- E(r) vs r Radial Profile Chart -->
+              <div class="glass-card rounded-xl p-3 flex-1 flex flex-col justify-between border border-slate-800">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="text-xs font-bold text-slate-300">Radial Profile $E(r)$ vs $r$</span>
+                  <span class="text-[10px] font-mono text-amber-400">Piecewise Curve</span>
+                </div>
+                <div class="w-full h-36 relative">
+                  <canvas id="eFieldProfileChart"></canvas>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Mathematical Formula Callout -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+            <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800 text-xs space-y-1">
+              <span class="font-bold text-amber-300 block">Inside the Core ($r \le R$):</span>
+              <div class="font-mono text-cyan-300 bg-slate-950 p-2 rounded border border-slate-800 my-1">
+                $$E(r) = \frac{r}{2} \left|\frac{dB}{dt}\right| \quad \propto r \quad (\text{Linear Growth})$$
+              </div>
+              <p class="text-slate-300">The flux $\Phi_B = \pi r^2 B$ grows as $r^2$. Dividing by loop perimeter $2\pi r$ yields an electric field that increases linearly with distance from axis.</p>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800 text-xs space-y-1">
+              <span class="font-bold text-purple-300 block">Outside the Core ($r > R$):</span>
+              <div class="font-mono text-purple-300 bg-slate-950 p-2 rounded border border-slate-800 my-1">
+                $$E(r) = \frac{R^2}{2r} \left|\frac{dB}{dt}\right| \quad \propto \frac{1}{r} \quad (\text{Inverse Falloff})$$
+              </div>
+              <p class="text-slate-300">Total flux is constant $\Phi_B = \pi R^2 B$ (magnetic field is zero outside). The electric field spreads over larger perimeter $2\pi r$, decaying as $1/r$.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================================= -->
+      <!-- SECTION 5: 3D SIMULATION D: EDDY CURRENTS & MAGNETIC DAMPING -->
+      <!-- ========================================================================= -->
+      <section id="section-sim-eddy" class="hidden space-y-6">
+        <div class="glass-panel rounded-2xl p-5 border border-rose-500/20 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+            <div>
+              <div class="inline-flex items-center gap-1.5 text-xs font-mono text-rose-400 bg-rose-950/60 px-2.5 py-0.5 rounded border border-rose-800/40">
+                <i data-lucide="flame" class="w-3.5 h-3.5"></i> SIMULATION 36.6
+              </div>
+              <h2 class="text-xl font-bold text-white mt-1">Eddy Currents: Magnetic Damping & Induction Heating</h2>
+              <p class="text-xs text-slate-400">Compare a solid metal pendulum vs slotted (comb) plate swinging between magnetic pole shoes.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="releaseEddyPendulum()" class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-semibold text-xs shadow-glow-rose transition-all flex items-center gap-1.5">
+                <i data-lucide="play" class="w-3.5 h-3.5"></i> <span>Release Pendulum</span>
+              </button>
+              <button id="plateTypeToggleBtn" onclick="togglePlateType()" class="px-3.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700 hover:border-rose-400 text-slate-200 text-xs transition-all flex items-center gap-1.5">
+                <i data-lucide="layers" class="w-3.5 h-3.5"></i> <span id="plateTypeText">Plate: Solid Sheet</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <!-- 3D Canvas (8 Cols) -->
+            <div class="lg:col-span-8 relative">
+              <div id="eddyCanvasContainer" class="three-canvas-container h-[480px] border border-slate-800">
+                <!-- Overlay Badges -->
+                <div class="absolute top-3 left-3 z-10 flex flex-col gap-1.5 pointer-events-none">
+                  <div class="px-3 py-1.5 rounded-lg bg-slate-950/85 backdrop-blur border border-rose-500/40 text-xs font-mono">
+                    <span>Pendulum Type: <strong id="hudPlateType" class="text-rose-300">Solid Copper Sheet</strong></span>
+                  </div>
+                  <div class="px-3 py-1.5 rounded-lg bg-slate-950/85 backdrop-blur border border-cyan-500/40 text-xs font-mono">
+                    <span>Magnetic Damping: <strong id="hudDampingStrength" class="text-cyan-300">Strong Critical Damping</strong></span>
+                  </div>
+                </div>
+
+                <!-- Dynamic Thermal Glow & Braking Force HUD -->
+                <div class="absolute bottom-3 left-3 right-3 z-10 flex items-center justify-between px-4 py-2.5 rounded-xl bg-slate-950/95 backdrop-blur border border-slate-800 pointer-events-none">
+                  <div>
+                    <div class="text-[10px] text-slate-400 font-mono">EDDY CURRENT VORTEX DISSIPATION</div>
+                    <div id="hudEddyPower" class="text-base font-bold text-rose-400 font-mono">High Heat Production ($I^2 R$)</div>
+                  </div>
+                  <div class="text-right font-mono">
+                    <div class="text-[10px] text-slate-400">OSCILLATION CYCLES TO STOP</div>
+                    <div id="hudStopCycles" class="text-sm font-bold text-amber-300">~ 1.5 swings</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Controls (4 Cols) -->
+            <div class="lg:col-span-4 flex flex-col gap-4">
+              <div class="glass-card rounded-xl p-4 space-y-3.5 border border-slate-800">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center justify-between">
+                  <span>Damping Controls</span>
+                  <span class="text-rose-400 font-mono text-[10px]">Physics Lab</span>
+                </h4>
+
+                <!-- Slider: Field B -->
+                <div class="space-y-1">
+                  <div class="flex justify-between text-xs">
+                    <label class="text-slate-300 font-medium">Electromagnet Field ($B$):</label>
+                    <span id="sliderEddyBVal" class="font-mono text-cyan-300">2.0 T</span>
+                  </div>
+                  <input type="range" id="sliderEddyB" min="0.0" max="3.5" step="0.1" value="2.0" class="w-full" oninput="updateEddyParams()" />
+                </div>
+
+                <!-- Slider: Initial Angle -->
+                <div class="space-y-1">
+                  <div class="flex justify-between text-xs">
+                    <label class="text-slate-300 font-medium">Release Angle ($\theta_0$):</label>
+                    <span id="sliderEddyAngleVal" class="font-mono text-rose-300">45&deg;</span>
+                  </div>
+                  <input type="range" id="sliderEddyAngle" min="15" max="75" step="5" value="45" class="w-full" oninput="updateEddyParams()" />
+                </div>
+
+                <!-- Quick Presets -->
+                <div class="pt-2 flex flex-col gap-2">
+                  <button onclick="setPlateMode('solid')" class="w-full py-2 rounded-lg bg-rose-950/60 border border-rose-600/50 hover:bg-rose-900/60 text-xs text-rose-200 transition-colors flex items-center justify-between px-3">
+                    <span>1. Solid Plate (Instant Braking)</span>
+                    <i data-lucide="shield" class="w-4 h-4 text-rose-400"></i>
+                  </button>
+                  <button onclick="setPlateMode('slotted')" class="w-full py-2 rounded-lg bg-emerald-950/60 border border-emerald-600/50 hover:bg-emerald-900/60 text-xs text-emerald-200 transition-colors flex items-center justify-between px-3">
+                    <span>2. Slotted Comb (Freely Swings)</span>
+                    <i data-lucide="wind" class="w-4 h-4 text-emerald-400"></i>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Real-time Angle theta(t) Damping Chart -->
+              <div class="glass-card rounded-xl p-3 flex-1 flex flex-col justify-between border border-slate-800">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="text-xs font-bold text-slate-300">Damped Oscillation $\theta(t)$</span>
+                  <span class="text-[10px] font-mono text-rose-400">Solid vs Slotted</span>
+                </div>
+                <div class="w-full h-36 relative">
+                  <canvas id="eddyDampingChart"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Applications Breakdown -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+            <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800 text-xs space-y-1.5">
+              <div class="font-bold text-rose-400 flex items-center gap-1.5">
+                <i data-lucide="flame" class="w-4 h-4"></i> Desirable: Induction Furnaces & Magnetic Brakes
+              </div>
+              <p class="text-slate-300">High-frequency alternating magnetic fields generate massive eddy currents within metal pieces, melting steel cleanly without physical contact. High-speed trains and roller coasters use eddy current brakes for smooth, wear-free deceleration.</p>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800 text-xs space-y-1.5">
+              <div class="font-bold text-cyan-400 flex items-center gap-1.5">
+                <i data-lucide="layers" class="w-4 h-4"></i> Undesirable: Transformer Core Losses & Lamination
+              </div>
+              <p class="text-slate-300">In transformer cores and electric motors, eddy currents cause unwanted power loss ($I^2 R$) and overheating. To prevent this, cores are constructed from thin laminated iron sheets insulated with lacquer, drastically interrupting current loops.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================================= -->
+      <!-- SECTION 6: STEP-BY-STEP MATHEMATICAL DERIVATIONS (LATEX ACCORDION) -->
+      <!-- ========================================================================= -->
+      <section id="section-derivations" class="hidden space-y-6">
+        <div class="glass-panel rounded-2xl p-6 border border-blue-500/20 space-y-6">
+          <div>
+            <div class="inline-flex items-center gap-1.5 text-xs font-mono text-blue-400 bg-blue-950/60 px-2.5 py-0.5 rounded border border-blue-800/40">
+              <i data-lucide="book-open" class="w-3.5 h-3.5"></i> RIGOROUS B.Sc. MATHEMATICAL DERIVATIONS
+            </div>
+            <h2 class="text-2xl font-bold text-white mt-1">Mathematical Foundations of Electromagnetic Induction</h2>
+            <p class="text-xs text-slate-400">Step-by-step calculus proofs formatted with full LaTeX, vector calculus identities, and physics explanations.</p>
+          </div>
+
+          <!-- Derivation Accordion Items -->
+          <div class="space-y-4">
+            
+            <!-- Derivation 1: Integral Form of Faraday's Law -->
+            <div class="glass-card rounded-xl border border-slate-800 overflow-hidden">
+              <button onclick="toggleAccordion('deriv-1')" class="w-full p-4 text-left font-bold text-white flex items-center justify-between hover:bg-slate-800/40 transition-colors">
+                <span class="flex items-center gap-3 text-sm lg:text-base">
+                  <span class="w-6 h-6 rounded-full bg-blue-950 text-blue-400 border border-blue-700/50 flex items-center justify-center text-xs font-mono">1</span>
+                  36.2.1 Integral Form of Faraday's Law of Induction
+                </span>
+                <i data-lucide="chevron-down" id="icon-deriv-1" class="w-5 h-5 text-slate-400 transition-transform duration-200"></i>
+              </button>
+              <div id="content-deriv-1" class="p-5 border-t border-slate-800 bg-slate-950/50 text-sm space-y-4">
+                <p class="text-slate-300">
+                  Let $\Phi_B$ be the magnetic flux passing through a conducting loop of surface area $S$. According to Faraday's empirical law, the induced electromotive force $\mathcal{E}$ is directly proportional to the time rate of change of magnetic flux:
+                </p>
+                <div class="p-3 bg-slate-900 rounded-lg font-mono text-cyan-300 text-center">
+                  $$\mathcal{E} \propto -\frac{d\Phi_B}{dt} \implies \mathcal{E} = -N \frac{d\Phi_B}{dt}$$
+                </div>
+                <p class="text-slate-300">
+                  Where $N$ is the number of turns in the coil. For a single loop coil ($N = 1$), and expressing magnetic flux in terms of the magnetic field $\mathbf{B}$ and surface element $d\mathbf{A}$:
+                </p>
+                <div class="p-3 bg-slate-900 rounded-lg font-mono text-purple-300 text-center">
+                  $$\Phi_B = \iint_S \mathbf{B} \cdot d\mathbf{A} \quad \Longrightarrow \quad \mathcal{E} = -\frac{d}{dt}\iint_S \mathbf{B} \cdot d\mathbf{A} \quad \text{--- (1)}$$
+                </div>
+                <p class="text-slate-300">
+                  By definition, electromotive force $\mathcal{E}$ is the work done in transporting a unit positive test charge around a closed contour $C$:
+                </p>
+                <div class="p-3 bg-slate-900 rounded-lg font-mono text-amber-300 text-center">
+                  $$\mathcal{E} = \oint_C \mathbf{E} \cdot d\mathbf{r} \quad \text{--- (2)}$$
+                </div>
+                <p class="text-slate-300">
+                  Equating equations (1) and (2) yields the <strong>Integral Form of Faraday's Law</strong>:
+                </p>
+                <div class="p-4 bg-gradient-to-r from-blue-950/80 to-purple-950/80 border border-blue-500/40 rounded-xl font-mono text-white text-center text-base shadow-glow-cyan">
+                  $$\oint_C \mathbf{E} \cdot d\mathbf{r} = -\frac{d}{dt}\iint_S \mathbf{B} \cdot d\mathbf{A} = -\iint_S \frac{\partial \mathbf{B}}{\partial t} \cdot d\mathbf{A}$$
+                </div>
+                <p class="text-xs text-slate-400">
+                  <strong>Physical Meaning:</strong> An electric field $\mathbf{E}$ is produced whenever a magnetic field $\mathbf{B}$ changes with time. The line integral around any closed loop is non-zero, proving that this induced electric field is <em>non-conservative</em>.
+                </p>
+              </div>
+            </div>
+
+            <!-- Derivation 2: Differential Form via Stokes' Theorem -->
+            <div class="glass-card rounded-xl border border-slate-800 overflow-hidden">
+              <button onclick="toggleAccordion('deriv-2')" class="w-full p-4 text-left font-bold text-white flex items-center justify-between hover:bg-slate-800/40 transition-colors">
+                <span class="flex items-center gap-3 text-sm lg:text-base">
+                  <span class="w-6 h-6 rounded-full bg-purple-950 text-purple-400 border border-purple-700/50 flex items-center justify-center text-xs font-mono">2</span>
+                  36.2.2 Differential Form of Faraday's Law (Maxwell-Faraday Equation)
+                </span>
+                <i data-lucide="chevron-down" id="icon-deriv-2" class="w-5 h-5 text-slate-400 transition-transform duration-200"></i>
+              </button>
+              <div id="content-deriv-2" class="p-5 border-t border-slate-800 bg-slate-950/50 text-sm space-y-4">
+                <p class="text-slate-300">
+                  Starting from the integral form of Faraday's Law:
+                </p>
+                <div class="p-3 bg-slate-900 rounded-lg font-mono text-cyan-300 text-center">
+                  $$\oint_C \mathbf{E} \cdot d\mathbf{r} = -\iint_S \frac{\partial \mathbf{B}}{\partial t} \cdot d\mathbf{A}$$
+                </div>
+                <p class="text-slate-300">
+                  Applying <strong>Stokes' Theorem</strong> to convert the closed line integral on the left-hand side into a surface integral of the curl over the open surface $S$ bounded by contour $C$:
+                </p>
+                <div class="p-3 bg-slate-900 rounded-lg font-mono text-emerald-300 text-center">
+                  $$\oint_C \mathbf{E} \cdot d\mathbf{r} = \iint_S (\text{curl } \mathbf{E}) \cdot d\mathbf{A} = \iint_S (\nabla \times \mathbf{E}) \cdot d\mathbf{A}$$
+                </div>
+                <p class="text-slate-300">
+                  Substituting this back into Faraday's equation:
+                </p>
+                <div class="p-3 bg-slate-900 rounded-lg font-mono text-purple-300 text-center">
+                  $$\iint_S (\nabla \times \mathbf{E}) \cdot d\mathbf{A} = -\iint_S \frac{\partial \mathbf{B}}{\partial t} \cdot d\mathbf{A}$$
+                </div>
+                <div class="p-3 bg-slate-900 rounded-lg font-mono text-amber-300 text-center">
+                  $$\iint_S \left( \nabla \times \mathbf{E} + \frac{\partial \mathbf{B}}{\partial t} \right) \cdot d\mathbf{A} = 0$$
+                </div>
+                <p class="text-slate-300">
+                  Since this equality must hold for <em>arbitrary</em> surface $S$ of any shape and size, the integrand itself must vanish identically everywhere:
+                </p>
+                <div class="p-4 bg-gradient-to-r from-purple-950/80 to-pink-950/80 border border-purple-500/40 rounded-xl font-mono text-white text-center text-base shadow-glow-purple">
+                  $$\nabla \times \mathbf{E} = -\frac{\partial \mathbf{B}}{\partial t}$$
+                </div>
+                <p class="text-xs text-slate-400">
+                  This is the <strong>Maxwell-Faraday Equation</strong>, the 3rd of Maxwell's famous 4 equations governing classical electrodynamics.
+                </p>
+              </div>
+            </div>
+
+            <!-- Derivation 3: Motional EMF & Power Balance -->
+            <div class="glass-card rounded-xl border border-slate-800 overflow-hidden">
+              <button onclick="toggleAccordion('deriv-3')" class="w-full p-4 text-left font-bold text-white flex items-center justify-between hover:bg-slate-800/40 transition-colors">
+                <span class="flex items-center gap-3 text-sm lg:text-base">
+                  <span class="w-6 h-6 rounded-full bg-emerald-950 text-emerald-400 border border-emerald-700/50 flex items-center justify-center text-xs font-mono">3</span>
+                  36.4 & 36.3.1 Motional EMF & Exact Power Conservation
+                </span>
+                <i data-lucide="chevron-down" id="icon-deriv-3" class="w-5 h-5 text-slate-400 transition-transform duration-200"></i>
+              </button>
+              <div id="content-deriv-3" class="p-5 border-t border-slate-800 bg-slate-950/50 text-sm space-y-4">
+                <p class="text-slate-300">
+                  Consider a straight conducting rod of length $l$ moving with velocity $v = \frac{dx}{dt}$ on two parallel frictionless rails in a perpendicular magnetic field $B_{\text{in}}$. The enclosed area is $A = l x$, so the instantaneous magnetic flux is:
+                </p>
+                <div class="p-3 bg-slate-900 rounded-lg font-mono text-cyan-300 text-center">
+                  $$\Phi_B = B \cdot A = B l x$$
+                </div>
+                <p class="text-slate-300">
+                  By Faraday's law of electromagnetic induction, the induced electromotive force is:
+                </p>
+                <div class="p-3 bg-slate-900 rounded-lg font-mono text-emerald-300 text-center">
+                  $$\mathcal{E} = -\frac{d\Phi_B}{dt} = -\frac{d(Blx)}{dt} = -B l \left(\frac{dx}{dt}\right) = -B l v \quad \text{--- (1)}$$
+                </div>
+                <p class="text-slate-300">
+                  If the circuit has total electrical resistance $R$, the induced current by Ohm's law is:
+                </p>
+                <div class="p-3 bg-slate-900 rounded-lg font-mono text-purple-300 text-center">
+                  $$I = \frac{|\mathcal{E}|}{R} = \frac{B l v}{R} \quad \text{--- (2)}$$
+                </div>
+                <p class="text-slate-300">
+                  This current carrying rod in the magnetic field experiences a magnetic Lorentz retarding force $F_B = I(\mathbf{l}\times\mathbf{B})$:
+                </p>
+                <div class="p-3 bg-slate-900 rounded-lg font-mono text-amber-300 text-center">
+                  $$F_B = I l B = \left(\frac{B l v}{R}\right) l B = \frac{B^2 l^2 v}{R}$$
+                </div>
+                <p class="text-slate-300">
+                  To keep the rod moving at constant velocity $v$, an external mechanical force $F_{\text{app}} = F_B$ must pull the rod. The mechanical power delivered by this agent is:
+                </p>
+                <div class="p-3 bg-slate-900 rounded-lg font-mono text-rose-300 text-center">
+                  $$P_{\text{mech}} = F_{\text{app}} v = \left(\frac{B^2 l^2 v}{R}\right) v = \frac{B^2 l^2 v^2}{R} \quad \text{--- (3)}$$
+                </div>
+                <p class="text-slate-300">
+                  The electrical power dissipated as Joule heat in resistance $R$ is:
+                </p>
+                <div class="p-3 bg-slate-900 rounded-lg font-mono text-cyan-300 text-center">
+                  $$P_{\text{diss}} = I^2 R = \left(\frac{B l v}{R}\right)^2 R = \frac{B^2 l^2 v^2}{R^2} R = \frac{B^2 l^2 v^2}{R} \quad \text{--- (4)}$$
+                </div>
+                <div class="p-4 bg-gradient-to-r from-emerald-950/80 to-teal-950/80 border border-emerald-500/40 rounded-xl font-mono text-white text-center text-base shadow-glow-emerald">
+                  $$P_{\text{mech}} = P_{\text{diss}} = \frac{B^2 l^2 v^2}{R}$$
+                </div>
+                <p class="text-xs text-slate-400">
+                  <strong>Conclusion:</strong> Work done by the external dragging agent converts exactly into thermal Joule heating in the circuit, completely validating the <em>Law of Conservation of Energy</em> in electromagnetic induction.
+                </p>
+              </div>
+            </div>
+
+            <!-- Derivation 4: Induced Circular Electric Field -->
+            <div class="glass-card rounded-xl border border-slate-800 overflow-hidden">
+              <button onclick="toggleAccordion('deriv-4')" class="w-full p-4 text-left font-bold text-white flex items-center justify-between hover:bg-slate-800/40 transition-colors">
+                <span class="flex items-center gap-3 text-sm lg:text-base">
+                  <span class="w-6 h-6 rounded-full bg-amber-950 text-amber-400 border border-amber-700/50 flex items-center justify-center text-xs font-mono">4</span>
+                  36.5 Induced Electric Field Magnitude in Cylindrical Geometry
+                </span>
+                <i data-lucide="chevron-down" id="icon-deriv-4" class="w-5 h-5 text-slate-400 transition-transform duration-200"></i>
+              </button>
+              <div id="content-deriv-4" class="p-5 border-t border-slate-800 bg-slate-950/50 text-sm space-y-4">
+                <p class="text-slate-300">
+                  Consider a circular cylindrical region of radius $R$ containing a uniform magnetic field $\mathbf{B}$ directed perpendicular to the circular plane, varying at rate $\frac{dB}{dt}$. By cylindrical symmetry, the induced electric field lines form concentric circles of radius $r$ centered on the magnetic axis.
+                </p>
+                <p class="text-slate-300">
+                  Evaluating the line integral $\oint \mathbf{E}\cdot d\mathbf{r}$ along a circle of radius $r$ where $\mathbf{E} \parallel d\mathbf{r}$:
+                </p>
+                <div class="p-3 bg-slate-900 rounded-lg font-mono text-cyan-300 text-center">
+                  $$\oint_C \mathbf{E}\cdot d\mathbf{r} = E \oint_C dr = E (2\pi r) \quad \text{--- (1)}$$
+                </div>
+                <p class="text-slate-300">
+                  <strong>Case 1: Inside the Magnetic Region ($r \le R$):</strong>
+                </p>
+                <p class="text-slate-300">
+                  The flux through the circle of radius $r$ is $\Phi_B = B (\pi r^2)$. Differentiating with respect to time:
+                </p>
+                <div class="p-3 bg-slate-900 rounded-lg font-mono text-amber-300 text-center">
+                  $$\frac{d\Phi_B}{dt} = \pi r^2 \frac{dB}{dt}$$
+                </div>
+                <p class="text-slate-300">
+                  Equating with (1) via Faraday's Law:
+                </p>
+                <div class="p-3 bg-slate-900 rounded-lg font-mono text-purple-300 text-center">
+                  $$E (2\pi r) = \pi r^2 \frac{dB}{dt} \implies E(r) = \frac{r}{2}\frac{dB}{dt} \quad (r \le R)$$
+                </div>
+                <p class="text-slate-300">
+                  <strong>Case 2: Outside the Magnetic Region ($r > R$):</strong>
+                </p>
+                <p class="text-slate-300">
+                  The total flux is confined to the core of radius $R$, so $\Phi_B = B (\pi R^2)$. Thus $\frac{d\Phi_B}{dt} = \pi R^2 \frac{dB}{dt}$.
+                </p>
+                <div class="p-4 bg-gradient-to-r from-amber-950/80 to-orange-950/80 border border-amber-500/40 rounded-xl font-mono text-white text-center text-base shadow-glow-amber">
+                  $$E (2\pi r) = \pi R^2 \frac{dB}{dt} \implies E(r) = \frac{R^2}{2r}\frac{dB}{dt} \quad (r > R)$$
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================================= -->
+      <!-- SECTION 7: INTERACTIVE CALCULATORS & PROBLEM SOLVERS -->
+      <!-- ========================================================================= -->
+      <section id="section-calculator" class="hidden space-y-6">
+        <div class="glass-panel rounded-2xl p-6 border border-indigo-500/20 space-y-6">
+          <div>
+            <div class="inline-flex items-center gap-1.5 text-xs font-mono text-indigo-400 bg-indigo-950/60 px-2.5 py-0.5 rounded border border-indigo-800/40">
+              <i data-lucide="calculator" class="w-3.5 h-3.5"></i> NUMERICAL SOLVER & LAB
+            </div>
+            <h2 class="text-2xl font-bold text-white mt-1">Interactive Electromagnetic Induction Calculators</h2>
+            <p class="text-xs text-slate-400">Compute induced EMF, current, power balances, and induced electric fields with custom physics parameters.</p>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            
+            <!-- Calculator 1: Motional EMF & Power Solver -->
+            <div class="glass-card rounded-2xl p-5 border border-slate-800 space-y-4">
+              <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h3 class="text-base font-bold text-white flex items-center gap-2">
+                  <i data-lucide="activity" class="w-4 h-4 text-cyan-400"></i> Motional EMF & Power Solver
+                </h3>
+                <span class="text-xs font-mono text-cyan-400">$\mathcal{E} = Blv$</span>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3 text-xs">
+                <div>
+                  <label class="text-slate-300 font-medium block mb-1">Magnetic Field $B$ (T):</label>
+                  <input type="number" id="calcB" value="1.8" step="0.1" min="0.01" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 font-mono text-cyan-300 focus:outline-none focus:border-cyan-400" oninput="solveMotionalCalc()" />
+                </div>
+                <div>
+                  <label class="text-slate-300 font-medium block mb-1">Bar Length $l$ (m):</label>
+                  <input type="number" id="calcL" value="0.75" step="0.05" min="0.01" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 font-mono text-cyan-300 focus:outline-none focus:border-cyan-400" oninput="solveMotionalCalc()" />
+                </div>
+                <div>
+                  <label class="text-slate-300 font-medium block mb-1">Velocity $v$ (m/s):</label>
+                  <input type="number" id="calcV" value="4.2" step="0.1" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 font-mono text-cyan-300 focus:outline-none focus:border-cyan-400" oninput="solveMotionalCalc()" />
+                </div>
+                <div>
+                  <label class="text-slate-300 font-medium block mb-1">Resistance $R$ ($\Omega$):</label>
+                  <input type="number" id="calcR" value="3.5" step="0.1" min="0.01" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 font-mono text-cyan-300 focus:outline-none focus:border-cyan-400" oninput="solveMotionalCalc()" />
+                </div>
+              </div>
+
+              <!-- Computed Solution Cards -->
+              <div class="grid grid-cols-2 gap-2 pt-2 text-xs font-mono">
+                <div class="p-2.5 rounded-lg bg-slate-900/90 border border-slate-800">
+                  <div class="text-[10px] text-slate-400">INDUCED EMF ($\mathcal{E}$)</div>
+                  <div id="calcResEmf" class="text-sm font-bold text-cyan-300">5.670 V</div>
+                </div>
+                <div class="p-2.5 rounded-lg bg-slate-900/90 border border-slate-800">
+                  <div class="text-[10px] text-slate-400">INDUCED CURRENT ($I$)</div>
+                  <div id="calcResI" class="text-sm font-bold text-emerald-300">1.620 A</div>
+                </div>
+                <div class="p-2.5 rounded-lg bg-slate-900/90 border border-slate-800">
+                  <div class="text-[10px] text-slate-400">BRAKING FORCE ($F_B$)</div>
+                  <div id="calcResFb" class="text-sm font-bold text-amber-300">2.187 N</div>
+                </div>
+                <div class="p-2.5 rounded-lg bg-slate-900/90 border border-slate-800">
+                  <div class="text-[10px] text-slate-400">POWER DELIVERED ($P$)</div>
+                  <div id="calcResP" class="text-sm font-bold text-rose-300">9.185 W</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Calculator 2: Induced Electric Field Solver -->
+            <div class="glass-card rounded-2xl p-5 border border-slate-800 space-y-4">
+              <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h3 class="text-base font-bold text-white flex items-center gap-2">
+                  <i data-lucide="orbit" class="w-4 h-4 text-purple-400"></i> Induced Circular $E$-Field Solver
+                </h3>
+                <span class="text-xs font-mono text-purple-400">$E = \frac{1}{2\pi r}\frac{d\Phi_B}{dt}$</span>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3 text-xs">
+                <div>
+                  <label class="text-slate-300 font-medium block mb-1">Observation Radius $r$ (cm):</label>
+                  <input type="number" id="calcProbeR" value="4.0" step="0.5" min="0.1" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 font-mono text-purple-300 focus:outline-none focus:border-purple-400" oninput="solveEFieldCalc()" />
+                </div>
+                <div>
+                  <label class="text-slate-300 font-medium block mb-1">Core Radius $R_0$ (cm):</label>
+                  <input type="number" id="calcCoreR" value="6.0" step="0.5" min="0.1" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 font-mono text-purple-300 focus:outline-none focus:border-purple-400" oninput="solveEFieldCalc()" />
+                </div>
+                <div class="col-span-2">
+                  <label class="text-slate-300 font-medium block mb-1">Field Rate of Change $\frac{dB}{dt}$ (T/s):</label>
+                  <input type="number" id="calcDbDt" value="3.5" step="0.5" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 font-mono text-purple-300 focus:outline-none focus:border-purple-400" oninput="solveEFieldCalc()" />
+                </div>
+              </div>
+
+              <!-- Computed E-Field Results -->
+              <div class="grid grid-cols-2 gap-2 pt-2 text-xs font-mono">
+                <div class="p-2.5 rounded-lg bg-slate-900/90 border border-slate-800">
+                  <div class="text-[10px] text-slate-400">REGION OF OBSERVATION</div>
+                  <div id="calcResRegion" class="text-sm font-bold text-emerald-400">Inside Core ($r \le R_0$)</div>
+                </div>
+                <div class="p-2.5 rounded-lg bg-slate-900/90 border border-slate-800">
+                  <div class="text-[10px] text-slate-400">ELECTRIC FIELD MAGNITUDE ($E$)</div>
+                  <div id="calcResE" class="text-sm font-bold text-purple-300">0.0700 V/m</div>
+                </div>
+                <div class="p-2.5 rounded-lg bg-slate-900/90 border border-slate-800">
+                  <div class="text-[10px] text-slate-400">FORCE ON ELECTRON ($F = eE$)</div>
+                  <div id="calcResFe" class="text-sm font-bold text-amber-300">1.12 &times; 10⁻²⁰ N</div>
+                </div>
+                <div class="p-2.5 rounded-lg bg-slate-900/90 border border-slate-800">
+                  <div class="text-[10px] text-slate-400">INDUCED EMF PER LOOP</div>
+                  <div id="calcResLoopEmf" class="text-sm font-bold text-cyan-300">0.0176 V</div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================================= -->
+      <!-- SECTION 8: EXAM PRACTICE & INTERACTIVE QUIZ -->
+      <!-- ========================================================================= -->
+      <section id="section-quiz" class="hidden space-y-6">
+        <div class="glass-panel rounded-2xl p-6 border border-teal-500/20 space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <div class="inline-flex items-center gap-1.5 text-xs font-mono text-teal-400 bg-teal-950/60 px-2.5 py-0.5 rounded border border-teal-800/40">
+                <i data-lucide="check-circle" class="w-3.5 h-3.5"></i> B.Sc. PHYSICS EXAM PREPARATION
+              </div>
+              <h2 class="text-2xl font-bold text-white mt-1">Interactive Conceptual & Numerical Quiz</h2>
+              <p class="text-xs text-slate-400">Test your mastery of Faraday's Law, Lenz's Law, Motional EMF, and Non-conservative fields.</p>
+            </div>
+            
+            <!-- Score Badge -->
+            <div class="px-4 py-2 rounded-xl bg-slate-900/90 border border-teal-500/40 flex items-center gap-3 font-mono">
+              <span class="text-xs text-slate-400">Your Score:</span>
+              <span id="quizScoreDisplay" class="text-lg font-bold text-teal-300">0 / 4</span>
+              <button onclick="resetQuiz()" class="text-xs text-slate-400 hover:text-white underline ml-2">Reset</button>
+            </div>
+          </div>
+
+          <!-- Quiz Questions Container -->
+          <div class="space-y-4">
+            
+            <!-- Question 1 -->
+            <div class="glass-card rounded-xl p-5 border border-slate-800 space-y-3" id="q-card-1">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-mono text-teal-400 font-bold">QUESTION 1 • LENZ'S LAW</span>
+                <span id="q-badge-1" class="text-slate-500 text-[11px] font-mono">Unanswered</span>
+              </div>
+              <p class="text-sm text-slate-200 font-medium">
+                A bar magnet is dropped vertically through a horizontal copper ring with its North pole pointing downward. As the magnet approaches the ring from above, what is the direction of the induced current when viewed from above?
+              </p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                <button onclick="answerQuiz(1, 'A')" class="q-opt-1 p-3 rounded-lg bg-slate-900 border border-slate-700 hover:border-teal-400 text-slate-300 text-left transition-colors">
+                  A) Clockwise (CW)
+                </button>
+                <button onclick="answerQuiz(1, 'B')" class="q-opt-1 p-3 rounded-lg bg-slate-900 border border-slate-700 hover:border-teal-400 text-slate-300 text-left transition-colors">
+                  B) Counter-clockwise (CCW)
+                </button>
+                <button onclick="answerQuiz(1, 'C')" class="q-opt-1 p-3 rounded-lg bg-slate-900 border border-slate-700 hover:border-teal-400 text-slate-300 text-left transition-colors">
+                  C) Zero current until it passes the center
+                </button>
+                <button onclick="answerQuiz(1, 'D')" class="q-opt-1 p-3 rounded-lg bg-slate-900 border border-slate-700 hover:border-teal-400 text-slate-300 text-left transition-colors">
+                  D) Alternating back and forth
+                </button>
+              </div>
+              <div id="q-feedback-1" class="hidden p-3 rounded-lg text-xs leading-relaxed"></div>
+            </div>
+
+            <!-- Question 2 -->
+            <div class="glass-card rounded-xl p-5 border border-slate-800 space-y-3" id="q-card-2">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-mono text-teal-400 font-bold">QUESTION 2 • MOTIONAL EMF</span>
+                <span id="q-badge-2" class="text-slate-500 text-[11px] font-mono">Unanswered</span>
+              </div>
+              <p class="text-sm text-slate-200 font-medium">
+                A metallic rod of length $l = 0.5\text{ m}$ moves with speed $v = 4\text{ m/s}$ perpendicular to a uniform magnetic field $B = 2\text{ T}$ on rails with resistance $R = 2\,\Omega$. What is the mechanical power required to maintain this motion?
+              </p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                <button onclick="answerQuiz(2, 'A')" class="q-opt-2 p-3 rounded-lg bg-slate-900 border border-slate-700 hover:border-teal-400 text-slate-300 text-left transition-colors">
+                  A) $2\text{ Watts}$
+                </button>
+                <button onclick="answerQuiz(2, 'B')" class="q-opt-2 p-3 rounded-lg bg-slate-900 border border-slate-700 hover:border-teal-400 text-slate-300 text-left transition-colors">
+                  B) $8\text{ Watts}$
+                </button>
+                <button onclick="answerQuiz(2, 'C')" class="q-opt-2 p-3 rounded-lg bg-slate-900 border border-slate-700 hover:border-teal-400 text-slate-300 text-left transition-colors">
+                  C) $16\text{ Watts}$
+                </button>
+                <button onclick="answerQuiz(2, 'D')" class="q-opt-2 p-3 rounded-lg bg-slate-900 border border-slate-700 hover:border-teal-400 text-slate-300 text-left transition-colors">
+                  D) $32\text{ Watts}$
+                </button>
+              </div>
+              <div id="q-feedback-2" class="hidden p-3 rounded-lg text-xs leading-relaxed"></div>
+            </div>
+
+            <!-- Question 3 -->
+            <div class="glass-card rounded-xl p-5 border border-slate-800 space-y-3" id="q-card-3">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-mono text-teal-400 font-bold">QUESTION 3 • VECTOR CALCULUS</span>
+                <span id="q-badge-3" class="text-slate-500 text-[11px] font-mono">Unanswered</span>
+              </div>
+              <p class="text-sm text-slate-200 font-medium">
+                Which of the following equations represents the differential form of Faraday's Law of Electromagnetic Induction?
+              </p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-mono">
+                <button onclick="answerQuiz(3, 'A')" class="q-opt-3 p-3 rounded-lg bg-slate-900 border border-slate-700 hover:border-teal-400 text-slate-300 text-left transition-colors">
+                  A) $\nabla \cdot \mathbf{E} = \frac{\rho}{\varepsilon_0}$
+                </button>
+                <button onclick="answerQuiz(3, 'B')" class="q-opt-3 p-3 rounded-lg bg-slate-900 border border-slate-700 hover:border-teal-400 text-slate-300 text-left transition-colors">
+                  B) $\nabla \times \mathbf{E} = -\frac{\partial \mathbf{B}}{\partial t}$
+                </button>
+                <button onclick="answerQuiz(3, 'C')" class="q-opt-3 p-3 rounded-lg bg-slate-900 border border-slate-700 hover:border-teal-400 text-slate-300 text-left transition-colors">
+                  C) $\nabla \times \mathbf{B} = \mu_0 \mathbf{J}$
+                </button>
+                <button onclick="answerQuiz(3, 'D')" class="q-opt-3 p-3 rounded-lg bg-slate-900 border border-slate-700 hover:border-teal-400 text-slate-300 text-left transition-colors">
+                  D) $\nabla \cdot \mathbf{B} = 0$
+                </button>
+              </div>
+              <div id="q-feedback-3" class="hidden p-3 rounded-lg text-xs leading-relaxed"></div>
+            </div>
+
+            <!-- Question 4 -->
+            <div class="glass-card rounded-xl p-5 border border-slate-800 space-y-3" id="q-card-4">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-mono text-teal-400 font-bold">QUESTION 4 • NON-CONSERVATIVE FIELDS</span>
+                <span id="q-badge-4" class="text-slate-500 text-[11px] font-mono">Unanswered</span>
+              </div>
+              <p class="text-sm text-slate-200 font-medium">
+                Why is the electric field induced by a time-varying magnetic field termed "non-conservative"?
+              </p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                <button onclick="answerQuiz(4, 'A')" class="q-opt-4 p-3 rounded-lg bg-slate-900 border border-slate-700 hover:border-teal-400 text-slate-300 text-left transition-colors">
+                  A) Because it exerts no force on stationary charges
+                </button>
+                <button onclick="answerQuiz(4, 'B')" class="q-opt-4 p-3 rounded-lg bg-slate-900 border border-slate-700 hover:border-teal-400 text-slate-300 text-left transition-colors">
+                  B) Because $\oint \mathbf{E}\cdot d\mathbf{r} \neq 0$, so work done around a closed path is non-zero
+                </button>
+                <button onclick="answerQuiz(4, 'C')" class="q-opt-4 p-3 rounded-lg bg-slate-900 border border-slate-700 hover:border-teal-400 text-slate-300 text-left transition-colors">
+                  C) Because it violates the conservation of energy
+                </button>
+                <button onclick="answerQuiz(4, 'D')" class="q-opt-4 p-3 rounded-lg bg-slate-900 border border-slate-700 hover:border-teal-400 text-slate-300 text-left transition-colors">
+                  D) Because its field lines always begin and end on static charges
+                </button>
+              </div>
+              <div id="q-feedback-4" class="hidden p-3 rounded-lg text-xs leading-relaxed"></div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- JAVASCRIPT APPLICATION LOGIC & THREE.JS ENGINES -->
+  <!-- ========================================================================= -->
+  <script>
+    // =========================================================================
+    // GLOBAL STATE & NAVIGATION
+    // =========================================================================
+    let currentTab = 'overview';
+    let isAudioEnabled = true;
+    let audioCtx = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContext();
+      }
+    }
+
+    function playTone(freq, type = 'sine', duration = 0.1, gainVal = 0.05) {
+      if (!isAudioEnabled) return;
+      try {
+        initAudio();
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {
+        console.warn(e);
+      }
+    }
+
+    function toggleAudio() {
+      isAudioEnabled = !isAudioEnabled;
+      const icon = document.getElementById('soundIcon');
+      const text = document.getElementById('soundText');
+      if (isAudioEnabled) {
+        icon.setAttribute('data-lucide', 'volume-2');
+        text.innerText = 'Audio: ON';
+        playTone(520, 'sine', 0.1, 0.08);
+      } else {
+        icon.setAttribute('data-lucide', 'volume-x');
+        text.innerText = 'Audio: OFF';
+      }
+      lucide.createIcons();
+    }
+
+    function toggleFullScreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        if (document.exitFullscreen) {
+          document.exitFullscreen();
+        }
+      }
+    }
+
+    function switchTab(tabId) {
+      currentTab = tabId;
+      playTone(440, 'triangle', 0.05, 0.03);
+
+      // Hide all sections
+      const sections = ['overview', 'sim-magnet', 'sim-rail', 'sim-circular-e', 'sim-eddy', 'derivations', 'calculator', 'quiz'];
+      sections.forEach(sec => {
+        const el = document.getElementById('section-' + sec);
+        if (el) el.classList.add('hidden');
+        const btn = document.getElementById('tab-' + sec);
+        if (btn) btn.classList.remove('active');
+      });
+
+      // Show selected
+      const targetSec = document.getElementById('section-' + tabId);
+      if (targetSec) targetSec.classList.remove('hidden');
+      const targetBtn = document.getElementById('tab-' + tabId);
+      if (targetBtn) targetBtn.classList.add('active');
+
+      // Trigger Three.js render / resize
+      setTimeout(() => {
+        if (tabId === 'sim-magnet') onMagnetResize();
+        if (tabId === 'sim-rail') onRailResize();
+        if (tabId === 'sim-circular-e') onCircularEResize();
+        if (tabId === 'sim-eddy') onEddyResize();
+        if (window.MathJax && window.MathJax.typesetPromise) {
+          window.MathJax.typesetPromise();
+        }
+      }, 50);
+    }
+
+    function toggleAccordion(id) {
+      const content = document.getElementById('content-' + id);
+      const icon = document.getElementById('icon-' + id);
+      if (!content) return;
+      if (content.classList.contains('hidden')) {
+        content.classList.remove('hidden');
+        icon.style.transform = 'rotate(180deg)';
+      } else {
+        content.classList.add('hidden');
+        icon.style.transform = 'rotate(0deg)';
+      }
+      if (window.MathJax && window.MathJax.typesetPromise) {
+        window.MathJax.typesetPromise();
+      }
+    }
+
+    function resetCurrentSimulation() {
+      if (currentTab === 'sim-magnet') {
+        magnetState.posX = -8;
+        magnetState.vel = 0;
+        magnetState.isOscillating = false;
+        document.getElementById('sliderMagnetPos').value = -8;
+        document.getElementById('sliderMagnetVel').value = 0;
+        document.getElementById('magnetOscillateBtn').classList.remove('bg-rose-600');
+        document.getElementById('magnetOscillateBtn').classList.add('bg-purple-600');
+      } else if (currentTab === 'sim-rail') {
+        railState.posX = 0;
+        railState.vel = 2.5;
+        railState.isMoving = true;
+        document.getElementById('railSliderVel').value = 2.5;
+      } else if (currentTab === 'sim-circular-e') {
+        eFieldState.dbDt = 2.0;
+        eFieldState.probeR = 3.5;
+        document.getElementById('sliderDbDt').value = 2.0;
+        document.getElementById('sliderProbeR').value = 3.5;
+      } else if (currentTab === 'sim-eddy') {
+        releaseEddyPendulum();
+      }
+      playTone(330, 'sine', 0.1);
+    }
+
+    // =========================================================================
+    // 1. THREE.JS SIMULATION A: BAR MAGNET & CONDUCTING LOOP
+    // =========================================================================
+    let magnetScene, magnetCamera, magnetRenderer, magnetControls;
+    let magnetMesh, loopMesh, fluxLinesGroup, currentArrowsGroup;
+    let magnetChart;
+    const magnetChartData = {
+      labels: [],
+      emfData: [],
+      fluxData: []
+    };
+
+    const magnetState = {
+      posX: -8, // cm
+      vel: 0,   // cm/s
+      turns: 5,
+      b0: 1.2,  // Tesla
+      northFacingLeft: false, // if true, S is on right, N is on left. Default: N is right (facing loop)
+      isOscillating: false,
+      oscTime: 0,
+      loopRadius: 3.5 // cm
+    };
+
+    function initMagnetSimulation() {
+      const container = document.getElementById('magnetCanvasContainer');
+      if (!container) return;
+
+      magnetScene = new THREE.Scene();
+      magnetScene.background = new THREE.Color(0x060a17);
+
+      magnetCamera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
+      magnetCamera.position.set(0, 7, 22);
+
+      magnetRenderer = new THREE.WebGLRenderer({ antialias: true });
+      magnetRenderer.setSize(container.clientWidth, container.clientHeight);
+      magnetRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.appendChild(magnetRenderer.domElement);
+
+      magnetControls = new THREE.OrbitControls(magnetCamera, magnetRenderer.domElement);
+      magnetControls.enableDamping = true;
+      magnetControls.dampingFactor = 0.05;
+      magnetControls.maxPolarAngle = Math.PI / 2 + 0.1;
+
+      // Lights
+      const ambLight = new THREE.AmbientLight(0xffffff, 0.7);
+      magnetScene.add(ambLight);
+      const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+      dirLight.position.set(10, 20, 15);
+      magnetScene.add(dirLight);
+
+      // Grid helper
+      const grid = new THREE.GridHelper(40, 40, 0x1e293b, 0x0f172a);
+      grid.position.y = -5;
+      magnetScene.add(grid);
+
+      // Create 3D Conducting Loop
+      createConductingLoop();
+
+      // Create 3D Bar Magnet
+      createBarMagnet();
+
+      // Create Flux Lines Group
+      fluxLinesGroup = new THREE.Group();
+      magnetScene.add(fluxLinesGroup);
+
+      // Create Current Arrows Group
+      currentArrowsGroup = new THREE.Group();
+      magnetScene.add(currentArrowsGroup);
+
+      // Setup Chart.js
+      initMagnetChart();
+
+      // Animate Loop
+      animateMagnet();
+    }
+
+    function createConductingLoop() {
+      const loopGroup = new THREE.Group();
+
+      // Torus geometry for copper coil
+      const torusGeo = new THREE.TorusGeometry(magnetState.loopRadius, 0.16, 24, 64);
+      const copperMat = new THREE.MeshStandardMaterial({
+        color: 0xd97706,
+        roughness: 0.3,
+        metalness: 0.85,
+        emissive: 0x78350f,
+        emissiveIntensity: 0.2
+      });
+      loopMesh = new THREE.Mesh(torusGeo, copperMat);
+      loopMesh.rotation.y = Math.PI / 2;
+      loopGroup.add(loopMesh);
+
+      // Loop Stand / Base
+      const standGeo = new THREE.CylinderGeometry(0.12, 0.12, 5, 16);
+      const standMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.5, roughness: 0.5 });
+      const stand = new THREE.Mesh(standGeo, standMat);
+      stand.position.y = -2.5;
+      loopGroup.add(stand);
+
+      const baseGeo = new THREE.CylinderGeometry(1.8, 2.0, 0.4, 32);
+      const base = new THREE.Mesh(baseGeo, standMat);
+      base.position.y = -5;
+      loopGroup.add(base);
+
+      // Leads connecting to Galvanometer
+      const wireMat = new THREE.MeshStandardMaterial({ color: 0xef4444, metalness: 0.3, roughness: 0.7 });
+      const wireGeo = new THREE.CylinderGeometry(0.05, 0.05, 4, 8);
+      const wire1 = new THREE.Mesh(wireGeo, wireMat);
+      wire1.position.set(0, -3, 0.3);
+      loopGroup.add(wire1);
+
+      magnetScene.add(loopGroup);
+    }
+
+    function createBarMagnet() {
+      magnetMesh = new THREE.Group();
+
+      // North Pole (Red)
+      const northGeo = new THREE.BoxGeometry(3.5, 1.4, 1.4);
+      const northMat = new THREE.MeshStandardMaterial({
+        color: 0xef4444, // Red
+        roughness: 0.3,
+        metalness: 0.2,
+        emissive: 0xb91c1c,
+        emissiveIntensity: 0.3
+      });
+      const northPole = new THREE.Mesh(northGeo, northMat);
+      northPole.position.x = 1.75;
+      northPole.name = 'northPole';
+      magnetMesh.add(northPole);
+
+      // South Pole (Blue/Cyan)
+      const southGeo = new THREE.BoxGeometry(3.5, 1.4, 1.4);
+      const southMat = new THREE.MeshStandardMaterial({
+        color: 0x3b82f6, // Blue
+        roughness: 0.3,
+        metalness: 0.2,
+        emissive: 0x1d4ed8,
+        emissiveIntensity: 0.3
+      });
+      const southPole = new THREE.Mesh(southGeo, southMat);
+      southPole.position.x = -1.75;
+      southPole.name = 'southPole';
+      magnetMesh.add(southPole);
+
+      // Pole Letters Text Sprites
+      magnetMesh.position.x = magnetState.posX;
+      magnetScene.add(magnetMesh);
+    }
+
+    function initMagnetChart() {
+      const ctx = document.getElementById('magnetWaveformChart');
+      if (!ctx) return;
+      magnetChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: Array(30).fill(''),
+          datasets: [
+            {
+              label: 'Induced EMF (mV)',
+              data: Array(30).fill(0),
+              borderColor: '#c084fc',
+              backgroundColor: 'rgba(192, 132, 252, 0.1)',
+              borderWidth: 2,
+              pointRadius: 0,
+              tension: 0.3,
+              yAxisID: 'y'
+            },
+            {
+              label: 'Flux (mWb)',
+              data: Array(30).fill(0),
+              borderColor: '#00f2fe',
+              backgroundColor: 'transparent',
+              borderWidth: 1.5,
+              borderDash: [3, 3],
+              pointRadius: 0,
+              tension: 0.3,
+              yAxisID: 'y1'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false,
+          scales: {
+            x: { display: false },
+            y: {
+              type: 'linear',
+              display: true,
+              position: 'left',
+              grid: { color: 'rgba(255,255,255,0.05)' },
+              ticks: { color: '#c084fc', font: { size: 9 } }
+            },
+            y1: {
+              type: 'linear',
+              display: true,
+              position: 'right',
+              grid: { drawOnChartArea: false },
+              ticks: { color: '#00f2fe', font: { size: 9 } }
+            }
+          },
+          plugins: {
+            legend: {
+              labels: { boxWidth: 10, color: '#94a3b8', font: { size: 10 } }
+            }
+          }
+        }
+      });
+    }
+
+    function updateMagnetPhysics(dt) {
+      // If oscillating
+      if (magnetState.isOscillating) {
+        magnetState.oscTime += dt * 3.5;
+        const prevX = magnetState.posX;
+        magnetState.posX = -10 * Math.sin(magnetState.oscTime);
+        magnetState.vel = (magnetState.posX - prevX) / dt;
+        document.getElementById('sliderMagnetPos').value = magnetState.posX.toFixed(1);
+        document.getElementById('sliderMagnetVel').value = magnetState.vel.toFixed(1);
+      }
+
+      magnetMesh.position.x = magnetState.posX;
+
+      // Distance from loop center
+      const x = magnetState.posX; // cm
+      const a = magnetState.loopRadius; // cm
+      const N = magnetState.turns;
+      const B0 = magnetState.b0;
+
+      // Magnetic Flux through circular loop (dipole approximation)
+      // Phi = B0 * pi * a^2 / (1 + (x/a)^2)^(1.5)
+      const distRatioSq = (x * x) / (a * a);
+      const flux = (B0 * Math.PI * (a * a * 0.0001) / Math.pow(1 + distRatioSq, 1.5)) * 1000; // in mWb
+
+      // dPhi/dt = (dPhi/dx) * (dx/dt)
+      // dPhi/dx = -3 * x * B0 * pi * a^2 / (a^2 * (1 + (x/a)^2)^2.5)
+      const dPhiDx = (-3 * x * (B0 * Math.PI * (a * a * 0.0001))) / (a * a * Math.pow(1 + distRatioSq, 2.5));
+      const vMetersPerSec = (magnetState.vel * 0.01);
+      const dPhiDt = dPhiDx * vMetersPerSec; // Wb/s = Volts
+      const emf = -N * dPhiDt * 1000; // in mV
+
+      // Update HUD Values
+      document.getElementById('hudMagnetPos').innerText = `${x.toFixed(2)} cm`;
+      document.getElementById('hudMagnetVel').innerText = `${magnetState.vel.toFixed(2)} cm/s`;
+      document.getElementById('hudFluxVal').innerText = `${flux.toFixed(3)} mWb`;
+      document.getElementById('hudEmfVal').innerText = `${emf.toFixed(3)} mV`;
+
+      // Update Galvanometer Needle (-45 to +45 deg)
+      const maxEmf = 15;
+      const needleAngle = Math.max(-50, Math.min(50, (emf / maxEmf) * 45));
+      const galvanoNeedle = document.getElementById('galvanoNeedle');
+      if (galvanoNeedle) {
+        galvanoNeedle.style.transform = `translateX(-50%) rotate(${needleAngle}deg)`;
+      }
+
+      // Update Lenz Law status text
+      const lenzText = document.getElementById('lenzFaceText');
+      const dirText = document.getElementById('hudCurrentDirection');
+      if (Math.abs(magnetState.vel) < 0.1) {
+        lenzText.innerText = "NO INDUCTION (v = 0)";
+        lenzText.className = "text-slate-400 font-bold";
+        dirText.innerText = "Zero Current";
+      } else if (emf > 0.05) {
+        lenzText.innerText = "OPPOSING POLE (Lenz's Law)";
+        lenzText.className = "text-purple-300 font-bold";
+        dirText.innerText = "Counter-Clockwise (CCW) ↺";
+      } else {
+        lenzText.innerText = "ATTRACTING POLE (Lenz's Law)";
+        lenzText.className = "text-rose-300 font-bold";
+        dirText.innerText = "Clockwise (CW) ↻";
+      }
+
+      // Update 3D Visual Flux lines density & Current Ring glow
+      updateVisualFluxLines(x);
+      updateLoopCurrentGlow(emf);
+
+      // Update Chart.js stream
+      if (magnetChart && Math.random() < 0.3) {
+        magnetChart.data.datasets[0].data.push(emf);
+        magnetChart.data.datasets[0].data.shift();
+        magnetChart.data.datasets[1].data.push(flux);
+        magnetChart.data.datasets[1].data.shift();
+        magnetChart.update();
+      }
+    }
+
+    function updateVisualFluxLines(posX) {
+      // Clear old flux lines
+      while (fluxLinesGroup.children.length > 0) {
+        const obj = fluxLinesGroup.children[0];
+        fluxLinesGroup.remove(obj);
+      }
+
+      const numLines = 8;
+      const fluxLineMat = new THREE.LineBasicMaterial({
+        color: 0x00f2fe,
+        transparent: true,
+        opacity: Math.max(0.2, Math.min(0.9, 1 - Math.abs(posX) / 20))
+      });
+
+      for (let i = 0; i < numLines; i++) {
+        const angle = (i / numLines) * Math.PI * 2;
+        const curvePoints = [];
+        for (let t = 0; t <= 1; t += 0.05) {
+          const px = posX + (t - 0.5) * 16;
+          const spread = (1 + Math.sin(t * Math.PI) * 1.8);
+          const py = Math.sin(angle) * spread * 2.2;
+          const pz = Math.cos(angle) * spread * 2.2;
+          curvePoints.push(new THREE.Vector3(px, py, pz));
+        }
+        const curveGeo = new THREE.BufferGeometry().setFromPoints(curvePoints);
+        const line = new THREE.Line(curveGeo, fluxLineMat);
+        fluxLinesGroup.add(line);
+      }
+    }
+
+    function updateLoopCurrentGlow(emf) {
+      if (!loopMesh) return;
+      const intensity = Math.min(1.5, Math.abs(emf) / 4);
+      if (Math.abs(emf) > 0.1) {
+        loopMesh.material.emissive.setHex(emf > 0 ? 0x00f2fe : 0xf43f5e);
+        loopMesh.material.emissiveIntensity = intensity;
+      } else {
+        loopMesh.material.emissive.setHex(0x78350f);
+        loopMesh.material.emissiveIntensity = 0.2;
+      }
+    }
+
+    let lastMagnetTime = 0;
+    function animateMagnet(time = 0) {
+      requestAnimationFrame(animateMagnet);
+      const dt = Math.min(0.05, (time - lastMagnetTime) * 0.001) || 0.016;
+      lastMagnetTime = time;
+
+      if (currentTab === 'sim-magnet') {
+        updateMagnetPhysics(dt);
+        magnetControls.update();
+        magnetRenderer.render(magnetScene, magnetCamera);
+      }
+    }
+
+    function onMagnetResize() {
+      const container = document.getElementById('magnetCanvasContainer');
+      if (!container || !magnetRenderer || !magnetCamera) return;
+      magnetCamera.aspect = container.clientWidth / container.clientHeight;
+      magnetCamera.updateProjectionMatrix();
+      magnetRenderer.setSize(container.clientWidth, container.clientHeight);
+    }
+
+    function onMagnetSliderMove(val) {
+      magnetState.isOscillating = false;
+      const prevX = magnetState.posX;
+      magnetState.posX = parseFloat(val);
+      magnetState.vel = (magnetState.posX - prevX) * 10;
+      document.getElementById('sliderPosVal').innerText = `${magnetState.posX.toFixed(1)} cm`;
+      document.getElementById('sliderVelVal').innerText = `${magnetState.vel.toFixed(1)} cm/s`;
+      playTone(200 + Math.abs(magnetState.vel) * 20, 'sine', 0.03, 0.02);
+    }
+
+    function onMagnetVelChange(val) {
+      magnetState.vel = parseFloat(val);
+      document.getElementById('sliderVelVal').innerText = `${magnetState.vel.toFixed(1)} cm/s`;
+    }
+
+    function onLoopTurnsChange(val) {
+      magnetState.turns = parseInt(val);
+      document.getElementById('sliderTurnsVal').innerText = `${val} turns`;
+    }
+
+    function onMagnetStrengthChange(val) {
+      magnetState.b0 = parseFloat(val);
+      document.getElementById('sliderB0Val').innerText = `${val} T`;
+    }
+
+    function toggleMagnetOscillation() {
+      magnetState.isOscillating = !magnetState.isOscillating;
+      const btn = document.getElementById('magnetOscillateBtn');
+      if (magnetState.isOscillating) {
+        btn.classList.remove('bg-purple-600');
+        btn.classList.add('bg-rose-600');
+        btn.innerHTML = `<i data-lucide="pause" class="w-3.5 h-3.5"></i> <span>Stop Oscillation</span>`;
+      } else {
+        btn.classList.remove('bg-rose-600');
+        btn.classList.add('bg-purple-600');
+        btn.innerHTML = `<i data-lucide="play" class="w-3.5 h-3.5"></i> <span>Auto-Oscillate</span>`;
+      }
+      lucide.createIcons();
+    }
+
+    function flipMagnetPolarity() {
+      magnetState.northFacingLeft = !magnetState.northFacingLeft;
+      magnetMesh.rotation.y += Math.PI;
+      playTone(580, 'triangle', 0.08);
+    }
+
+    function pulsePushMagnet(dir) {
+      magnetState.isOscillating = false;
+      magnetState.vel = dir * 12;
+      document.getElementById('sliderMagnetVel').value = magnetState.vel;
+      playTone(dir > 0 ? 520 : 340, 'sine', 0.1);
+      setTimeout(() => {
+        magnetState.vel = 0;
+        document.getElementById('sliderMagnetVel').value = 0;
+      }, 600);
+    }
+
+    // =========================================================================
+    // 2. THREE.JS SIMULATION B: MOTIONAL EMF & SLIDING RAIL SYSTEM
+    // =========================================================================
+    let railScene, railCamera, railRenderer, railControls;
+    let slidingBarMesh, railGroup, fieldArrowsGroup;
+    let railPowerChart;
+
+    const railState = {
+      posX: 0,      // m
+      vel: 2.5,     // m/s
+      bField: 1.5,  // Tesla
+      length: 0.8,  // m
+      resistance: 4.0, // Ohms
+      isMoving: true,
+      fieldIntoPage: true,
+      railMinX: -4,
+      railMaxX: 4
+    };
+
+    function initRailSimulation() {
+      const container = document.getElementById('railCanvasContainer');
+      if (!container) return;
+
+      railScene = new THREE.Scene();
+      railScene.background = new THREE.Color(0x050914);
+
+      railCamera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
+      railCamera.position.set(0, 12, 16);
+
+      railRenderer = new THREE.WebGLRenderer({ antialias: true });
+      railRenderer.setSize(container.clientWidth, container.clientHeight);
+      railRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.appendChild(railRenderer.domElement);
+
+      railControls = new THREE.OrbitControls(railCamera, railRenderer.domElement);
+      railControls.enableDamping = true;
+      railControls.dampingFactor = 0.05;
+
+      // Lights
+      const ambLight = new THREE.AmbientLight(0xffffff, 0.8);
+      railScene.add(ambLight);
+      const dirLight = new THREE.DirectionalLight(0xffffff, 1.0);
+      dirLight.position.set(5, 15, 10);
+      railScene.add(dirLight);
+
+      // Ground grid
+      const grid = new THREE.GridHelper(30, 30, 0x1e293b, 0x0f172a);
+      grid.position.y = -2;
+      railScene.add(grid);
+
+      // Build U-Rails & Load Resistor
+      createRailsAndResistor();
+
+      // Build Sliding Conductor Bar
+      createSlidingBar();
+
+      // Build 3D B-Field Vector Grid
+      fieldArrowsGroup = new THREE.Group();
+      railScene.add(fieldArrowsGroup);
+      rebuildRailFieldVectors();
+
+      // Setup Power Chart
+      initRailPowerChart();
+
+      // Animate
+      animateRail();
+    }
+
+    function createRailsAndResistor() {
+      railGroup = new THREE.Group();
+      const railMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.8, roughness: 0.3 });
+
+      const w = railState.length * 6; // visual scaling
+      const railLength = 16;
+
+      // Top Rail
+      const topRailGeo = new THREE.BoxGeometry(railLength, 0.25, 0.4);
+      const topRail = new THREE.Mesh(topRailGeo, railMat);
+      topRail.position.set(0, 0, -w / 2);
+      railGroup.add(topRail);
+
+      // Bottom Rail
+      const bottomRail = new THREE.Mesh(topRailGeo, railMat);
+      bottomRail.position.set(0, 0, w / 2);
+      railGroup.add(bottomRail);
+
+      // Left connecting rail with Resistor / Bulb
+      const leftRailGeo = new THREE.BoxGeometry(0.4, 0.25, w);
+      const leftRail = new THREE.Mesh(leftRailGeo, railMat);
+      leftRail.position.set(-railLength / 2, 0, 0);
+      railGroup.add(leftRail);
+
+      // Resistor Box / Glowing Bulb on left rail
+      const resGeo = new THREE.CylinderGeometry(0.6, 0.6, 1.5, 16);
+      const resMat = new THREE.MeshStandardMaterial({
+        color: 0x10b981,
+        emissive: 0x059669,
+        emissiveIntensity: 0.8,
+        metalness: 0.5
+      });
+      const resistorMesh = new THREE.Mesh(resGeo, resMat);
+      resistorMesh.rotation.z = Math.PI / 2;
+      resistorMesh.position.set(-railLength / 2, 0.5, 0);
+      resistorMesh.name = 'loadResistor';
+      railGroup.add(resistorMesh);
+
+      railScene.add(railGroup);
+    }
+
+    function createSlidingBar() {
+      slidingBarMesh = new THREE.Group();
+      const w = railState.length * 6;
+
+      const barGeo = new THREE.BoxGeometry(0.6, 0.6, w + 0.8);
+      const barMat = new THREE.MeshStandardMaterial({
+        color: 0x00f2fe,
+        metalness: 0.9,
+        roughness: 0.2,
+        emissive: 0x0284c7,
+        emissiveIntensity: 0.5
+      });
+      const bar = new THREE.Mesh(barGeo, barMat);
+      slidingBarMesh.add(bar);
+
+      // Force Vector Arrows attached to Bar (F_app vs F_B)
+      const forceArrowApp = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), 2.5, 0xf43f5e);
+      forceArrowApp.name = 'arrowFapp';
+      slidingBarMesh.add(forceArrowApp);
+
+      const forceArrowB = new THREE.ArrowHelper(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 1, 0), 2.5, 0xf59e0b);
+      forceArrowB.name = 'arrowFB';
+      slidingBarMesh.add(forceArrowB);
+
+      railScene.add(slidingBarMesh);
+    }
+
+    function rebuildRailFieldVectors() {
+      while (fieldArrowsGroup.children.length > 0) {
+        fieldArrowsGroup.remove(fieldArrowsGroup.children[0]);
+      }
+
+      const dir = railState.fieldIntoPage ? new THREE.Vector3(0, -1, 0) : new THREE.Vector3(0, 1, 0);
+      const startY = railState.fieldIntoPage ? 3 : -1;
+      const arrowColor = 0x38bdf8;
+
+      for (let x = -6; x <= 6; x += 2) {
+        for (let z = -3; z <= 3; z += 1.5) {
+          const arrow = new THREE.ArrowHelper(dir, new THREE.Vector3(x, startY, z), 2, arrowColor, 0.4, 0.3);
+          fieldArrowsGroup.add(arrow);
+        }
+      }
+    }
+
+    function initRailPowerChart() {
+      const ctx = document.getElementById('railPowerChart');
+      if (!ctx) return;
+
+      const vPoints = [];
+      const pPoints = [];
+      for (let v = 0; v <= 8; v += 0.5) {
+        vPoints.push(v.toFixed(1));
+        const P = (Math.pow(railState.bField * railState.length * v, 2) / railState.resistance);
+        pPoints.push(P.toFixed(2));
+      }
+
+      railPowerChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: vPoints,
+          datasets: [{
+            label: 'Power P (Watts)',
+            data: pPoints,
+            borderColor: '#10b981',
+            backgroundColor: 'rgba(16, 185, 129, 0.15)',
+            fill: true,
+            borderWidth: 2,
+            tension: 0.4,
+            pointRadius: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false,
+          scales: {
+            x: {
+              title: { display: true, text: 'Velocity v (m/s)', color: '#94a3b8', font: { size: 9 } },
+              ticks: { color: '#94a3b8', font: { size: 9 } },
+              grid: { color: 'rgba(255,255,255,0.05)' }
+            },
+            y: {
+              title: { display: true, text: 'Power (W)', color: '#10b981', font: { size: 9 } },
+              ticks: { color: '#10b981', font: { size: 9 } },
+              grid: { color: 'rgba(255,255,255,0.05)' }
+            }
+          },
+          plugins: {
+            legend: { display: false }
+          }
+        }
+      });
+    }
+
+    function updateRailPhysics(dt) {
+      if (railState.isMoving) {
+        railState.posX += railState.vel * dt;
+        if (railState.posX > railState.railMaxX) {
+          railState.posX = railState.railMaxX;
+          railState.vel = -Math.abs(railState.vel);
+        } else if (railState.posX < railState.railMinX) {
+          railState.posX = railState.railMinX;
+          railState.vel = Math.abs(railState.vel);
+        }
+      }
+
+      if (slidingBarMesh) {
+        slidingBarMesh.position.x = railState.posX;
+      }
+
+      // Physics Equations:
+      const B = railState.bField;
+      const l = railState.length;
+      const v = Math.abs(railState.vel);
+      const R = railState.resistance;
+
+      const emf = B * l * v;
+      const current = emf / R;
+      const FB = current * l * B;
+      const Fapp = FB;
+      const Pmech = Fapp * v;
+      const Pdiss = current * current * R;
+
+      // Update HUDs
+      document.getElementById('railHudEmf').innerText = `${emf.toFixed(3)} V`;
+      document.getElementById('railHudCurrent').innerText = `${current.toFixed(3)} A`;
+      document.getElementById('railHudFb').innerText = `${FB.toFixed(3)} N`;
+      document.getElementById('railHudFapp').innerText = `${Fapp.toFixed(3)} N`;
+      document.getElementById('hudPMech').innerText = `${Pmech.toFixed(3)} W`;
+      document.getElementById('hudPDiss').innerText = `${Pdiss.toFixed(3)} W`;
+
+      // Update resistor glowing heat intensity
+      const res = railGroup ? railGroup.getObjectByName('loadResistor') : null;
+      if (res) {
+        res.material.emissiveIntensity = Math.min(3.0, 0.4 + Pdiss * 0.15);
+      }
+    }
+
+    let lastRailTime = 0;
+    function animateRail(time = 0) {
+      requestAnimationFrame(animateRail);
+      const dt = Math.min(0.05, (time - lastRailTime) * 0.001) || 0.016;
+      lastRailTime = time;
+
+      if (currentTab === 'sim-rail') {
+        updateRailPhysics(dt);
+        railControls.update();
+        railRenderer.render(railScene, railCamera);
+      }
+    }
+
+    function onRailResize() {
+      const container = document.getElementById('railCanvasContainer');
+      if (!container || !railRenderer || !railCamera) return;
+      railCamera.aspect = container.clientWidth / container.clientHeight;
+      railCamera.updateProjectionMatrix();
+      railRenderer.setSize(container.clientWidth, container.clientHeight);
+    }
+
+    function updateRailParameters() {
+      railState.vel = parseFloat(document.getElementById('railSliderVel').value);
+      railState.bField = parseFloat(document.getElementById('railSliderB').value);
+      railState.length = parseFloat(document.getElementById('railSliderL').value);
+      railState.resistance = parseFloat(document.getElementById('railSliderR').value);
+
+      document.getElementById('railSliderVelVal').innerText = `${railState.vel.toFixed(2)} m/s`;
+      document.getElementById('railSliderBVal').innerText = `${railState.bField.toFixed(2)} T`;
+      document.getElementById('railSliderLVal').innerText = `${railState.length.toFixed(2)} m`;
+      document.getElementById('railSliderRVal').innerText = `${railState.resistance.toFixed(2)} \u03A9`;
+
+      // Refresh Power Chart Curve
+      if (railPowerChart) {
+        const pPoints = [];
+        for (let v = 0; v <= 8; v += 0.5) {
+          const P = (Math.pow(railState.bField * railState.length * v, 2) / railState.resistance);
+          pPoints.push(P.toFixed(2));
+        }
+        railPowerChart.data.datasets[0].data = pPoints;
+        railPowerChart.update();
+      }
+
+      playTone(150 + railState.vel * 25, 'sine', 0.03, 0.02);
+    }
+
+    function toggleRailMotion() {
+      railState.isMoving = !railState.isMoving;
+      const text = document.getElementById('railMotionBtnText');
+      if (railState.isMoving) {
+        text.innerText = "Pause Motion";
+      } else {
+        text.innerText = "Continuous Motion";
+      }
+      playTone(400, 'sine', 0.05);
+    }
+
+    function toggleFieldDirection() {
+      railState.fieldIntoPage = !railState.fieldIntoPage;
+      const text = document.getElementById('fieldDirBtnText');
+      if (railState.fieldIntoPage) {
+        text.innerText = "Field: Into Page (\u2297)";
+      } else {
+        text.innerText = "Field: Out of Page (\u2299)";
+      }
+      rebuildRailFieldVectors();
+      playTone(600, 'triangle', 0.08);
+    }
+
+    function setRailPreset(type) {
+      if (type === 'high-b') {
+        document.getElementById('railSliderB').value = 3.5;
+        document.getElementById('railSliderR').value = 2.0;
+      } else if (type === 'low-r') {
+        document.getElementById('railSliderR').value = 0.5;
+        document.getElementById('railSliderVel').value = 4.0;
+      }
+      updateRailParameters();
+    }
+
+    // =========================================================================
+    // 3. THREE.JS SIMULATION C: INDUCED CIRCULAR ELECTRIC FIELD
+    // =========================================================================
+    let circularEScene, circularECamera, circularERenderer, circularEControls;
+    let eFieldCoreMesh, concentricRingsGroup, testChargesGroup;
+    let eFieldChart;
+
+    const eFieldState = {
+      dbDt: 2.0,      // T/s
+      coreR: 5.0,     // cm
+      probeR: 3.5,    // cm
+      isACWave: false,
+      acTime: 0,
+      chargeSign: 1,  // +1 or -1
+      charges: []
+    };
+
+    function initCircularESimulation() {
+      const container = document.getElementById('circularECanvasContainer');
+      if (!container) return;
+
+      circularEScene = new THREE.Scene();
+      circularEScene.background = new THREE.Color(0x060814);
+
+      circularECamera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
+      circularECamera.position.set(0, 18, 14);
+
+      circularERenderer = new THREE.WebGLRenderer({ antialias: true });
+      circularERenderer.setSize(container.clientWidth, container.clientHeight);
+      circularERenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.appendChild(circularERenderer.domElement);
+
+      circularEControls = new THREE.OrbitControls(circularECamera, circularERenderer.domElement);
+      circularEControls.enableDamping = true;
+
+      // Lights
+      const ambLight = new THREE.AmbientLight(0xffffff, 0.9);
+      circularEScene.add(ambLight);
+
+      // Core Solenoid Cylinder
+      createSolenoidCore();
+
+      // Vector Field Concentric Rings
+      concentricRingsGroup = new THREE.Group();
+      circularEScene.add(concentricRingsGroup);
+      rebuildEFieldVectors();
+
+      // Test Charges
+      testChargesGroup = new THREE.Group();
+      circularEScene.add(testChargesGroup);
+      spawnTestCharges();
+
+      // Chart
+      initEFieldProfileChart();
+
+      // Animate
+      animateCircularE();
+    }
+
+    function createSolenoidCore() {
+      const coreGeo = new THREE.CylinderGeometry(eFieldState.coreR, eFieldState.coreR, 1.2, 48);
+      const coreMat = new THREE.MeshStandardMaterial({
+        color: 0x1e1b4b,
+        transparent: true,
+        opacity: 0.6,
+        roughness: 0.3,
+        metalness: 0.7
+      });
+      eFieldCoreMesh = new THREE.Mesh(coreGeo, coreMat);
+      eFieldCoreMesh.position.y = -0.6;
+      circularEScene.add(eFieldCoreMesh);
+
+      // Core border outline
+      const borderGeo = new THREE.TorusGeometry(eFieldState.coreR, 0.08, 16, 64);
+      const borderMat = new THREE.MeshBasicMaterial({ color: 0x818cf8 });
+      const border = new THREE.Mesh(borderGeo, borderMat);
+      border.rotation.x = Math.PI / 2;
+      border.name = 'coreBorder';
+      circularEScene.add(border);
+    }
+
+    function rebuildEFieldVectors() {
+      while (concentricRingsGroup.children.length > 0) {
+        concentricRingsGroup.remove(concentricRingsGroup.children[0]);
+      }
+
+      const radii = [2, 3.5, 5, 6.5, 8, 10];
+      const dbDt = eFieldState.dbDt;
+      const R = eFieldState.coreR;
+
+      radii.forEach(r => {
+        // Calculate field magnitude at r
+        let E = 0;
+        if (r <= R) {
+          E = 0.5 * r * Math.abs(dbDt);
+        } else {
+          E = 0.5 * (R * R / r) * Math.abs(dbDt);
+        }
+
+        const numArrows = Math.floor(r * 2.5);
+        const ringColor = r <= R ? 0x00f2fe : 0xa855f7;
+
+        for (let i = 0; i < numArrows; i++) {
+          const theta = (i / numArrows) * Math.PI * 2;
+          const px = r * Math.cos(theta);
+          const pz = r * Math.sin(theta);
+
+          // Tangential direction
+          const dir = dbDt >= 0
+            ? new THREE.Vector3(-Math.sin(theta), 0, Math.cos(theta)) // CCW
+            : new THREE.Vector3(Math.sin(theta), 0, -Math.cos(theta)); // CW
+
+          const arrowLen = Math.max(0.4, Math.min(2.5, E * 0.4));
+          const arrow = new THREE.ArrowHelper(dir, new THREE.Vector3(px, 0.1, pz), arrowLen, ringColor, 0.3, 0.2);
+          concentricRingsGroup.add(arrow);
+        }
+      });
+    }
+
+    function spawnTestCharges() {
+      while (testChargesGroup.children.length > 0) {
+        testChargesGroup.remove(testChargesGroup.children[0]);
+      }
+      eFieldState.charges = [];
+
+      const colors = [0xf43f5e, 0x38bdf8, 0x10b981, 0xf59e0b];
+      for (let i = 0; i < 16; i++) {
+        const r = 1.5 + Math.random() * 8.5;
+        const angle = Math.random() * Math.PI * 2;
+        const geo = new THREE.SphereGeometry(0.25, 16, 16);
+        const mat = new THREE.MeshStandardMaterial({
+          color: eFieldState.chargeSign > 0 ? 0xf43f5e : 0x00f2fe,
+          emissive: eFieldState.chargeSign > 0 ? 0xbe123c : 0x0284c7,
+          emissiveIntensity: 0.8
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        testChargesGroup.add(mesh);
+
+        eFieldState.charges.push({
+          mesh,
+          r,
+          angle,
+          angularVel: 0
+        });
+      }
+      playTone(480, 'sine', 0.08);
+    }
+
+    function initEFieldProfileChart() {
+      const ctx = document.getElementById('eFieldProfileChart');
+      if (!ctx) return;
+
+      const rPoints = [];
+      const ePoints = [];
+      const R = eFieldState.coreR;
+      const rate = Math.abs(eFieldState.dbDt);
+
+      for (let r = 0.5; r <= 12; r += 0.5) {
+        rPoints.push(r.toFixed(1));
+        const val = r <= R ? (0.5 * r * rate * 0.01) : (0.5 * (R * R / r) * rate * 0.01);
+        ePoints.push(val.toFixed(4));
+      }
+
+      eFieldChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: rPoints,
+          datasets: [{
+            label: 'E(r) (V/m)',
+            data: ePoints,
+            borderColor: '#f59e0b',
+            backgroundColor: 'rgba(245, 158, 11, 0.15)',
+            fill: true,
+            borderWidth: 2,
+            tension: 0.2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false,
+          scales: {
+            x: {
+              title: { display: true, text: 'Radius r (cm)', color: '#94a3b8', font: { size: 9 } },
+              ticks: { color: '#94a3b8', font: { size: 9 } },
+              grid: { color: 'rgba(255,255,255,0.05)' }
+            },
+            y: {
+              title: { display: true, text: 'E (V/m)', color: '#f59e0b', font: { size: 9 } },
+              ticks: { color: '#f59e0b', font: { size: 9 } },
+              grid: { color: 'rgba(255,255,255,0.05)' }
+            }
+          },
+          plugins: { legend: { display: false } }
+        }
+      });
+    }
+
+    function updateCircularEPhysics(dt) {
+      if (eFieldState.isACWave) {
+        eFieldState.acTime += dt * 3;
+        eFieldState.dbDt = 4.0 * Math.cos(eFieldState.acTime);
+        document.getElementById('sliderDbDt').value = eFieldState.dbDt.toFixed(1);
+        rebuildEFieldVectors();
+      }
+
+      const dbDt = eFieldState.dbDt;
+      const R = eFieldState.coreR;
+      const probeR = eFieldState.probeR;
+
+      // Calculate E at probe
+      const rMeters = probeR * 0.01;
+      const RMeters = R * 0.01;
+      let E_probe = 0;
+      if (probeR <= R) {
+        E_probe = 0.5 * rMeters * Math.abs(dbDt);
+      } else {
+        E_probe = 0.5 * (RMeters * RMeters / rMeters) * Math.abs(dbDt);
+      }
+
+      const closedEmf = 2 * Math.PI * rMeters * E_probe;
+
+      // Update HUDs
+      document.getElementById('hudDbDtVal').innerText = `${dbDt >= 0 ? '+' : ''}${dbDt.toFixed(2)} T/s`;
+      document.getElementById('hudProbeRadius').innerText = `${probeR.toFixed(2)} cm`;
+      document.getElementById('hudRegionLabel').innerText = probeR <= R ? "Inside Core (Linear)" : "Outside Core (1/r)";
+      document.getElementById('hudEFieldMag').innerText = `${E_probe.toFixed(4)} V/m`;
+      document.getElementById('hudLineIntegralVal').innerText = `${closedEmf.toFixed(4)} V (\u2260 0)`;
+
+      // Animate Test Charges in circular paths
+      eFieldState.charges.forEach(ch => {
+        const localR = ch.r * 0.01;
+        let localE = ch.r <= R ? (0.5 * localR * dbDt) : (0.5 * (RMeters * RMeters / localR) * dbDt);
+        const tangentialAcc = (eFieldState.chargeSign * localE) / 0.1;
+        ch.angularVel += (tangentialAcc / localR) * dt * 0.02;
+        ch.angularVel *= 0.98; // damping
+        ch.angle += ch.angularVel * dt;
+
+        ch.mesh.position.set(ch.r * Math.cos(ch.angle), 0.2, ch.r * Math.sin(ch.angle));
+      });
+    }
+
+    let lastEFieldTime = 0;
+    function animateCircularE(time = 0) {
+      requestAnimationFrame(animateCircularE);
+      const dt = Math.min(0.05, (time - lastEFieldTime) * 0.001) || 0.016;
+      lastEFieldTime = time;
+
+      if (currentTab === 'sim-circular-e') {
+        updateCircularEPhysics(dt);
+        circularEControls.update();
+        circularERenderer.render(circularEScene, circularECamera);
+      }
+    }
+
+    function onCircularEResize() {
+      const container = document.getElementById('circularECanvasContainer');
+      if (!container || !circularERenderer || !circularECamera) return;
+      circularECamera.aspect = container.clientWidth / container.clientHeight;
+      circularECamera.updateProjectionMatrix();
+      circularERenderer.setSize(container.clientWidth, container.clientHeight);
+    }
+
+    function updateEFieldParams() {
+      eFieldState.isACWave = false;
+      eFieldState.dbDt = parseFloat(document.getElementById('sliderDbDt').value);
+      eFieldState.coreR = parseFloat(document.getElementById('sliderCoreR').value);
+      eFieldState.probeR = parseFloat(document.getElementById('sliderProbeR').value);
+
+      document.getElementById('sliderDbDtVal').innerText = `${eFieldState.dbDt >= 0 ? '+' : ''}${eFieldState.dbDt.toFixed(1)} T/s`;
+      document.getElementById('sliderCoreRVal').innerText = `${eFieldState.coreR.toFixed(1)} cm`;
+      document.getElementById('sliderProbeRVal').innerText = `${eFieldState.probeR.toFixed(1)} cm`;
+
+      // Update core mesh geometry
+      if (eFieldCoreMesh) {
+        eFieldCoreMesh.scale.set(eFieldState.coreR / 5.0, 1, eFieldState.coreR / 5.0);
+      }
+      const border = circularEScene.getObjectByName('coreBorder');
+      if (border) {
+        border.scale.set(eFieldState.coreR / 5.0, eFieldState.coreR / 5.0, 1);
+      }
+
+      rebuildEFieldVectors();
+
+      // Update chart
+      if (eFieldChart) {
+        const ePoints = [];
+        const R = eFieldState.coreR;
+        const rate = Math.abs(eFieldState.dbDt);
+        for (let r = 0.5; r <= 12; r += 0.5) {
+          const val = r <= R ? (0.5 * r * rate * 0.01) : (0.5 * (R * R / r) * rate * 0.01);
+          ePoints.push(val.toFixed(4));
+        }
+        eFieldChart.data.datasets[0].data = ePoints;
+        eFieldChart.update();
+      }
+    }
+
+    function toggleEFieldWaveform() {
+      eFieldState.isACWave = !eFieldState.isACWave;
+      const text = document.getElementById('eFieldWaveBtnText');
+      if (eFieldState.isACWave) {
+        text.innerText = "Stop AC Sine Wave";
+      } else {
+        text.innerText = "AC Sine Wave B(t)";
+      }
+      playTone(540, 'triangle', 0.08);
+    }
+
+    function setTestChargeSign(sign) {
+      eFieldState.chargeSign = sign;
+      spawnTestCharges();
+    }
+
+    // =========================================================================
+    // 4. THREE.JS SIMULATION D: EDDY CURRENTS & MAGNETIC DAMPING
+    // =========================================================================
+    let eddyScene, eddyCamera, eddyRenderer, eddyControls;
+    let pendulumPivot, plateMesh;
+    let eddyChart;
+
+    const eddyState = {
+      isSolidPlate: true,
+      bField: 2.0,
+      angle: 0.785, // 45 deg in radians
+      angleVel: 0,
+      initialAngle: 0.785,
+      isSwinging: true,
+      chartHistory: []
+    };
+
+    function initEddySimulation() {
+      const container = document.getElementById('eddyCanvasContainer');
+      if (!container) return;
+
+      eddyScene = new THREE.Scene();
+      eddyScene.background = new THREE.Color(0x050713);
+
+      eddyCamera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
+      eddyCamera.position.set(0, 4, 18);
+
+      eddyRenderer = new THREE.WebGLRenderer({ antialias: true });
+      eddyRenderer.setSize(container.clientWidth, container.clientHeight);
+      eddyRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.appendChild(eddyRenderer.domElement);
+
+      eddyControls = new THREE.OrbitControls(eddyCamera, eddyRenderer.domElement);
+      eddyControls.enableDamping = true;
+
+      // Lights
+      const ambLight = new THREE.AmbientLight(0xffffff, 0.8);
+      eddyScene.add(ambLight);
+      const dirLight = new THREE.DirectionalLight(0xffffff, 1.0);
+      dirLight.position.set(10, 15, 10);
+      eddyScene.add(dirLight);
+
+      // Magnet Pole Shoes (N and S poles creating localized magnetic gap)
+      createMagnetPoleShoes();
+
+      // Pendulum Arm & Sheet
+      createPendulum();
+
+      // Chart
+      initEddyChart();
+
+      // Animate
+      animateEddy();
+    }
+
+    function createMagnetPoleShoes() {
+      const poleGroup = new THREE.Group();
+
+      // North Pole (Front)
+      const nGeo = new THREE.BoxGeometry(3.0, 3.5, 2.0);
+      const nMat = new THREE.MeshStandardMaterial({ color: 0xef4444, metalness: 0.6, roughness: 0.3 });
+      const north = new THREE.Mesh(nGeo, nMat);
+      north.position.set(0, -4, 2.5);
+      poleGroup.add(north);
+
+      // South Pole (Back)
+      const sMat = new THREE.MeshStandardMaterial({ color: 0x3b82f6, metalness: 0.6, roughness: 0.3 });
+      const south = new THREE.Mesh(nGeo, sMat);
+      south.position.set(0, -4, -2.5);
+      poleGroup.add(south);
+
+      // Magnetic Gap Field Visualizer Box
+      const gapGeo = new THREE.BoxGeometry(3.0, 3.5, 3.0);
+      const gapMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.12 });
+      const gap = new THREE.Mesh(gapGeo, gapMat);
+      gap.position.set(0, -4, 0);
+      poleGroup.add(gap);
+
+      eddyScene.add(poleGroup);
+    }
+
+    function createPendulum() {
+      pendulumPivot = new THREE.Group();
+      pendulumPivot.position.set(0, 4, 0);
+
+      // Arm Rod
+      const armGeo = new THREE.CylinderGeometry(0.08, 0.08, 8, 16);
+      const armMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.8 });
+      const arm = new THREE.Mesh(armGeo, armMat);
+      arm.position.y = -4;
+      pendulumPivot.add(arm);
+
+      // Copper Plate
+      buildPlateMesh();
+
+      eddyScene.add(pendulumPivot);
+    }
+
+    function buildPlateMesh() {
+      if (plateMesh) {
+        pendulumPivot.remove(plateMesh);
+      }
+
+      plateMesh = new THREE.Group();
+      const copperMat = new THREE.MeshStandardMaterial({
+        color: 0xd97706,
+        metalness: 0.85,
+        roughness: 0.25,
+        emissive: 0x78350f,
+        emissiveIntensity: 0.3
+      });
+
+      if (eddyState.isSolidPlate) {
+        // Solid Plate Sheet
+        const sheetGeo = new THREE.BoxGeometry(3.2, 3.2, 0.15);
+        const sheet = new THREE.Mesh(sheetGeo, copperMat);
+        sheet.position.y = -8;
+        plateMesh.add(sheet);
+      } else {
+        // Slotted Comb Plate (5 vertical fingers)
+        for (let i = 0; i < 5; i++) {
+          const fingerGeo = new THREE.BoxGeometry(0.4, 3.2, 0.15);
+          const finger = new THREE.Mesh(fingerGeo, copperMat);
+          finger.position.set(-1.2 + i * 0.6, -8, 0);
+          plateMesh.add(finger);
+        }
+        // Top spine holding fingers
+        const spineGeo = new THREE.BoxGeometry(3.2, 0.4, 0.15);
+        const spine = new THREE.Mesh(spineGeo, copperMat);
+        spine.position.set(0, -6.6, 0);
+        plateMesh.add(spine);
+      }
+
+      pendulumPivot.add(plateMesh);
+    }
+
+    function initEddyChart() {
+      const ctx = document.getElementById('eddyDampingChart');
+      if (!ctx) return;
+
+      eddyChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: Array(40).fill(''),
+          datasets: [{
+            label: 'Angle \u03B8(t) (rad)',
+            data: Array(40).fill(0),
+            borderColor: '#f43f5e',
+            backgroundColor: 'rgba(244, 63, 94, 0.1)',
+            borderWidth: 2,
+            pointRadius: 0,
+            tension: 0.3
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false,
+          scales: {
+            x: { display: false },
+            y: {
+              min: -1.0,
+              max: 1.0,
+              grid: { color: 'rgba(255,255,255,0.05)' },
+              ticks: { color: '#f43f5e', font: { size: 9 } }
+            }
+          },
+          plugins: { legend: { display: false } }
+        }
+      });
+    }
+
+    function updateEddyPhysics(dt) {
+      if (!eddyState.isSwinging) return;
+
+      // Pendulum equation: theta'' = -(g/L)*sin(theta) - damping * theta'
+      const g_over_L = 9.8 / 1.5;
+      const gravTorque = -g_over_L * Math.sin(eddyState.angle);
+
+      // Magnetic Damping Torque in gap region (|theta| < 0.25)
+      let dampingCoeff = 0.05; // natural air friction
+      const inMagneticGap = Math.abs(eddyState.angle) < 0.35;
+
+      if (inMagneticGap) {
+        if (eddyState.isSolidPlate) {
+          // Strong eddy current magnetic braking F \propto B^2 * v
+          dampingCoeff += 5.5 * (eddyState.bField * eddyState.bField);
+        } else {
+          // Slotted comb interrupts loops -> small damping
+          dampingCoeff += 0.3 * (eddyState.bField * eddyState.bField);
+        }
+      }
+
+      const angAcc = gravTorque - dampingCoeff * eddyState.angleVel;
+      eddyState.angleVel += angAcc * dt;
+      eddyState.angle += eddyState.angleVel * dt;
+
+      if (pendulumPivot) {
+        pendulumPivot.rotation.z = eddyState.angle;
+      }
+
+      // Heat glow on plate when damping
+      if (plateMesh && inMagneticGap && eddyState.isSolidPlate) {
+        const heatPower = Math.abs(eddyState.angleVel) * eddyState.bField;
+        plateMesh.children.forEach(child => {
+          if (child.material) {
+            child.material.emissive.setHex(0xf43f5e);
+            child.material.emissiveIntensity = Math.min(2.0, heatPower * 0.8);
+          }
+        });
+      }
+
+      // Update Chart
+      if (eddyChart && Math.random() < 0.4) {
+        eddyChart.data.datasets[0].data.push(eddyState.angle);
+        eddyChart.data.datasets[0].data.shift();
+        eddyChart.update();
+      }
+    }
+
+    let lastEddyTime = 0;
+    function animateEddy(time = 0) {
+      requestAnimationFrame(animateEddy);
+      const dt = Math.min(0.05, (time - lastEddyTime) * 0.001) || 0.016;
+      lastEddyTime = time;
+
+      if (currentTab === 'sim-eddy') {
+        updateEddyPhysics(dt);
+        eddyControls.update();
+        eddyRenderer.render(eddyScene, eddyCamera);
+      }
+    }
+
+    function onEddyResize() {
+      const container = document.getElementById('eddyCanvasContainer');
+      if (!container || !eddyRenderer || !eddyCamera) return;
+      eddyCamera.aspect = container.clientWidth / container.clientHeight;
+      eddyCamera.updateProjectionMatrix();
+      eddyRenderer.setSize(container.clientWidth, container.clientHeight);
+    }
+
+    function releaseEddyPendulum() {
+      const deg = parseFloat(document.getElementById('sliderEddyAngle').value);
+      eddyState.initialAngle = (deg * Math.PI) / 180;
+      eddyState.angle = eddyState.initialAngle;
+      eddyState.angleVel = 0;
+      eddyState.isSwinging = true;
+      playTone(500, 'sine', 0.1);
+    }
+
+    function togglePlateType() {
+      eddyState.isSolidPlate = !eddyState.isSolidPlate;
+      setPlateMode(eddyState.isSolidPlate ? 'solid' : 'slotted');
+    }
+
+    function setPlateMode(mode) {
+      eddyState.isSolidPlate = mode === 'solid';
+      const text = document.getElementById('plateTypeText');
+      const hudPlate = document.getElementById('hudPlateType');
+      const hudDamp = document.getElementById('hudDampingStrength');
+      const hudPower = document.getElementById('hudEddyPower');
+      const hudCycles = document.getElementById('hudStopCycles');
+
+      if (eddyState.isSolidPlate) {
+        text.innerText = "Plate: Solid Sheet";
+        hudPlate.innerText = "Solid Copper Sheet";
+        hudDamp.innerText = "Strong Critical Damping";
+        hudPower.innerText = "High Heat Production (I\u00B2R)";
+        hudCycles.innerText = "~ 1.5 swings";
+      } else {
+        text.innerText = "Plate: Slotted Comb";
+        hudPlate.innerText = "Slotted Comb (Interrupted Loops)";
+        hudDamp.innerText = "Minimal Damping";
+        hudPower.innerText = "Minimal Loss (Broken Paths)";
+        hudCycles.innerText = "~ 15+ swings";
+      }
+
+      buildPlateMesh();
+      releaseEddyPendulum();
+    }
+
+    function updateEddyParams() {
+      eddyState.bField = parseFloat(document.getElementById('sliderEddyB').value);
+      const angleDeg = parseFloat(document.getElementById('sliderEddyAngle').value);
+      document.getElementById('sliderEddyBVal').innerText = `${eddyState.bField.toFixed(1)} T`;
+      document.getElementById('sliderEddyAngleVal').innerText = `${angleDeg.toFixed(0)}\u00B0`;
+    }
+
+    // =========================================================================
+    // 5. CALCULATORS LOGIC
+    // =========================================================================
+    function solveMotionalCalc() {
+      const B = parseFloat(document.getElementById('calcB').value) || 0;
+      const l = parseFloat(document.getElementById('calcL').value) || 0;
+      const v = parseFloat(document.getElementById('calcV').value) || 0;
+      const R = parseFloat(document.getElementById('calcR').value) || 1;
+
+      const emf = B * l * v;
+      const I = emf / R;
+      const FB = I * l * B;
+      const P = I * I * R;
+
+      document.getElementById('calcResEmf').innerText = `${emf.toFixed(3)} V`;
+      document.getElementById('calcResI').innerText = `${I.toFixed(3)} A`;
+      document.getElementById('calcResFb').innerText = `${FB.toFixed(3)} N`;
+      document.getElementById('calcResP').innerText = `${P.toFixed(3)} W`;
+    }
+
+    function solveEFieldCalc() {
+      const r_cm = parseFloat(document.getElementById('calcProbeR').value) || 0.1;
+      const R_cm = parseFloat(document.getElementById('calcCoreR').value) || 0.1;
+      const dbDt = parseFloat(document.getElementById('calcDbDt').value) || 0;
+
+      const r = r_cm * 0.01;
+      const R = R_cm * 0.01;
+
+      let E = 0;
+      const isInside = r <= R;
+      if (isInside) {
+        E = 0.5 * r * Math.abs(dbDt);
+      } else {
+        E = 0.5 * (R * R / r) * Math.abs(dbDt);
+      }
+
+      const q_electron = 1.602e-19;
+      const Fe = q_electron * E;
+      const loopEmf = 2 * Math.PI * r * E;
+
+      document.getElementById('calcResRegion').innerText = isInside ? "Inside Core (r \u2264 R\u2080)" : "Outside Core (r > R\u2080)";
+      document.getElementById('calcResRegion').className = isInside ? "text-sm font-bold text-emerald-400" : "text-sm font-bold text-purple-400";
+      document.getElementById('calcResE').innerText = `${E.toFixed(4)} V/m`;
+      document.getElementById('calcResFe').innerText = `${Fe.toExponential(2)} N`;
+      document.getElementById('calcResLoopEmf').innerText = `${loopEmf.toFixed(4)} V`;
+    }
+
+    // =========================================================================
+    // 6. QUIZ LOGIC
+    // =========================================================================
+    const quizData = {
+      1: {
+        correct: 'B',
+        explanation: 'As the North pole approaches the ring downward, magnetic flux directed downward increases (d\u03A6/dt > 0). By Lenz\'s law, the induced current creates an opposing upward North pole. Looking from above, an upward magnetic dipole corresponds to a Counter-Clockwise (CCW) current.'
+      },
+      2: {
+        correct: 'B',
+        explanation: '\u03B5 = Blv = (2 T)(0.5 m)(4 m/s) = 4 V. Current I = \u03B5 / R = 4 / 2 = 2 A. Power P = I\u00B2R = (2)\u00B2(2) = 8 Watts (or P = B\u00B2l\u00B2v\u00B2/R = 4 \u00D7 0.25 \u00D7 16 / 2 = 8 W).'
+      },
+      3: {
+        correct: 'B',
+        explanation: '\u2207 \u00D7 E = -\u2202B/\u2202t is the differential form of Faraday\'s Law (Maxwell-Faraday Equation), derived via Stokes\' Theorem.'
+      },
+      4: {
+        correct: 'B',
+        explanation: 'A force field is conservative if and only if \u222E E\u22C5dr = 0. Because a changing magnetic flux produces \u222E E\u22C5dr = -d\u03A6_B/dt \u2260 0, electrostatic potential V cannot be defined globally, making the induced E-field non-conservative.'
+      }
+    };
+
+    let userAnswers = {};
+
+    function answerQuiz(qNum, selectedOpt) {
+      userAnswers[qNum] = selectedOpt;
+      const q = quizData[qNum];
+      const isCorrect = selectedOpt === q.correct;
+
+      // Update option button styles
+      const buttons = document.querySelectorAll(`.q-opt-${qNum}`);
+      buttons.forEach(btn => {
+        btn.classList.remove('bg-emerald-950/80', 'border-emerald-500', 'bg-rose-950/80', 'border-rose-500');
+        if (btn.innerText.trim().startsWith(q.correct)) {
+          btn.classList.add('bg-emerald-950/80', 'border-emerald-500', 'text-emerald-300');
+        } else if (btn.innerText.trim().startsWith(selectedOpt) && !isCorrect) {
+          btn.classList.add('bg-rose-950/80', 'border-rose-500', 'text-rose-300');
+        }
+      });
+
+      // Update badge
+      const badge = document.getElementById(`q-badge-${qNum}`);
+      if (isCorrect) {
+        badge.innerText = "✓ Correct";
+        badge.className = "text-emerald-400 text-xs font-mono font-bold";
+        playTone(660, 'sine', 0.15, 0.08);
+      } else {
+        badge.innerText = "✗ Incorrect";
+        badge.className = "text-rose-400 text-xs font-mono font-bold";
+        playTone(220, 'sawtooth', 0.2, 0.06);
+      }
+
+      // Show feedback
+      const feedback = document.getElementById(`q-feedback-${qNum}`);
+      feedback.classList.remove('hidden');
+      feedback.className = `p-3 rounded-lg text-xs leading-relaxed ${isCorrect ? 'bg-emerald-950/40 border border-emerald-800 text-emerald-200' : 'bg-rose-950/40 border border-rose-800 text-rose-200'}`;
+      feedback.innerHTML = `<strong>${isCorrect ? 'Excellent!' : 'Explanation:'}</strong> ${q.explanation}`;
+
+      updateQuizScore();
+    }
+
+    function updateQuizScore() {
+      let score = 0;
+      for (let q in quizData) {
+        if (userAnswers[q] === quizData[q].correct) score++;
+      }
+      document.getElementById('quizScoreDisplay').innerText = `${score} / 4`;
+    }
+
+    function resetQuiz() {
+      userAnswers = {};
+      document.getElementById('quizScoreDisplay').innerText = `0 / 4`;
+      for (let i = 1; i <= 4; i++) {
+        const badge = document.getElementById(`q-badge-${i}`);
+        badge.innerText = "Unanswered";
+        badge.className = "text-slate-500 text-[11px] font-mono";
+        const feedback = document.getElementById(`q-feedback-${i}`);
+        feedback.classList.add('hidden');
+        const buttons = document.querySelectorAll(`.q-opt-${i}`);
+        buttons.forEach(btn => {
+          btn.classList.remove('bg-emerald-950/80', 'border-emerald-500', 'bg-rose-950/80', 'border-rose-500', 'text-emerald-300', 'text-rose-300');
+        });
+      }
+      playTone(330, 'sine', 0.08);
+    }
+
+    // =========================================================================
+    // WINDOW ONLOAD INITIALIZATION
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+
+      // Initialize all simulations in background
+      try {
+        initMagnetSimulation();
+        initRailSimulation();
+        initCircularESimulation();
+        initEddySimulation();
+        solveMotionalCalc();
+        solveEFieldCalc();
+      } catch (err) {
+        console.error("Initialization error:", err);
+      }
+
+      window.addEventListener('resize', () => {
+        onMagnetResize();
+        onRailResize();
+        onCircularEResize();
+        onEddyResize();
+      });
+    });
+  </script>
+</body>
+</html>
