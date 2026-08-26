@@ -1,4 +1,4 @@
-import { Atom } from 'lucide-react';
+import { Atom, ExternalLink } from 'lucide-react';
 import { stats } from '../data/metadata';
 
 export default function Footer() {
@@ -15,6 +15,15 @@ export default function Footer() {
           <p className="text-xs text-slate-600">
             Built for interactive physics education
           </p>
+        </div>
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 border-t border-white/[0.04] pt-4 text-xs text-slate-500">
+          <span className="font-mono uppercase tracking-[0.14em] text-slate-600">Project Links</span>
+          <a href="https://github.com/Khurramcoder" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 transition-colors hover:text-cyan-400" aria-label="Open Khurramcoder GitHub profile">
+            GitHub <ExternalLink className="h-3 w-3" aria-hidden="true" />
+          </a>
+          <a href="https://huggingface.co/Khurram123" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 transition-colors hover:text-cyan-400" aria-label="Open Khurram123 Hugging Face profile">
+            Hugging Face <ExternalLink className="h-3 w-3" aria-hidden="true" />
+          </a>
         </div>
       </div>
     </footer>

@@ -162,3 +162,180 @@
 *:focus-visible {
   @apply outline-none ring-2 ring-cyan-400/60 ring-offset-2 ring-offset-slate-950;
 }
+
+/* ── Criticality Sequence ───────────────────────────────── */
+:root {
+  --obsidian: #0a0e17;
+  --core-blue: #00d4ff;
+  --steel: #8a9ba8;
+  --safety-orange: #ff6b00;
+  --scroll-progress: 0%;
+}
+
+body:has(.reactor-page) {
+  margin: 0;
+  background: var(--obsidian);
+  color: #f2f7fa;
+  font-family: 'Inter', sans-serif;
+}
+
+.reactor-page { position: fixed; inset: 0; z-index: 0; pointer-events: none; background: var(--obsidian); }
+.physics-portal-shell { position: relative; z-index: 3; background: transparent !important; }
+#bg-canvas, .grid-overlay { position: fixed; inset: 0; width: 100%; height: 100%; }
+#bg-canvas { z-index: 0; background: var(--obsidian); }
+.grid-overlay { z-index: 1; pointer-events: none; opacity: .23; background-image: linear-gradient(rgba(0, 212, 255, .12) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 212, 255, .12) 1px, transparent 1px); background-size: 60px 60px; mask-image: linear-gradient(to bottom, black, transparent 92%); }
+.reactor-vignette { position: fixed; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(90deg, rgba(10,14,23,.78) 0%, rgba(10,14,23,.08) 25%, transparent 50%, rgba(10,14,23,.08) 75%, rgba(10,14,23,.78) 100%), linear-gradient(0deg, rgba(10,14,23,.48), transparent 35%, rgba(10,14,23,.38)); }
+.scroll-progress-bar { position: fixed; z-index: 10; top: 0; left: 0; width: var(--scroll-progress); height: 2px; background: var(--core-blue); box-shadow: 0 0 14px var(--core-blue); }
+.reactor-header { position: fixed; z-index: 5; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center; padding: 28px 4vw; border-bottom: 1px solid rgba(138,155,168,.16); font: 11px 'JetBrains Mono', monospace; letter-spacing: .12em; }
+.reactor-header button, .brand, .scroll-cue { border: 0; color: inherit; background: none; cursor: pointer; font: inherit; letter-spacing: inherit; }
+.brand { color: var(--core-blue); font-weight: 700; }
+.reactor-header nav { display: flex; gap: clamp(16px, 3vw, 48px); }
+.reactor-header nav button { color: var(--steel); transition: color .2s ease; }
+.reactor-header nav button:hover, .reactor-header nav button:focus-visible { color: var(--core-blue); }
+.loader { position: fixed; inset: 0; z-index: 20; display: grid; place-content: center; gap: 18px; background: var(--obsidian); color: var(--core-blue); font: 10px 'JetBrains Mono', monospace; letter-spacing: .16em; transition: opacity .6s ease; pointer-events: none; }
+.loader i { display: block; width: min(320px, 65vw); height: 2px; background: rgba(0,212,255,.16); }
+.loader b { display: block; height: 100%; background: var(--core-blue); box-shadow: 0 0 12px var(--core-blue); transition: width .2s ease; }
+.reactor-section { position: relative; z-index: 3; min-height: 100vh; padding: 22vh 4vw 10vh; box-sizing: border-box; }
+.side-split-layout { display: flex; justify-content: space-between; gap: 10vw; }
+.side-split-layout > * { flex: 0 0 min(340px, 30vw); }
+.eyebrow { margin: 0 0 18px; color: var(--core-blue); font: 10px 'JetBrains Mono', monospace; letter-spacing: .16em; }
+h1, h2 { margin: 0; font-weight: 500; letter-spacing: -.04em; }
+h1 { font-size: clamp(40px, 5.2vw, 82px); line-height: .96; }
+h2 { font-size: clamp(18px, 1.7vw, 27px); line-height: 1.15; }
+.subtitle, .hero-meta, .status, footer { font: 11px 'JetBrains Mono', monospace; letter-spacing: .12em; }
+.subtitle { margin-top: 24px; color: var(--steel); }
+.hero-meta { margin-top: 30vh; color: var(--steel); line-height: 2; text-align: right; }
+.scroll-cue { position: absolute; bottom: 9vh; left: 4vw; color: var(--steel); font-size: 10px; letter-spacing: .12em; }
+.scroll-cue:hover { color: var(--core-blue); }
+.info-block { padding: 22px 20px; background: rgba(10,14,23,.65); backdrop-filter: blur(12px); border: 1px solid rgba(0,212,255,.15); }
+.rule { display: block; width: 48px; height: 1px; margin-top: 26px; background: var(--safety-orange); }
+.status { margin-top: 25px; color: var(--safety-orange); font-size: 10px; }
+footer { position: relative; z-index: 4; display: flex; justify-content: space-between; padding: 32px 4vw; border-top: 1px solid rgba(138,155,168,.2); color: var(--steel); font-size: 9px; }
+footer span { text-align: right; }
+
+@media (max-width: 700px) {
+  .reactor-header { padding: 22px 6vw; }
+  .reactor-header nav { gap: 12px; }
+  .reactor-header nav button { font-size: 9px; }
+  .side-split-layout { display: block; }
+  .side-split-layout > * { width: min(340px, 82vw); margin-bottom: 26px; }
+  .hero-meta { display: none; }
+  .reactor-section { padding-left: 6vw; padding-right: 6vw; }
+  .scroll-cue { left: 6vw; }
+  footer { display: block; line-height: 2; }
+  footer span { display: block; text-align: left; }
+}
+
+/* ── Portal over the reactor sequence ───────────────────── */
+body:has(.physics-portal-shell) {
+  background: #080d17;
+}
+.physics-portal-shell {
+  font-family: 'Inter', sans-serif;
+  color: rgba(255, 255, 255, .95);
+}
+.physics-portal-shell h1,
+.physics-portal-shell h2,
+.physics-portal-shell h3,
+.physics-portal-shell h4 {
+  font-family: 'Space Grotesk', sans-serif;
+  letter-spacing: -.025em;
+}
+.physics-portal-shell > .flex-1 {
+  background: rgba(8, 13, 23, 0.24);
+}
+.physics-portal-shell header.sticky {
+  background: rgba(8, 13, 23, 0.78);
+  backdrop-filter: blur(20px);
+  border-color: rgba(0, 212, 255, 0.12);
+}
+.physics-portal-shell aside {
+  background: rgba(9, 15, 27, 0.92);
+  backdrop-filter: blur(20px);
+  border-color: rgba(0, 212, 255, 0.12);
+}
+.physics-portal-shell main > section:first-child {
+  background: linear-gradient(180deg, rgba(8, 13, 23, 0.42), rgba(8, 13, 23, 0.1));
+}
+.reactor-scroll-bridge {
+  min-height: 220vh;
+  background: linear-gradient(180deg, rgba(8, 13, 23, .08), rgba(8, 13, 23, .3) 80%, rgba(8, 13, 23, .72));
+  pointer-events: none;
+}
+.physics-portal-shell .glass-card {
+  background: rgba(30, 41, 59, 0.68);
+  backdrop-filter: blur(14px);
+  border-color: rgba(0, 212, 255, 0.12);
+  border-radius: 16px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .24);
+  contain: layout paint;
+}
+.physics-portal-shell .glass-card:hover {
+  transform: translateY(-6px);
+  border-color: rgba(6, 182, 212, .34);
+  box-shadow: 0 20px 40px rgba(6, 182, 212, .13);
+}
+.physics-portal-shell .text-gradient-brand {
+  background: linear-gradient(110deg, #8be9ff 0%, #00d4ff 52%, #ff9a50 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.physics-portal-shell main > section:first-child h2 {
+  font-size: clamp(3rem, 6vw, 4.5rem);
+  line-height: 1.02;
+  text-shadow: 0 0 40px rgba(6, 182, 212, .12);
+}
+.physics-portal-shell main > section:first-child p.max-w-xl {
+  font-size: 1.05rem;
+  line-height: 1.7;
+}
+.physics-portal-shell main > section:first-child .counter-digit {
+  font-size: clamp(2.8rem, 4vw, 4rem);
+  background: linear-gradient(135deg, #67e8f9, #3b82f6 55%, #a78bfa);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.physics-portal-shell main > section:first-child .flex.flex-wrap.justify-center.gap-8 > div {
+  min-width: 140px;
+  padding: 24px 30px;
+  border: 1px solid rgba(255, 255, 255, .1);
+  border-radius: 16px;
+  background: rgba(30, 41, 59, .56);
+  backdrop-filter: blur(14px);
+  transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease;
+}
+.physics-portal-shell main > section:first-child .flex.flex-wrap.justify-center.gap-8 > div:hover {
+  transform: translateY(-4px) scale(1.02);
+  border-color: rgba(6, 182, 212, .35);
+  box-shadow: 0 12px 30px rgba(6, 182, 212, .12);
+}
+.physics-portal-shell main > section:first-child button.group {
+  border-radius: 12px;
+  padding: 16px 32px;
+  background: linear-gradient(135deg, #06b6d4, #3b82f6 55%, #8b5cf6);
+  box-shadow: 0 12px 28px rgba(6, 182, 212, .2);
+}
+.physics-portal-shell main > section:first-child button.group:hover {
+  filter: brightness(1.1);
+  box-shadow: 0 16px 34px rgba(6, 182, 212, .3);
+}
+.physics-portal-shell .badge {
+  border-radius: 6px;
+  padding: 4px 10px;
+  letter-spacing: .08em;
+}
+.physics-portal-shell .grid {
+  gap: 24px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .physics-portal-shell *, .physics-portal-shell *::before, .physics-portal-shell *::after {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .physics-portal-shell .glass-card:hover,
+  .physics-portal-shell main > section:first-child .flex.flex-wrap.justify-center.gap-8 > div:hover {
+    transform: none;
+  }
+}

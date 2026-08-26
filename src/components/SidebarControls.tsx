@@ -1,5 +1,6 @@
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState, useCallback, useRef, useEffect, type ElementType } from 'react';
 import { ChevronDown, Search, ChevronLeft, ChevronRight, Grid3X3 } from 'lucide-react';
+import * as Icons from 'lucide-react';
 import { modules, categoryConfig } from '../data/metadata';
 import type { LabCategory } from '../types';
 import clsx from 'clsx';
@@ -109,7 +110,11 @@ export default function SidebarControls({
 
         {/* Categories */}
         <div className="flex-1 overflow-y-auto">
-          <div className="py-2 px-2 space-y-1">
+          <div className="px-4 pt-4 pb-2 flex items-center justify-between border-b border-white/[0.06]">
+            <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-cyan-400/80">Topic Index</span>
+            <span className="font-mono text-[10px] text-slate-500">{categoryConfig.length.toString().padStart(2, '0')} DOMAINS</span>
+          </div>
+          <div className="py-3 px-2 space-y-1">
             {/* All Button */}
             <button
               onClick={() => {
@@ -135,6 +140,7 @@ export default function SidebarControls({
             {categoryConfig.map(cat => {
               const moduleList = modulesInCategory(cat.id);
               const isExpanded = expandedCategory === cat.id;
+              const CategoryIcon = (Icons as unknown as Record<string, ElementType>)[cat.icon] ?? Grid3X3;
 
               return (
                 <div key={cat.id} className="group">
@@ -162,12 +168,7 @@ export default function SidebarControls({
                           backgroundColor: `${cat.accentHex}20`,
                         }}
                       >
-                        <span
-                          className="text-sm font-bold"
-                          style={{ color: cat.accentHex }}
-                        >
-                          {cat.displayName.charAt(0)}
-                        </span>
+                        <CategoryIcon className="w-3.5 h-3.5" style={{ color: cat.accentHex }} aria-hidden="true" />
                       </div>
                       <span className="truncate">{cat.displayName}</span>
                     </div>
