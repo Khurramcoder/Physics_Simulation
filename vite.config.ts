@@ -4,6 +4,7 @@ import { cpSync, existsSync } from 'fs';
 import path from 'path';
 
 const legacyAssetDirectories = [
+  'assets/image_sequence',
   '3D_Stress_tensor',
   'Dynamics',
   'Electricity_&_Magnitisim',
