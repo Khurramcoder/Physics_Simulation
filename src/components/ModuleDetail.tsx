@@ -90,6 +90,23 @@ export default function ModuleDetail({ moduleId, filter, onBack, onOpenResource 
         </div>
       )}
 
+      {filter === 'all' && filtered.some(r => r.type === 'sketchnote') && (
+        <div className="mb-10">
+          <h3 className="flex items-center gap-2 text-sm font-display font-semibold text-slate-300 uppercase tracking-wider mb-5">
+            <div className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: mod.accentHex }} />
+            Sketchnotes
+            <span className="text-slate-600 font-normal normal-case tracking-normal">
+              ({filtered.filter(r => r.type === 'sketchnote').length})
+            </span>
+          </h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {filtered.filter(r => r.type === 'sketchnote').map(r => (
+              <ResourceCard key={r.id} resource={r} accentHex={mod.accentHex} onClick={() => onOpenResource(r)} />
+            ))}
+          </div>
+        </div>
+      )}
+
       {filtered.length === 0 && (
         <div className="text-center py-16">
           <p className="text-slate-500 text-sm">

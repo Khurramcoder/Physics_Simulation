@@ -47,7 +47,7 @@ export interface PhysicsModule {
 // SIMULATION RESOURCE TYPES
 // ════════════════════════════════════════════════════════════════════════════
 
-export type ResourceType = 'pdf' | 'simulation' | 'lab' | 'interactive' | 'experiment';
+export type ResourceType = 'pdf' | 'simulation' | 'lab' | 'interactive' | 'experiment' | 'image' | 'sketchnote';
 
 export interface Resource {
   id: string;

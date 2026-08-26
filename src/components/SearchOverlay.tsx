@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { Search, X, FileText, MonitorPlay, FlaskConical, Zap } from 'lucide-react';
+import { Search, X, FileText, MonitorPlay, FlaskConical, Zap, NotebookPen } from 'lucide-react';
 import { search as fuzzySearch, type SearchResult } from '../utils/search';
 import { getModuleById, type Resource } from '../data/metadata';
 
@@ -14,6 +14,7 @@ const typeIcons = {
   lab: FlaskConical,
   interactive: Zap,
   image: FileText,
+  sketchnote: NotebookPen,
 };
 
 export default function SearchOverlay({ onClose, onOpenResource }: SearchOverlayProps) {

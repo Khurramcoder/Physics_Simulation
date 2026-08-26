@@ -200,20 +200,35 @@ export default function LabViewer({ resource, onClose, onOpenResource }: LabView
             </div>
           )}
 
-          {/* Lab iframe */}
-          <iframe
-            ref={iframeRef}
-            key={resource.id}
-            src={`${import.meta.env.BASE_URL}${resource.filePath}`}
-            title={resource.title}
-            className="w-full h-full border-0 bg-white"
-            sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-modals allow-presentation"
-            onLoad={() => setIsLoading(false)}
-            onError={() => {
-              setIsLoading(false);
-              setHasError(true);
-            }}
-          />
+          {resource.type === 'image' || resource.type === 'sketchnote' ? (
+            <div className="w-full h-full flex items-center justify-center overflow-auto bg-slate-950 p-4 sm:p-8">
+              <img
+                key={resource.id}
+                src={`${import.meta.env.BASE_URL}${resource.filePath}`}
+                alt={resource.title}
+                className="max-w-full max-h-full object-contain"
+                onLoad={() => setIsLoading(false)}
+                onError={() => {
+                  setIsLoading(false);
+                  setHasError(true);
+                }}
+              />
+            </div>
+          ) : (
+            <iframe
+              ref={iframeRef}
+              key={resource.id}
+              src={`${import.meta.env.BASE_URL}${resource.filePath}`}
+              title={resource.title}
+              className="w-full h-full border-0 bg-white"
+              sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-modals allow-presentation"
+              onLoad={() => setIsLoading(false)}
+              onError={() => {
+                setIsLoading(false);
+                setHasError(true);
+              }}
+            />
+          )}
         </div>
 
         {/* Formula Sidebar */}

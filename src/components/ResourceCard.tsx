@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { FileText, MonitorPlay, FlaskConical, Clock, Zap } from 'lucide-react';
+import { FileText, MonitorPlay, FlaskConical, Clock, Zap, Image, NotebookPen } from 'lucide-react';
 import katex from 'katex';
 import { type Resource } from '../data/metadata';
 
@@ -14,7 +14,8 @@ const typeConfig = {
   simulation: { icon: MonitorPlay, label: 'Simulation', className: 'badge-simulation' },
   lab: { icon: FlaskConical, label: 'Lab', className: 'badge-lab' },
   interactive: { icon: Zap, label: 'Interactive', className: 'badge-interactive' },
-  image: { icon: FileText, label: 'Image', className: 'badge-pdf' },
+  image: { icon: Image, label: 'Image', className: 'badge-pdf' },
+  sketchnote: { icon: NotebookPen, label: 'Sketchnote', className: 'badge-pdf' },
 };
 
 export default function ResourceCard({ resource, accentHex, onClick }: ResourceCardProps) {
